@@ -56,11 +56,37 @@
 
     $badge_disp_masuk = 0;
     if (in_array($role, ['staff_tu', 'pimpinan', 'admin_rektorat', 'admin_unit'])) {
-        $badge_disp_masuk = \App\Models\DisposisiTujuan::where(function($q) use ($id_user, $id_unit) {
-            $q->where('ke_user_id', $id_user)
-              ->orWhere(function($sub) use ($id_unit) {
-                  $sub->where('tujuan_tipe', 'unit')->where('ke_unit_id', $id_unit);
-              });
+        $unitPunyaStaffTu = $id_unit
+            ? \App\Models\User::where('id_unit', $id_unit)->where('id_role', 3)->exists()
+            : false;
+
+        $badge_disp_masuk = \App\Models\DisposisiTujuan::where(function($q) use ($id_user, $id_unit, $role, $unitPunyaStaffTu) {
+            $q->where('ke_user_id', $id_user);
+
+            if ($id_unit) {
+                if ($role === 'staff_tu' || ! $unitPunyaStaffTu) {
+                    $q->orWhere(function($sub) use ($id_unit) {
+                        $sub->where('tujuan_tipe', 'unit')->where('ke_unit_id', $id_unit);
+                    });
+                } elseif ($role === 'pimpinan' && $unitPunyaStaffTu) {
+                    $q->orWhere(function($sub) use ($id_user, $id_unit) {
+                        $sub->where('tujuan_tipe', 'unit')
+                            ->where('ke_unit_id', $id_unit)
+                            ->whereHas('disposisi.suratMasuk', function ($sm) use ($id_user, $id_unit) {
+                                $sm->where('id_unit', $id_unit)
+                                    ->where('sudah_diteruskan_ke_pimpinan', true)
+                                    ->where(function ($filterPim) use ($id_user) {
+                                        $filterPim->whereNull('diteruskan_ke_user_id')
+                                            ->orWhere('diteruskan_ke_user_id', $id_user);
+                                    });
+                            });
+                    });
+                } else {
+                    $q->orWhere(function($sub) use ($id_unit) {
+                        $sub->where('tujuan_tipe', 'unit')->where('ke_unit_id', $id_unit);
+                    });
+                }
+            }
         })->where('status', 'belum_diproses')->count();
     }
 

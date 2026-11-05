@@ -22,11 +22,54 @@ class DisposisiController extends Controller
     {
         $user = Auth::user();
 
-        // Disposisi masuk untuk user atau unit user
+        // Disposisi masuk:
+        // 1. Disposisi individu (ke_user_id = user ini)
+        // 2. Disposisi unit (ke_unit_id = unit user):
+        //    - Jika user adalah staff_tu: menerima disposisi unit sebagai garda depan
+        //    - Jika user adalah pimpinan:
+        //      * Jika unit punya staff_tu, pimpinan hanya melihat disposisi unit setelah
+        //        surat masuk terkait diteruskan oleh staff_tu kepadanya
+        //      * Jika unit tidak punya staff_tu, pimpinan langsung melihatnya
+        $unitPunyaStaffTu = $user->id_unit
+            ? User::where('id_unit', $user->id_unit)->where('id_role', 3)->exists()
+            : false;
+
         $disposisiMasuk = DisposisiTujuan::with(['disposisi.suratMasuk', 'disposisi.pengirim', 'tindakLanjut'])
-            ->where(function ($q) use ($user) {
-                $q->where('ke_user_id', $user->id_user)
-                    ->orWhere('ke_unit_id', $user->id_unit);
+            ->where(function ($q) use ($user, $unitPunyaStaffTu) {
+                // Disposisi individu langsung ke user
+                $q->where('ke_user_id', $user->id_user);
+
+                // Disposisi yang ditujukan ke UNIT user
+                if ($user->id_unit) {
+                    if ($user->isStaffTu() || ! $unitPunyaStaffTu) {
+                        // Staff TU (atau pimpinan di unit tanpa TU) langsung melihat disposisi unit
+                        $q->orWhere(function ($sub) use ($user) {
+                            $sub->where('tujuan_tipe', 'unit')->where('ke_unit_id', $user->id_unit);
+                        });
+                    } elseif ($user->isPimpinan() && $unitPunyaStaffTu) {
+                        // Pimpinan di unit ber-TU hanya melihat disposisi unit jika surat masuknya
+                        // SUDAH DITERUSKAN oleh staff TU kepada pimpinan ini
+                        $q->orWhere(function ($sub) use ($user) {
+                            $sub->where('tujuan_tipe', 'unit')
+                                ->where('ke_unit_id', $user->id_unit)
+                                ->whereHas('disposisi.suratMasuk', function ($sm) use ($user) {
+                                    // Cari surat masuk di unit ini yang berasal dari disposisi ini
+                                    // dan sudah diteruskan oleh staff TU kepada pimpinan ini
+                                    $sm->where('id_unit', $user->id_unit)
+                                        ->where('sudah_diteruskan_ke_pimpinan', true)
+                                        ->where(function ($filterPim) use ($user) {
+                                            $filterPim->whereNull('diteruskan_ke_user_id')
+                                                ->orWhere('diteruskan_ke_user_id', $user->id_user);
+                                        });
+                                });
+                        });
+                    } else {
+                        // Admin atau role lainnya
+                        $q->orWhere(function ($sub) use ($user) {
+                            $sub->where('tujuan_tipe', 'unit')->where('ke_unit_id', $user->id_unit);
+                        });
+                    }
+                }
             })
             ->latest('id_disposisi_tujuan')
             ->paginate(10);
