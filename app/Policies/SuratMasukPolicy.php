@@ -20,11 +20,25 @@ class SuratMasukPolicy
     }
 
     /**
-     * Boleh melihat surat masuk jika ditujukan untuk unit user tersebut
+     * Boleh melihat surat masuk jika ditujukan untuk unit user tersebut,
+     * ATAU jika user merupakan penerima disposisi dari surat tersebut.
      */
     public function view(User $user, SuratMasuk $suratMasuk): bool
     {
-        return $user->id_unit && $user->id_unit === $suratMasuk->id_unit;
+        if ($user->id_unit && $user->id_unit === $suratMasuk->id_unit) {
+            return true;
+        }
+
+        // Boleh melihat jika surat masuk ini atau disposisinya ditujukan ke user ini
+        // atau ditujukan ke unit user ini
+        $adaDisposisiKeUser = $suratMasuk->disposisi()->whereHas('tujuan', function ($t) use ($user) {
+            $t->where('ke_user_id', $user->id_user)
+                ->orWhere(function ($sub) use ($user) {
+                    $sub->where('tujuan_tipe', 'unit')->where('ke_unit_id', $user->id_unit);
+                });
+        })->exists();
+
+        return $adaDisposisiKeUser;
     }
 
     /**

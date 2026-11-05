@@ -269,7 +269,22 @@ class DisposisiController extends Controller
             ? "Disposisi elektronik berhasil dikirim ke {$jumlahUnit} unit tujuan."
             : "Disposisi elektronik berhasil dikirim ke {$jumlahUser} pegawai tujuan.";
 
-        return redirect()->route('surat-masuk.show', $request->id_surat_masuk)->with('success', $pesanSukses);
+        // Jika surat masuk asal unitnya sama dengan user pengirim, kembali ke detail surat masuk asal
+        if ($user->id_unit == $suratAsal->id_unit) {
+            return redirect()->route('surat-masuk.show', $request->id_surat_masuk)->with('success', $pesanSukses);
+        }
+
+        // Jika disposisi diteruskan dari unit lain (misal fakultas menindaklanjuti disposisi dari prodi),
+        // arahkan ke Surat Masuk unit user sendiri atau Disposisi Masuk
+        $suratMasukUnitUser = SuratMasuk::where('id_unit', $user->id_unit)
+            ->where('no_surat_asal', $suratAsal->no_surat_asal)
+            ->first();
+
+        if ($suratMasukUnitUser) {
+            return redirect()->route('surat-masuk.show', $suratMasukUnitUser->id_surat_masuk)->with('success', $pesanSukses);
+        }
+
+        return redirect()->route('disposisi.index')->with('success', $pesanSukses);
     }
 
     public function show($id)

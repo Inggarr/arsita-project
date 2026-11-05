@@ -40,12 +40,20 @@
         @endforeach
     </div>
 
+    @php
+        // Cek apakah ada surat masuk di unit user ini yang berasal dari disposisi ini
+        $suratMasukUnitIni = \App\Models\SuratMasuk::where('asal_disposisi_id', $dt->id_disposisi_tujuan)
+            ->where('id_unit', Auth::user()->id_unit)
+            ->first();
+        $targetSuratMasukId = $suratMasukUnitIni ? $suratMasukUnitIni->id_surat_masuk : $sm?->id_surat_masuk;
+    @endphp
+
     <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
-        <a href="{{ route('surat-masuk.show', $sm?->id_surat_masuk) }}" style="font-size: 13px; color: #2563eb; text-decoration: none; font-weight: 600;">
-            <i class="bi bi-file-earmark-text-fill"></i> Lihat Detail Surat Asli →
+        <a href="{{ route('surat-masuk.show', $targetSuratMasukId) }}" style="font-size: 13px; color: #2563eb; text-decoration: none; font-weight: 600;">
+            <i class="bi bi-file-earmark-text-fill"></i> Lihat Detail Surat Masuk →
         </a>
-        @if((Auth::user()->isPimpinan() || Auth::user()->isStaffTu() || Auth::user()->isAdminRektorat() || Auth::user()->isAdminUnit()) && $sm)
-            <a href="{{ route('disposisi.create', $sm->id_surat_masuk) }}" style="display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; background: #047857; color: #fff; border-radius: 6px; font-size: 12.5px; font-weight: 600; text-decoration: none; margin-left: auto;">
+        @if((Auth::user()->isPimpinan() || Auth::user()->isStaffTu() || Auth::user()->isAdminRektorat() || Auth::user()->isAdminUnit()) && $targetSuratMasukId)
+            <a href="{{ route('disposisi.create', $targetSuratMasukId) }}" style="display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; background: #047857; color: #fff; border-radius: 6px; font-size: 12.5px; font-weight: 600; text-decoration: none; margin-left: auto;">
                 <i class="bi bi-arrow-left-right"></i> {{ Auth::user()->isStaffTu() ? 'Teruskan ke Pimpinan →' : 'Teruskan Disposisi →' }}
             </a>
         @endif
