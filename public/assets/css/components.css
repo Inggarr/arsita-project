@@ -3,6 +3,47 @@
             Badges, Timeline, Modals, Empty States
    ============================================================= */
 
+/* ─────────────────────────────────────────
+   KEYFRAMES — Micro-interactions & Entrance
+───────────────────────────────────────── */
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+@keyframes scaleIn {
+    from {
+        opacity: 0;
+        transform: scale(0.96);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes slideInRight {
+    from {
+        opacity: 0;
+        transform: translateX(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
 
 /* ─────────────────────────────────────────
    CARDS & DASHBOARD STYLES (Clean Emerald Style)
@@ -14,6 +55,11 @@
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
     padding: 22px;
     margin-bottom: var(--space-6);
+    transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.card:hover {
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.07);
 }
 
 .card-header {
@@ -139,9 +185,10 @@
 }
 
 .stat-card-modern:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.06);
-    border-color: #d1d5db;
+    transform: translateY(-3px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+    border-color: #a7f3d0;
+    cursor: pointer;
 }
 
 .stat-card-top {
@@ -244,7 +291,8 @@
 .action-card-item:hover {
     border-color: #a7f3d0;
     transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(4, 120, 87, 0.08);
+    box-shadow: 0 6px 20px rgba(4, 120, 87, 0.09);
+    text-decoration: none;
 }
 
 .action-card-item.featured {
@@ -313,7 +361,7 @@
 }
 
 .action-card-item:hover .action-card-arrow {
-    transform: translateX(3px);
+    transform: translateX(4px);
     color: var(--primary);
 }
 
@@ -322,15 +370,8 @@
 }
 
 /* ─────────────────────────────────────────
-   STAT CARDS (Dashboard)
+   STAT CARD (Legacy / Simple variant)
 ───────────────────────────────────────── */
-.stats-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: var(--space-5);
-    margin-bottom: var(--space-6);
-}
-
 .stat-card {
     background: var(--bg-card);
     border: 1px solid var(--border-color);
@@ -425,7 +466,8 @@ tbody tr {
 }
 
 tbody tr:hover {
-    background-color: var(--bg-hover);
+    background-color: #f0fdf8;
+    cursor: pointer;
 }
 
 tbody tr:last-child td {
@@ -505,8 +547,8 @@ select:focus,
 textarea:focus {
     outline: none;
     border-color: var(--border-focus);
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
-    background-color: #fafcff;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+    background-color: #fafffe;
 }
 
 textarea {
@@ -587,7 +629,7 @@ input[type="file"] {
     background-color: var(--primary-hover);
     border-color: var(--primary-hover);
     color: #ffffff;
-    box-shadow: 0 4px 12px rgba(30, 64, 175, 0.25);
+    box-shadow: 0 4px 14px rgba(4, 120, 87, 0.3);
     transform: translateY(-1px);
 }
 
@@ -753,6 +795,90 @@ input[type="file"] {
 
 .alert-close-btn:hover {
     opacity: 1;
+}
+
+/* ─────────────────────────────────────────
+   ACC ALERT CARD (Dashboard persetujuan)
+   Kartu amber dengan border tebal, persis referensi
+───────────────────────────────────────── */
+.acc-alert-card {
+    background: #fffbeb;
+    border: 1.5px solid #fcd34d;
+    border-radius: 14px;
+    padding: 20px 24px;
+    margin-bottom: 24px;
+    animation: fadeInUp 0.4s ease both;
+}
+
+.acc-alert-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    gap: 12px;
+}
+
+.acc-alert-title-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.acc-alert-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: #fef3c7;
+    color: #d97706;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+    border: 1px solid #fde68a;
+}
+
+.acc-alert-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #92400e;
+}
+
+.acc-alert-pill {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 9999px;
+    background: #fef3c7;
+    color: #b45309;
+    border: 1px solid #fde68a;
+}
+
+.acc-alert-action {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.acc-alert-count-badge {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #d97706;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.acc-alert-desc {
+    font-size: 13px;
+    color: #78350f;
+    margin-bottom: 16px;
+    line-height: 1.5;
 }
 
 /* ─────────────────────────────────────────
@@ -1043,7 +1169,7 @@ input[type="file"] {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #1e40af 100%);
+    background: linear-gradient(135deg, #0a2318 0%, #133028 55%, #1a4a35 100%);
     padding: var(--space-6);
 }
 
@@ -1059,7 +1185,7 @@ input[type="file"] {
 .login-logo {
     width: 56px;
     height: 56px;
-    background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+    background: linear-gradient(135deg, #059669, #0d9488);
     border-radius: var(--radius-lg);
     display: flex;
     align-items: center;
@@ -1067,7 +1193,7 @@ input[type="file"] {
     font-size: 26px;
     color: #fff;
     margin: 0 auto var(--space-5);
-    box-shadow: 0 8px 24px rgba(59, 130, 246, 0.4);
+    box-shadow: 0 8px 24px rgba(5, 150, 105, 0.4);
 }
 
 .login-heading {
@@ -1162,4 +1288,213 @@ input[type="file"] {
     color: #374151;
     margin-top: var(--space-1);
     font-weight: normal;
+}
+
+
+/* ─────────────────────────────────────────
+   ENTRANCE ANIMATIONS — Dashboard Sections
+───────────────────────────────────────── */
+.animate-fade-up {
+    animation: fadeInUp 0.35s ease both;
+}
+
+.animate-fade-up:nth-child(1) { animation-delay: 0.05s; }
+.animate-fade-up:nth-child(2) { animation-delay: 0.10s; }
+.animate-fade-up:nth-child(3) { animation-delay: 0.15s; }
+.animate-fade-up:nth-child(4) { animation-delay: 0.20s; }
+
+.animate-scale-in {
+    animation: scaleIn 0.3s ease both;
+}
+
+/* ─────────────────────────────────────────
+   SECTION HEADER (Judul aksi cepat dll)
+───────────────────────────────────────── */
+.section-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.section-label i {
+    color: var(--primary);
+    font-size: 15px;
+}
+
+.section-label-hint {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--text-muted);
+    margin-left: auto;
+}
+
+/* ─────────────────────────────────────────
+   BOTTOM TABLE SECTION HEADER (Surat Masuk Terbaru & Tugas)
+───────────────────────────────────────── */
+.bottom-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-top: 4px;
+}
+
+@media (max-width: 900px) {
+    .bottom-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Tab pills (Semua / Perlu Disposisi / Selesai) */
+.tab-pills {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+}
+
+.tab-pill {
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 9999px;
+    border: 1px solid var(--border-color);
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-decoration: none;
+}
+
+.tab-pill:hover {
+    border-color: var(--primary-border);
+    color: var(--primary);
+    background: var(--primary-subtle);
+}
+
+.tab-pill.active {
+    background: var(--primary);
+    color: #ffffff;
+    border-color: var(--primary);
+}
+
+/* ─────────────────────────────────────────
+   PAGINATION
+───────────────────────────────────────── */
+.pagination-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: var(--space-4);
+    margin-top: var(--space-2);
+    border-top: 1px solid var(--border-color);
+    gap: var(--space-3);
+    flex-wrap: wrap;
+}
+
+.pagination-info {
+    font-size: var(--text-sm);
+    color: var(--text-muted);
+}
+
+.pagination {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+}
+
+.page-item .page-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    height: 32px;
+    padding: 0 8px;
+    border-radius: var(--radius-sm);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    text-decoration: none;
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    background: var(--bg-card);
+    transition: var(--transition-fast);
+}
+
+.page-item .page-link:hover {
+    background: var(--primary-subtle);
+    border-color: var(--primary-border);
+    color: var(--primary);
+}
+
+.page-item.active .page-link {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #ffffff;
+}
+
+.page-item.disabled .page-link {
+    opacity: 0.4;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+/* ─────────────────────────────────────────
+   FILTER BAR (Arsip & Laporan)
+───────────────────────────────────────── */
+.filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 14px 18px;
+    background: var(--bg-table-head);
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+    margin-bottom: 18px;
+}
+
+.filter-bar select,
+.filter-bar input[type="text"],
+.filter-bar input[type="date"],
+.filter-bar input[type="search"] {
+    flex: 1;
+    min-width: 140px;
+    max-width: 220px;
+    padding: 8px 12px;
+    font-size: 13px;
+    border-radius: var(--radius-sm);
+}
+
+.filter-bar .btn {
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+/* ─────────────────────────────────────────
+   DISPOSISI / TAHAP BADGE
+───────────────────────────────────────── */
+.tahap-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: var(--radius-sm);
+    background: var(--primary-subtle);
+    color: var(--primary);
+    border: 1px solid var(--primary-border);
+}
+
+.tahap-badge.amber {
+    background: #fffbeb;
+    color: #b45309;
+    border-color: #fde68a;
+}
+
+.tahap-badge.red {
+    background: var(--danger-bg);
+    color: #b91c1c;
+    border-color: var(--danger-border);
 }

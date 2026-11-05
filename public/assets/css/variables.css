@@ -48,12 +48,12 @@
     --text-muted:      #9ca3af;
     --text-inverse:    #ffffff;
 
-    /* ── Sidebar (Clean White Style Sesuai Referensi) ── */
-    --sidebar-bg:              #ffffff;
-    --sidebar-border:          #e5e7eb;
-    --sidebar-footer:          #f9fafb;
-    --sidebar-width:           264px;
-    --sidebar-collapsed-width: 76px;
+    /* ── Sidebar (Dark Emerald Forest Style) ── */
+    --sidebar-bg:              #183d2f;
+    --sidebar-border:          rgba(255,255,255,0.08);
+    --sidebar-footer:          rgba(0,0,0,0.15);
+    --sidebar-width:           240px;
+    --sidebar-collapsed-width: 72px;
 
     /* ── Layout ── */
     --topbar-height:   70px;
