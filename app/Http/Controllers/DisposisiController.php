@@ -110,11 +110,6 @@ class DisposisiController extends Controller
             // Validasi Hierarki Struktural untuk tiap unit tujuan
             $allowedUnitIds = $tujuanData['units']->pluck('id_unit')->toArray();
 
-            // Prodi tidak memiliki unit bawahan — blokir disposisi unit dari level prodi
-            if ($tujuanData['level_pengirim'] === 'prodi') {
-                return back()->withInput()->with('error', 'Program Studi tidak dapat melakukan disposisi ke unit lain. Disposisi hanya dapat ditujukan ke individu internal Program Studi.');
-            }
-
             foreach ($targetUnitIds as $targetUnitId) {
                 if (! in_array($targetUnitId, $allowedUnitIds, true)) {
                     $targetUnit = Unit::find($targetUnitId);

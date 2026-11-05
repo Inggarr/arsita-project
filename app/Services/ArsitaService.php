@@ -333,19 +333,45 @@ class ArsitaService
         }
 
         // ---- Daftar individu yang valid sebagai tujuan disposisi ----
-        // Prinsip: hanya unit sendiri + unit di bawah naungannya (childUnitIds)
+        // Aturan hierarki jabatan: Disposisi hanya berlaku dari jabatan atas ke bawah.
+        // Tidak diperkenankan disposisi dari bawahan ke atasan (misal Kaprodi ke Dekan).
+        // 1. Rektorat/Admin Rektorat: bisa disposisi ke seluruh sivitas
+        // 2. Fakultas: bisa disposisi ke staf/anggota internal fakultas dan sivitas di prodi bawahan
+        // 3. Prodi: HANYA bisa disposisi ke individu internal prodi yang jabatannya di bawah pimpinan (staf/dosen/admin)
         $childUnitIds = $validUnits->pluck('id_unit')->toArray();
 
         $validUsersQuery = User::where('status', 'aktif')
-            ->where('id_user', '!=', $user->id_user)
-            ->where(function ($q) use ($user, $childUnitIds) {
-                // Individu dari unit sendiri
+            ->where('id_user', '!=', $user->id_user);
+
+        if ($user->isAdminRektorat() || $level === 'rektorat') {
+            // Rektorat dapat mendisposisikan ke staf/unit mana pun
+            $validUsersQuery->where(function ($q) use ($user, $childUnitIds) {
                 $q->where('id_unit', $user->id_unit);
-                // Individu dari unit bawahan (jika ada)
                 if (! empty($childUnitIds)) {
                     $q->orWhereIn('id_unit', $childUnitIds);
                 }
             });
+        } elseif ($level === 'fakultas') {
+            // Fakultas: individu internal fakultas + unit prodi bawahan
+            $validUsersQuery->where(function ($q) use ($user, $childUnitIds) {
+                $q->where('id_unit', $user->id_unit);
+                if (! empty($childUnitIds)) {
+                    $q->orWhereIn('id_unit', $childUnitIds);
+                }
+            });
+        } elseif ($level === 'prodi') {
+            // Program Studi: HANYA individu internal Program Studi sendiri
+            // TIDAK boleh ke atasan (Fakultas/Dekan)
+            $validUsersQuery->where('id_unit', $user->id_unit);
+        } else {
+            // Lembaga/UPT/Pusat: internal unit + bawahan jika ada
+            $validUsersQuery->where(function ($q) use ($user, $childUnitIds) {
+                $q->where('id_unit', $user->id_unit);
+                if (! empty($childUnitIds)) {
+                    $q->orWhereIn('id_unit', $childUnitIds);
+                }
+            });
+        }
 
         $validUsers = $validUsersQuery
             ->with(['unit', 'role'])
