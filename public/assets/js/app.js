@@ -89,28 +89,65 @@
 
 
 /* ═══════════════════════════════════════════
-   3. ACTIVE MENU HIGHLIGHT — smooth indicator
+   3. ACTIVE MENU HIGHLIGHT & SMOOTH PILL GLIDE
    ═══════════════════════════════════════════ */
 (function () {
-    var currentPath = window.location.pathname;
-    var menuItems = document.querySelectorAll('.menu-item');
+    var sidebarMenu = document.querySelector('.sidebar-menu');
+    if (!sidebarMenu) return;
 
+    var menuItems = sidebarMenu.querySelectorAll('.menu-item');
+    var activeItem = sidebarMenu.querySelector('.menu-item.active');
+
+    // Buat floating indicator / indicator slider untuk perpindahan smooth antar menu
+    var indicator = document.createElement('div');
+    indicator.className = 'sidebar-active-indicator';
+    sidebarMenu.appendChild(indicator);
+
+    function updateIndicator(target, animate) {
+        if (!target) {
+            indicator.style.opacity = '0';
+            return;
+        }
+
+        var menuRect = sidebarMenu.getBoundingClientRect();
+        var targetRect = target.getBoundingClientRect();
+        var topPos = targetRect.top - menuRect.top + sidebarMenu.scrollTop;
+
+        if (animate) {
+            indicator.style.transition = 'top 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), height 0.2s ease, opacity 0.2s ease';
+        } else {
+            indicator.style.transition = 'none';
+        }
+
+        indicator.style.top = topPos + 'px';
+        indicator.style.height = targetRect.height + 'px';
+        indicator.style.opacity = '1';
+    }
+
+    // Set posisi pertama kali
+    if (activeItem) {
+        // Biarkan layout stabil lalu posisikan
+        setTimeout(function () {
+            updateIndicator(activeItem, false);
+        }, 50);
+    }
+
+    // Efek smooth glide saat hover di item lain
     menuItems.forEach(function (item) {
-        var href = item.getAttribute('href');
-        if (!href) return;
+        item.addEventListener('mouseenter', function () {
+            updateIndicator(item, true);
+        });
+    });
 
-        try {
-            var itemPath = new URL(href, window.location.origin).pathname;
+    sidebarMenu.addEventListener('mouseleave', function () {
+        var currentActive = sidebarMenu.querySelector('.menu-item.active');
+        updateIndicator(currentActive, true);
+    });
 
-            // Active jika path sama persis atau dimulai dengan path item (untuk sub-halaman)
-            if (currentPath === itemPath || (itemPath !== '/' && currentPath.startsWith(itemPath))) {
-                // Jangan tambahkan duplikat — server-side sudah set via Blade
-                if (!item.classList.contains('active')) {
-                    item.classList.add('active');
-                }
-            }
-        } catch (e) {
-            // ignore invalid URL
+    window.addEventListener('resize', function () {
+        var currentActive = sidebarMenu.querySelector('.menu-item.active');
+        if (currentActive) {
+            updateIndicator(currentActive, false);
         }
     });
 })();
