@@ -199,7 +199,7 @@
                     <div style="display: flex; justify-content: flex-end; margin-top: 40px;">
                         <div style="text-align: center; min-width: 240px; font-size: 12pt;">
                             <div>{{ $unitPengirim ? $unitPengirim->nama_unit : ($surat->asal_surat ?: 'Pengirim') }},</div>
-                            <div style="font-weight: bold; margin-bottom: 65px;">
+                            <div style="font-weight: bold; margin-bottom: 30px;">
                                 @if($unitPengirim && $unitPengirim->level === 'rektorat')
                                     Rektor
                                 @elseif($unitPengirim && $unitPengirim->level === 'fakultas')

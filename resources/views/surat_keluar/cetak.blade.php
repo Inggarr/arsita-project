@@ -263,12 +263,12 @@
                     @endif
                 </div>
 
-                {{-- Gambar TTD Digital Transparan --}}
-                <div style="height: 75px; display: flex; align-items: center; justify-content: center; margin: 4px 0;">
+                {{-- Gambar TTD Digital Transparan (Ukuran Besar & Rapat ke Nama/Jabatan) --}}
+                <div style="min-height: 95px; display: flex; align-items: center; justify-content: center; margin: 2px 0;">
                     @if($sudahAcc && $pejabatTtd && $pejabatTtd->tanda_tangan && file_exists(public_path('uploads/tanda_tangan/' . $pejabatTtd->tanda_tangan)))
-                        <img src="{{ asset('uploads/tanda_tangan/' . $pejabatTtd->tanda_tangan) }}" alt="Tanda Tangan" style="max-height: 75px; max-width: 190px; object-fit: contain;">
+                        <img src="{{ asset('uploads/tanda_tangan/' . $pejabatTtd->tanda_tangan) }}" alt="Tanda Tangan" style="max-height: 100px; max-width: 240px; object-fit: contain;">
                     @else
-                        <div style="height: 65px;"></div>
+                        <div style="height: 60px;"></div>
                     @endif
                 </div>
 
