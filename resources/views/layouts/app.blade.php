@@ -516,32 +516,10 @@
     setInterval(loadNotifications, 15000);
 })();
 
-// Sidebar Toggle Functionality
-(function() {
-    var sidebarToggleBtn = document.getElementById('sidebar-toggle-btn');
-    if (!sidebarToggleBtn) return;
-
-    var STORAGE_KEY = 'arsita_sidebar_collapsed';
-
-    // Sinkronkan class di body dari html (yang sudah diset sebelum render)
-    if (document.documentElement.classList.contains('sidebar-collapsed')) {
-        document.body.classList.add('sidebar-collapsed');
-    }
-
-    sidebarToggleBtn.addEventListener('click', function() {
-        var isNowCollapsed = !document.body.classList.contains('sidebar-collapsed');
-        if (isNowCollapsed) {
-            document.body.classList.add('sidebar-collapsed');
-            document.documentElement.classList.add('sidebar-collapsed');
-            localStorage.setItem(STORAGE_KEY, 'true');
-        } else {
-            document.body.classList.remove('sidebar-collapsed');
-            document.documentElement.classList.remove('sidebar-collapsed');
-            localStorage.setItem(STORAGE_KEY, 'false');
-        }
-    });
-})();
+// Sidebar Toggle dipindahkan ke app.js
 </script>
+
+<script src="{{ asset('assets/js/app.js') }}" defer></script>
 
 @stack('scripts')
 </body>

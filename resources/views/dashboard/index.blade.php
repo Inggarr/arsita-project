@@ -12,48 +12,50 @@
     $hariTanggal = \Carbon\Carbon::now()->locale('id')->isoFormat('dddd, D MMMM Y');
 @endphp
 
-<!-- Hero / Executive Greeting Banner Sesuai Gambar Referensi -->
-<div class="dashboard-hero">
-    <div>
-        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px;">
-            <span class="hero-tagline">
-                <i class="bi bi-shield-check"></i> Sistem Aktif &amp; Terverifikasi BSrE
-            </span>
-            <span style="font-size: 12.5px; color: #6b7280; font-weight: 500;">
-                • {{ $hariTanggal }}
-            </span>
+<!-- Hero / Executive Greeting Banner — dibungkus card rectangle -->
+<div class="hero-card">
+    <div class="hero-card-inner">
+        <div class="hero-card-left">
+            <div class="hero-tagline-row">
+                <span class="hero-tagline">
+                    <i class="bi bi-shield-check"></i> Sistem Aktif &amp; Terverifikasi BSrE
+                </span>
+                <span class="hero-date-sep">
+                    <i class="bi bi-calendar3"></i> {{ $hariTanggal }}
+                </span>
+            </div>
+            <h1 class="hero-title">
+                Selamat Datang, {{ $userNama }}
+            </h1>
+            <p class="hero-desc">
+                {{ $unitNama }} {{ $unitKode ? '('.$unitKode.')' : '' }}.
+                @if($role === 'pimpinan' && $pendingAccList->count() > 0)
+                    Tinjau {{ $pendingAccList->count() }} antrean persetujuan naskah dan {{ $disposisiMenunggu }} disposisi tertunda untuk hari ini.
+                @elseif($disposisiMenunggu > 0)
+                    Terdapat {{ $disposisiMenunggu }} disposisi dan tugas yang memerlukan tindak lanjut Anda.
+                @else
+                    Semua naskah dinas dan disposisi berjalan optimal dan terpantau dalam sistem.
+                @endif
+            </p>
         </div>
-        <h1 class="hero-title">
-            Selamat Datang, {{ $userNama }}
-        </h1>
-        <p class="hero-desc">
-            {{ $unitNama }} {{ $unitKode ? '('.$unitKode.')' : '' }}. 
-            @if($role === 'pimpinan' && $pendingAccList->count() > 0)
-                Tinjau {{ $pendingAccList->count() }} antrean persetujuan naskah dan {{ $disposisiMenunggu }} disposisi tertunda untuk hari ini.
-            @elseif($disposisiMenunggu > 0)
-                Terdapat {{ $disposisiMenunggu }} disposisi dan tugas yang memerlukan tindak lanjut Anda.
-            @else
-                Semua naskah dinas dan disposisi berjalan optimal dan terpantau dalam sistem.
+
+        <div class="hero-actions">
+            @if(in_array($role, ['pimpinan', 'admin_rektorat', 'staff_tu', 'admin_unit']))
+                <a href="{{ route('disposisi.index') }}" class="btn btn-primary hero-btn">
+                    <i class="bi bi-box-arrow-up-right"></i> Buat Disposisi
+                </a>
             @endif
-        </p>
-    </div>
 
-    <div class="hero-actions">
-        @if(in_array($role, ['pimpinan', 'admin_rektorat', 'staff_tu', 'admin_unit']))
-            <a href="{{ route('disposisi.index') }}" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 6px; padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 13.5px;">
-                <i class="bi bi-box-arrow-up-right"></i> Buat Disposisi
-            </a>
-        @endif
-
-        @if(in_array($role, ['admin_rektorat', 'staff_tu', 'admin_unit']))
-            <a href="{{ route('surat-masuk.create') }}" class="btn btn-secondary" style="display: inline-flex; align-items: center; gap: 6px; padding: 10px 16px; border-radius: 10px; font-weight: 600; font-size: 13.5px; background: #ffffff;">
-                <i class="bi bi-cloud-arrow-up"></i> Unggah Naskah
-            </a>
-        @elseif($role === 'pimpinan')
-            <a href="{{ route('surat-keluar.index') }}" class="btn btn-secondary" style="display: inline-flex; align-items: center; gap: 6px; padding: 10px 16px; border-radius: 10px; font-weight: 600; font-size: 13.5px; background: #ffffff;">
-                <i class="bi bi-journal-check"></i> Monitoring Naskah
-            </a>
-        @endif
+            @if(in_array($role, ['admin_rektorat', 'staff_tu', 'admin_unit']))
+                <a href="{{ route('surat-masuk.create') }}" class="btn btn-secondary hero-btn hero-btn-secondary">
+                    <i class="bi bi-cloud-arrow-up"></i> Unggah Naskah
+                </a>
+            @elseif($role === 'pimpinan')
+                <a href="{{ route('surat-keluar.index') }}" class="btn btn-secondary hero-btn hero-btn-secondary">
+                    <i class="bi bi-journal-check"></i> Monitoring Naskah
+                </a>
+            @endif
+        </div>
     </div>
 </div>
 
@@ -166,13 +168,13 @@
     @endif
 </div>
 
-<!-- Aksi Cepat Eksekutif Sesuai Referensi Gambar -->
-<div style="margin-bottom: 24px;">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-        <div style="font-size: 14px; font-weight: 700; color: #111827; display: flex; align-items: center; gap: 6px;">
-            <i class="bi bi-lightning-charge-fill" style="color: #047857;"></i> Aksi Cepat Eksekutif
+<!-- Aksi Cepat Eksekutif — dibungkus rectangle card -->
+<div class="aksi-cepat-card">
+    <div class="aksi-cepat-header">
+        <div class="aksi-cepat-title">
+            <i class="bi bi-lightning-charge-fill"></i> Aksi Cepat Eksekutif
         </div>
-        <span style="font-size: 12px; color: #6b7280;">Pintasan tugas harian naskah &amp; administrasi dinas</span>
+        <span class="aksi-cepat-hint">Pintasan tugas harian naskah &amp; administrasi dinas</span>
     </div>
 
     <div class="action-cards-grid">
@@ -186,7 +188,7 @@
                     <div class="action-card-title">Buka Persetujuan (ACC)</div>
                     <div class="action-card-desc">{{ $suratKeluarMenungguAcc }} naskah dinas menunggu tanda tangan</div>
                 </div>
-                <i class="bi bi-arrow-right" style="margin-left: auto; color: #9ca3af; font-size: 14px;"></i>
+                <i class="bi bi-arrow-right action-card-arrow"></i>
             </a>
 
             <!-- Card 2: Tinjau Surat Masuk & Disposisi (Featured Dark Emerald Card) -->
@@ -198,7 +200,7 @@
                     <div class="action-card-title">Tinjau Surat Masuk &amp; Disposisi</div>
                     <div class="action-card-desc">{{ $disposisiMenunggu }} disposisi surat siap ditindaklanjuti</div>
                 </div>
-                <i class="bi bi-arrow-right" style="margin-left: auto; color: #ffffff; font-size: 14px;"></i>
+                <i class="bi bi-arrow-right action-card-arrow"></i>
             </a>
         @else
             <!-- Untuk Staff TU / Admin Unit -->
@@ -210,7 +212,7 @@
                     <div class="action-card-title">Registrasi Surat Masuk</div>
                     <div class="action-card-desc">Catat surat masuk baru ke buku agenda</div>
                 </div>
-                <i class="bi bi-arrow-right" style="margin-left: auto; color: #ffffff; font-size: 14px;"></i>
+                <i class="bi bi-arrow-right action-card-arrow"></i>
             </a>
 
             <a href="{{ route('surat-keluar.create') }}" class="action-card-item">
@@ -221,7 +223,7 @@
                     <div class="action-card-title">Buat Naskah Dinas Baru</div>
                     <div class="action-card-desc">Draft surat keluar untuk verifikasi &amp; paraf</div>
                 </div>
-                <i class="bi bi-arrow-right" style="margin-left: auto; color: #9ca3af; font-size: 14px;"></i>
+                <i class="bi bi-arrow-right action-card-arrow"></i>
             </a>
         @endif
 
@@ -234,7 +236,7 @@
                 <div class="action-card-title">Cari Arsip Surat Cepat</div>
                 <div class="action-card-desc">Klasifikasi agenda &amp; pelacakan kode naskah</div>
             </div>
-            <i class="bi bi-arrow-right" style="margin-left: auto; color: #9ca3af; font-size: 14px;"></i>
+            <i class="bi bi-arrow-right action-card-arrow"></i>
         </a>
     </div>
 </div>

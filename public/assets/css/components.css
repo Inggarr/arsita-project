@@ -104,13 +104,80 @@
     gap: 20px;
 }
 
+/* ── Hero Card Rectangle (wrapper putih bergaris) ── */
+.hero-card {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 16px;
+    padding: 24px 28px;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+    animation: fadeInUp 0.35s ease both;
+}
+
+.hero-card-inner {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 24px;
+    flex-wrap: wrap;
+}
+
+.hero-card-left {
+    flex: 1;
+    min-width: 0;
+}
+
+.hero-tagline-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+}
+
+.hero-date-sep {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    color: #6b7280;
+    font-weight: 500;
+}
+
+.hero-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 13.5px;
+    white-space: nowrap;
+}
+
+.hero-btn-secondary {
+    background: #ffffff !important;
+    border: 1px solid #e5e7eb !important;
+    color: #374151 !important;
+}
+
+.hero-btn-secondary:hover {
+    background: #f9fafb !important;
+    border-color: #d1d5db !important;
+}
+
 .hero-tagline {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    font-size: 12.5px;
+    gap: 6px;
+    font-size: 12px;
     font-weight: 600;
-    margin-bottom: 8px;
+    padding: 4px 10px;
+    background: #ecfdf5;
+    color: #047857;
+    border: 1px solid #a7f3d0;
+    border-radius: 9999px;
 }
 
 .hero-tagline .badge-status {
@@ -263,6 +330,47 @@
 /* ─────────────────────────────────────────
    ACTION CARDS GRID (Sesuai Referensi)
 ───────────────────────────────────────── */
+
+/* ── Aksi Cepat Card Rectangle Wrapper ── */
+.aksi-cepat-card {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 16px;
+    padding: 20px 24px 24px;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+    animation: fadeInUp 0.4s ease both;
+}
+
+.aksi-cepat-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #f3f4f6;
+}
+
+.aksi-cepat-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #111827;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.aksi-cepat-title i {
+    color: #047857;
+    font-size: 15px;
+}
+
+.aksi-cepat-hint {
+    font-size: 12px;
+    color: #9ca3af;
+    font-weight: 500;
+}
+
 .action-cards-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
