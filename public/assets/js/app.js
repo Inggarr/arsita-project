@@ -43,53 +43,13 @@
 
 
 /* ═══════════════════════════════════════════
-   2. PAGE TRANSITION — smooth fade saat ganti menu
+   2. INSTANT PAGE TRANSITION (Snappy & Ringan)
    ═══════════════════════════════════════════ */
-(function () {
-    // Tambahkan class page-enter saat konten pertama dimuat
-    var contentArea = document.querySelector('.content-area');
-    if (contentArea) {
-        contentArea.classList.add('page-enter');
-        // Trigger reflow
-        void contentArea.offsetWidth;
-        contentArea.classList.add('page-enter-active');
-
-        // Bersihkan class setelah animasi
-        setTimeout(function () {
-            contentArea.classList.remove('page-enter', 'page-enter-active');
-        }, 400);
-    }
-
-    // Intercept klik menu sidebar untuk smooth exit transition
-    var menuItems = document.querySelectorAll('.menu-item');
-    menuItems.forEach(function (item) {
-        item.addEventListener('click', function (e) {
-            var href = item.getAttribute('href');
-            // Hanya untuk link navigasi biasa (bukan js:void, # dll)
-            if (!href || href === '#' || href.startsWith('javascript') || item.getAttribute('target') === '_blank') {
-                return;
-            }
-
-            e.preventDefault();
-
-            // Aktifkan exit animation pada content
-            if (contentArea) {
-                contentArea.style.transition = 'opacity 0.18s ease, transform 0.18s ease';
-                contentArea.style.opacity = '0';
-                contentArea.style.transform = 'translateY(6px)';
-            }
-
-            // Navigasi ke halaman baru setelah animasi
-            setTimeout(function () {
-                window.location.href = href;
-            }, 180);
-        });
-    });
-})();
+// Dibiarkan navigasi native browser tanpa setTimeout/delay buatan agar instan dan responsif.
 
 
 /* ═══════════════════════════════════════════
-   3. ACTIVE MENU HIGHLIGHT & SMOOTH PILL GLIDE
+   3. ACTIVE MENU & ULTRA-FAST SMOOTH INDICATOR
    ═══════════════════════════════════════════ */
 (function () {
     var sidebarMenu = document.querySelector('.sidebar-menu');
@@ -98,10 +58,11 @@
     var menuItems = sidebarMenu.querySelectorAll('.menu-item');
     var activeItem = sidebarMenu.querySelector('.menu-item.active');
 
-    // Buat floating indicator / indicator slider untuk perpindahan smooth antar menu
     var indicator = document.createElement('div');
     indicator.className = 'sidebar-active-indicator';
     sidebarMenu.appendChild(indicator);
+
+    var rafId = null;
 
     function updateIndicator(target, animate) {
         if (!target) {
@@ -109,30 +70,30 @@
             return;
         }
 
-        var menuRect = sidebarMenu.getBoundingClientRect();
-        var targetRect = target.getBoundingClientRect();
-        var topPos = targetRect.top - menuRect.top + sidebarMenu.scrollTop;
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(function () {
+            var menuRect = sidebarMenu.getBoundingClientRect();
+            var targetRect = target.getBoundingClientRect();
+            var topPos = targetRect.top - menuRect.top + sidebarMenu.scrollTop;
 
-        if (animate) {
-            indicator.style.transition = 'top 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), height 0.2s ease, opacity 0.2s ease';
-        } else {
-            indicator.style.transition = 'none';
-        }
+            if (animate) {
+                indicator.style.transition = 'transform 0.16s cubic-bezier(0.2, 0, 0, 1), height 0.16s ease, opacity 0.12s ease';
+            } else {
+                indicator.style.transition = 'none';
+            }
 
-        indicator.style.top = topPos + 'px';
-        indicator.style.height = targetRect.height + 'px';
-        indicator.style.opacity = '1';
+            indicator.style.transform = 'translate3d(0, ' + topPos + 'px, 0)';
+            indicator.style.height = targetRect.height + 'px';
+            indicator.style.opacity = '1';
+        });
     }
 
-    // Set posisi pertama kali
     if (activeItem) {
-        // Biarkan layout stabil lalu posisikan
-        setTimeout(function () {
+        requestAnimationFrame(function () {
             updateIndicator(activeItem, false);
-        }, 50);
+        });
     }
 
-    // Efek smooth glide saat hover di item lain
     menuItems.forEach(function (item) {
         item.addEventListener('mouseenter', function () {
             updateIndicator(item, true);
@@ -149,7 +110,7 @@
         if (currentActive) {
             updateIndicator(currentActive, false);
         }
-    });
+    }, { passive: true });
 })();
 
 
