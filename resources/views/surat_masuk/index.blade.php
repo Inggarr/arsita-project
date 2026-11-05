@@ -103,10 +103,10 @@
                                         </button>
                                     </form>
                                 @endif
-                                @if($role === 'pimpinan' && $sm->status_arsip !== 'diarsipkan')
+                                @if(in_array($role, ['pimpinan', 'staff_tu', 'admin_rektorat', 'admin_unit']) && $sm->status_arsip !== 'diarsipkan')
                                     @if($sm->dibaca_pada)
-                                        <a href="{{ route('disposisi.create', $sm->id_surat_masuk) }}" class="btn btn-primary btn-sm" title="Buat Lembar Disposisi">
-                                            Disposisi
+                                        <a href="{{ route('disposisi.create', $sm->id_surat_masuk) }}" class="btn btn-primary btn-sm" title="{{ $role === 'staff_tu' ? 'Teruskan ke Pimpinan' : 'Buat Lembar Disposisi' }}">
+                                            {{ $role === 'staff_tu' ? 'Teruskan' : 'Disposisi' }}
                                         </a>
                                     @else
                                         <a href="{{ route('surat-masuk.show', $sm->id_surat_masuk) }}" class="btn btn-secondary btn-sm" style="color: #64748b; border-style: dashed;" title="Buka dan baca surat terlebih dahulu sebelum mendisposisikan">

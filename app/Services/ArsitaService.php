@@ -278,6 +278,29 @@ class ArsitaService
         $validUnits = collect();
         $catatanAlur = '';
 
+        // JIKA USER ADALAH STAFF TU / SEKRETARIS UNIT:
+        // Sesuai alur: Surat masuk pertama diterima staf TU, lalu diteruskan/didisposisikan ke pimpinan (atasan) internal unitnya
+        if ($user->isStaffTu()) {
+            $pimpinanUnit = User::where('status', 'aktif')
+                ->where('id_unit', $user->id_unit)
+                ->where('id_user', '!=', $user->id_user)
+                ->whereHas('role', function ($r) {
+                    $r->where('nama_role', 'pimpinan');
+                })
+                ->with(['unit', 'role'])
+                ->orderBy('nama', 'asc')
+                ->get();
+
+            $catatanAlur = 'Staf TU / Sekretaris meneruskan naskah surat masuk kepada Pimpinan (Atasan) unit kerja terkait untuk ditelaah dan diberikan petunjuk disposisi.';
+
+            return [
+                'units' => collect(), // Staf TU meneruskan ke pimpinan internal, bukan mendisposisi ke unit luar
+                'users' => $pimpinanUnit,
+                'catatan_alur' => $catatanAlur,
+                'level_pengirim' => $level,
+            ];
+        }
+
         if ($user->isAdminRektorat() || $level === 'rektorat') {
             // Rektorat: bisa disposisi unit ke semua unit bawahan langsung (level fakultas, lembaga, upt, pusat)
             $validUnits = Unit::where('status', 'aktif')

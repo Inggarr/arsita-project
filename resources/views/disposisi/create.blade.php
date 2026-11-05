@@ -55,21 +55,33 @@
     </div>
 </div>
 
+@php
+    $isStaffTu = Auth::user()->isStaffTu();
+@endphp
+
 <div style="margin-bottom: 18px;">
-    <label style="display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 8px;">Pilih Jenis Penerima Disposisi *</label>
-    <div style="display: flex; gap: 16px; margin-bottom: 12px;">
-        <label style="display: flex; align-items: center; gap: 6px; font-size: 14px; cursor: pointer;">
-            <input type="radio" name="tujuan_tipe" value="individu" {{ old('tujuan_tipe', 'individu') === 'individu' ? 'checked' : '' }} onchange="toggleTujuan(this.value)"> Individu / Pegawai
-        </label>
-        <label style="display: flex; align-items: center; gap: 6px; font-size: 14px; cursor: pointer;">
-            <input type="radio" name="tujuan_tipe" value="unit" {{ old('tujuan_tipe') === 'unit' ? 'checked' : '' }} onchange="toggleTujuan(this.value)"> Unit / Lembaga
-        </label>
-    </div>
+    @if($isStaffTu || $unitList->isEmpty())
+        <input type="hidden" name="tujuan_tipe" value="individu">
+    @else
+        <label style="display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 8px;">Pilih Jenis Penerima Disposisi *</label>
+        <div style="display: flex; gap: 16px; margin-bottom: 12px;">
+            <label style="display: flex; align-items: center; gap: 6px; font-size: 14px; cursor: pointer;">
+                <input type="radio" name="tujuan_tipe" value="individu" {{ old('tujuan_tipe', 'individu') === 'individu' ? 'checked' : '' }} onchange="toggleTujuan(this.value)"> Individu / Pegawai
+            </label>
+            <label style="display: flex; align-items: center; gap: 6px; font-size: 14px; cursor: pointer;">
+                <input type="radio" name="tujuan_tipe" value="unit" {{ old('tujuan_tipe') === 'unit' ? 'checked' : '' }} onchange="toggleTujuan(this.value)"> Unit / Lembaga
+            </label>
+        </div>
+    @endif
 
     <div id="field-individu">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
             <label style="font-size: 13px; font-weight: 600; color: #334155; margin: 0;">
-                Pilih Pengguna / Pegawai * <span style="font-size: 11.5px; font-weight: 400; color: #64748b;">(Bisa pilih lebih dari satu orang)</span>
+                @if($isStaffTu)
+                    Pilih Pimpinan (Atasan) Tujuan * <span style="font-size: 11.5px; font-weight: 400; color: #64748b;">(Teruskan naskah ke pimpinan unit)</span>
+                @else
+                    Pilih Pengguna / Pegawai * <span style="font-size: 11.5px; font-weight: 400; color: #64748b;">(Bisa pilih lebih dari satu orang)</span>
+                @endif
             </label>
             @if($userList->count() > 1)
                 <button type="button" id="btn-toggle-all-users" onclick="toggleAllUsers()" style="background: none; border: none; color: #7c3aed; font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: underline; padding: 0;">
@@ -81,10 +93,15 @@
         <div style="display: flex; flex-direction: column; gap: 8px; max-height: 260px; overflow-y: auto; padding: 10px; border: 1.5px solid #cbd5e1; border-radius: 8px; background: #f8fafc;">
             @php
                 $oldUsers = old('ke_user_ids', old('ke_user_id') ? [old('ke_user_id')] : []);
+                // Jika hanya ada 1 pimpinan (misal di prodi hanya ada kaprodi), otomatis pilih
+                $autoCheckSingle = ($userList->count() === 1 && empty($oldUsers));
             @endphp
             @forelse($userList as $u)
-                <label style="display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; cursor: pointer; transition: all 0.15s ease;" onmouseover="this.style.borderColor='#a78bfa'; this.style.background='#faf5ff';" onmouseout="if(!this.querySelector('input').checked){ this.style.borderColor='#e2e8f0'; this.style.background='#ffffff'; }">
-                    <input type="checkbox" name="ke_user_ids[]" value="{{ $u->id_user }}" class="user-checkbox" {{ in_array($u->id_user, (array)$oldUsers) ? 'checked' : '' }} style="width: 16px; height: 16px; cursor: pointer; accent-color: #7c3aed;">
+                @php
+                    $isChecked = in_array($u->id_user, (array)$oldUsers) || $autoCheckSingle;
+                @endphp
+                <label style="display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: {{ $isChecked ? '#faf5ff' : '#ffffff' }}; border: 1px solid {{ $isChecked ? '#a78bfa' : '#e2e8f0' }}; border-radius: 6px; cursor: pointer; transition: all 0.15s ease;" onmouseover="this.style.borderColor='#a78bfa'; this.style.background='#faf5ff';" onmouseout="if(!this.querySelector('input').checked){ this.style.borderColor='#e2e8f0'; this.style.background='#ffffff'; }">
+                    <input type="checkbox" name="ke_user_ids[]" value="{{ $u->id_user }}" class="user-checkbox" {{ $isChecked ? 'checked' : '' }} style="width: 16px; height: 16px; cursor: pointer; accent-color: #7c3aed;">
                     <div style="flex: 1;">
                         <span style="font-size: 13.5px; font-weight: 600; color: #0f172a;">{{ $u->nama ?: $u->name }}</span>
                         <span style="font-size: 11px; color: #64748b; margin-left: 6px; background: #f1f5f9; padding: 2px 6px; border-radius: 4px;">{{ ucwords(str_replace('_', ' ', $u->role->nama_role ?? 'Pegawai')) }}</span>
@@ -98,10 +115,11 @@
             @endforelse
         </div>
         <small style="color: #64748b; font-size: 11.5px; margin-top: 6px; display: block;">
-            <i class="bi bi-info-circle"></i> Daftar pegawai disesuaikan dengan lingkup unit sendiri dan unit di bawah naungan Anda.
+            <i class="bi bi-info-circle"></i> {{ $isStaffTu ? 'Naskah surat masuk diteruskan ke atasan (pimpinan unit) untuk telaah dan arahan disposisi.' : 'Daftar pegawai disesuaikan dengan lingkup unit sendiri dan unit di bawah naungan Anda.' }}
         </small>
     </div>
 
+    @if(!$isStaffTu && $unitList->isNotEmpty())
     <div id="field-unit" style="display: none;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
             <label style="font-size: 13px; font-weight: 600; color: #334155; margin: 0;">
@@ -143,6 +161,7 @@
             </small>
         @endif
     </div>
+    @endif
 </div>
 
 <div style="margin-bottom: 24px;">

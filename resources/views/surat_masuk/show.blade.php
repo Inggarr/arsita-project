@@ -255,9 +255,9 @@
             </span>
         @endif
 
-        @if(Auth::user()->isPimpinan() && $surat->status_arsip !== 'diarsipkan')
-        <a href="{{ route('disposisi.create', $surat->id_surat_masuk) }}" style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; background: #7c3aed; color: #fff; border-radius: 8px; font-size: 13px; font-weight: 600; text-decoration: none;">
-            <i class="bi bi-arrow-left-right"></i> Buat Disposisi
+        @if((Auth::user()->isPimpinan() || Auth::user()->isStaffTu() || Auth::user()->isAdminRektorat() || Auth::user()->isAdminUnit()) && $surat->status_arsip !== 'diarsipkan')
+        <a href="{{ route('disposisi.create', $surat->id_surat_masuk) }}" style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; background: #047857; color: #fff; border-radius: 8px; font-size: 13px; font-weight: 600; text-decoration: none;">
+            <i class="bi bi-send-fill"></i> {{ Auth::user()->isStaffTu() ? 'Teruskan ke Pimpinan' : 'Buat Disposisi' }}
         </a>
         @endif
 
