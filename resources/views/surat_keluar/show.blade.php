@@ -191,16 +191,16 @@
                             @endif
                         </div>
 
-                        {{-- Gambar TTD Digital Transparan (Ukuran Besar & Rapat ke Nama/Jabatan) --}}
-                        <div style="min-height: 95px; display: flex; align-items: center; justify-content: center; margin: 2px 0;">
+                        {{-- Gambar TTD Digital Transparan (Ukuran Besar & Sangat Rapat) --}}
+                        <div style="display: flex; align-items: center; justify-content: center; margin: 0; padding: 0; line-height: 1;">
                             @if($sudahAcc && $pejabatTtd && $pejabatTtd->tanda_tangan && file_exists(public_path('uploads/tanda_tangan/' . $pejabatTtd->tanda_tangan)))
-                                <img src="{{ asset('uploads/tanda_tangan/' . $pejabatTtd->tanda_tangan) }}" alt="Tanda Tangan Digital" style="max-height: 100px; max-width: 240px; object-fit: contain;">
+                                <img src="{{ asset('uploads/tanda_tangan/' . $pejabatTtd->tanda_tangan) }}" alt="Tanda Tangan Digital" style="max-height: 85px; max-width: 230px; object-fit: contain; display: block; margin: -4px 0 -4px 0;">
                             @else
-                                <div style="height: 60px;"></div>
+                                <div style="height: 50px;"></div>
                             @endif
                         </div>
 
-                        <div style="font-weight: bold; text-decoration: underline;">
+                        <div style="font-weight: bold; text-decoration: underline; margin-top: 2px;">
                             {{ $pejabatTtd ? ($pejabatTtd->nama ?? $pejabatTtd->name) : ($surat->pembuat ? ($surat->pembuat->nama ?? $surat->pembuat->name) : 'Pejabat Berwenang') }}
                         </div>
                     </div>
