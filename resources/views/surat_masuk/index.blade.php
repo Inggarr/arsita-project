@@ -127,7 +127,14 @@
                                             </a>
                                         @endif
                                     @else
-                                        @if($sm->dibaca_pada)
+                                        @php
+                                            $isProdiMenerimaDisposisi = $sm->asal_disposisi_id && Auth::user()->unit?->level === 'prodi';
+                                        @endphp
+                                        @if($isProdiMenerimaDisposisi)
+                                            <span class="badge" style="background: #ecfdf5; color: #065f46; font-size: 11px; padding: 5px 8px; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px;" title="Disposisi diterima untuk ditindaklanjuti">
+                                                <i class="bi bi-check2"></i> Ditindaklanjuti
+                                            </span>
+                                        @elseif($sm->dibaca_pada)
                                             <a href="{{ route('disposisi.create', $sm->id_surat_masuk) }}" class="btn btn-primary btn-sm" title="Buat Lembar Disposisi">
                                                 Disposisi
                                             </a>

@@ -269,11 +269,19 @@
         @if(Auth::user()->isStaffTu() && $surat->status_arsip !== 'diarsipkan')
             @if($surat->sudah_diteruskan_ke_pimpinan)
                 <span style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; background: #e0f2fe; color: #0369a1; border-radius: 8px; font-size: 13px; font-weight: 600;">
-                    <i class="bi bi-check-circle-fill" style="color: #0284c7;"></i> Sudah Diteruskan ke Pimpinan
+                    <i class="bi bi-check-circle-fill" style="color: #0284c7;"></i> Sudah Diteruskan {{ $surat->diteruskanKe ? 'ke ' . ($surat->diteruskanKe->nama ?: $surat->diteruskanKe->name) : 'ke Pimpinan' }}
                 </span>
             @else
-                <form action="{{ route('surat-masuk.teruskan-pimpinan', $surat->id_surat_masuk) }}" method="POST" style="display: inline;">
+                <form action="{{ route('surat-masuk.teruskan-pimpinan', $surat->id_surat_masuk) }}" method="POST" style="display: inline-flex; align-items: center; gap: 8px;">
                     @csrf
+                    @if(isset($pimpinanUnit) && $pimpinanUnit->count() > 1)
+                        <select name="diteruskan_ke_user_id" required style="padding: 9px 12px; border: 1.5px solid #0284c7; border-radius: 8px; font-size: 13px; font-weight: 600; color: #0f172a; background: #ffffff;">
+                            <option value="">-- Pilih Pimpinan Tujuan --</option>
+                            @foreach($pimpinanUnit as $pim)
+                                <option value="{{ $pim->id_user }}">{{ $pim->nama ?: $pim->name }}</option>
+                            @endforeach
+                        </select>
+                    @endif
                     <button type="submit" class="btn btn-primary"
                         data-confirm="Teruskan surat masuk ini langsung ke pimpinan unit?"
                         data-confirm-title="Teruskan ke Pimpinan"
@@ -285,9 +293,18 @@
                 </form>
             @endif
         @elseif((Auth::user()->isPimpinan() || Auth::user()->isAdminRektorat() || Auth::user()->isAdminUnit()) && $surat->status_arsip !== 'diarsipkan')
-            <a href="{{ route('disposisi.create', $surat->id_surat_masuk) }}" style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; background: #047857; color: #fff; border-radius: 8px; font-size: 13px; font-weight: 600; text-decoration: none;">
-                <i class="bi bi-send-fill"></i> Buat Disposisi
-            </a>
+            @php
+                $isProdiMenerimaDisposisi = $surat->asal_disposisi_id && Auth::user()->unit?->level === 'prodi';
+            @endphp
+            @if($isProdiMenerimaDisposisi)
+                <span style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; border-radius: 8px; font-size: 13px; font-weight: 600;">
+                    <i class="bi bi-check2-circle" style="font-size: 16px;"></i> Instruksi Disposisi Diterima untuk Ditindaklanjuti
+                </span>
+            @else
+                <a href="{{ route('disposisi.create', $surat->id_surat_masuk) }}" style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; background: #047857; color: #fff; border-radius: 8px; font-size: 13px; font-weight: 600; text-decoration: none;">
+                    <i class="bi bi-send-fill"></i> Buat Disposisi
+                </a>
+            @endif
         @endif
 
         @if($surat->status_arsip !== 'diarsipkan')

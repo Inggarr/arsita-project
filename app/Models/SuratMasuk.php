@@ -30,6 +30,7 @@ class SuratMasuk extends Model
         'dicatat_oleh',
         'sudah_diteruskan_ke_pimpinan',
         'diteruskan_oleh',
+        'diteruskan_ke_user_id',
         'diteruskan_pada',
     ];
 
@@ -59,6 +60,11 @@ class SuratMasuk extends Model
     public function jenisSurat()
     {
         return $this->belongsTo(JenisSurat::class, 'jenis_surat_id', 'id_jenis_surat');
+    }
+
+    public function diteruskanKe()
+    {
+        return $this->belongsTo(User::class, 'diteruskan_ke_user_id', 'id_user');
     }
 
     public function pencatat()

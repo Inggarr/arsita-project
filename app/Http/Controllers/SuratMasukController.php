@@ -31,13 +31,18 @@ class SuratMasukController extends Controller
         // Pimpinan hanya boleh melihat surat masuk jika:
         // 1. Unit tidak memiliki staff TU (pimpinan langsung menerima semua surat masuk unitnya)
         // 2. Unit memiliki staff TU, dan surat SUDAH diteruskan ke pimpinan (sudah_diteruskan_ke_pimpinan = true)
+        //    serta (diteruskan_ke_user_id IS NULL atau diteruskan_ke_user_id = user ini)
         if ($user->isPimpinan()) {
             $unitPunyaStaffTu = User::where('id_unit', $user->id_unit)
                 ->where('id_role', 3) // staff_tu
                 ->exists();
 
             if ($unitPunyaStaffTu) {
-                $query->where('sudah_diteruskan_ke_pimpinan', true);
+                $query->where('sudah_diteruskan_ke_pimpinan', true)
+                    ->where(function ($q) use ($user) {
+                        $q->whereNull('diteruskan_ke_user_id')
+                            ->orWhere('diteruskan_ke_user_id', $user->id_user);
+                    });
             }
         }
 
@@ -65,7 +70,17 @@ class SuratMasukController extends Controller
         $suratMasuk = $query->latest('id_surat_masuk')->paginate(10)->withQueryString();
         $kategoriList = KategoriSurat::orderBy('nama_kategori', 'asc')->get();
 
-        return view('surat_masuk.index', compact('suratMasuk', 'kategoriList'));
+        // Daftar pimpinan di unit user (untuk opsi pilihan teruskan jika unit punya banyak pimpinan)
+        $pimpinanUnit = collect();
+        if ($user->isStaffTu() || $user->isAdminUnit()) {
+            $pimpinanUnit = User::where('id_unit', $user->id_unit)
+                ->where('id_role', 4)
+                ->where('status', 'aktif')
+                ->orderBy('nama', 'asc')
+                ->get();
+        }
+
+        return view('surat_masuk.index', compact('suratMasuk', 'kategoriList', 'pimpinanUnit'));
     }
 
     public function create()
@@ -145,8 +160,8 @@ class SuratMasukController extends Controller
         // Jika pimpinan mencoba membuka surat masuk unitnya yang belum diteruskan oleh staff TU
         if ($user->isPimpinan() && ! $user->isAdminRektorat() && $user->id_unit == $surat->id_unit) {
             $unitPunyaStaffTu = User::where('id_unit', $user->id_unit)->where('id_role', 3)->exists();
-            if ($unitPunyaStaffTu && ! $surat->sudah_diteruskan_ke_pimpinan) {
-                abort(403, 'Surat masuk ini belum diteruskan oleh Staff TU / Sekretaris unit Anda ke pimpinan.');
+            if ($unitPunyaStaffTu && (! $surat->sudah_diteruskan_ke_pimpinan || ($surat->diteruskan_ke_user_id && $surat->diteruskan_ke_user_id !== $user->id_user))) {
+                abort(403, 'Surat masuk ini belum diteruskan oleh Staff TU / Sekretaris unit Anda kepada Anda.');
             }
         }
 
@@ -187,7 +202,17 @@ class SuratMasukController extends Controller
         $kop = PengaturanSurat::getKop();
         $format = PengaturanSurat::getFormat();
 
-        return view('surat_masuk.show', compact('surat', 'usersUnit', 'unitList', 'kop', 'format'));
+        // Daftar pimpinan di unit ini (jika TU ingin meneruskan spesifik ke pimpinan tertentu)
+        $pimpinanUnit = collect();
+        if ($user && ($user->isStaffTu() || $user->isAdminUnit())) {
+            $pimpinanUnit = User::where('id_unit', $user->id_unit)
+                ->where('id_role', 4)
+                ->where('status', 'aktif')
+                ->orderBy('nama', 'asc')
+                ->get();
+        }
+
+        return view('surat_masuk.show', compact('surat', 'usersUnit', 'unitList', 'kop', 'format', 'pimpinanUnit'));
     }
 
     public function edit($id)
@@ -296,7 +321,7 @@ class SuratMasukController extends Controller
     /**
      * Teruskan surat masuk langsung ke pimpinan unit tanpa melalui lembar disposisi.
      */
-    public function teruskanKePimpinan($id)
+    public function teruskanKePimpinan(Request $request, $id)
     {
         $user = Auth::user();
 
@@ -318,18 +343,26 @@ class SuratMasukController extends Controller
             return back()->with('info', 'Surat masuk ini sudah diteruskan ke pimpinan sebelumnya.');
         }
 
+        $diteruskanKeUserId = $request->filled('diteruskan_ke_user_id') ? (int) $request->diteruskan_ke_user_id : null;
+
         $surat->update([
             'sudah_diteruskan_ke_pimpinan' => true,
             'diteruskan_oleh' => $user->id_user,
+            'diteruskan_ke_user_id' => $diteruskanKeUserId,
             'diteruskan_pada' => now(),
             'status_arsip' => 'belum_ditinjau',
         ]);
 
-        // Kirim notifikasi ke seluruh pimpinan unit terkait
-        $targetPimpinan = User::where('id_unit', $surat->id_unit)
+        // Kirim notifikasi ke pimpinan yang dituju (atau seluruh pimpinan jika tidak dipilih spesifik)
+        $pimpinanQuery = User::where('id_unit', $surat->id_unit)
             ->where('id_role', 4) // pimpinan
-            ->where('status', 'aktif')
-            ->get();
+            ->where('status', 'aktif');
+
+        if ($diteruskanKeUserId) {
+            $pimpinanQuery->where('id_user', $diteruskanKeUserId);
+        }
+
+        $targetPimpinan = $pimpinanQuery->get();
 
         foreach ($targetPimpinan as $pim) {
             Notifikasi::create([
@@ -342,7 +375,9 @@ class SuratMasukController extends Controller
             ]);
         }
 
-        return back()->with('success', 'Surat masuk berhasil diteruskan langsung ke Surat Masuk Pimpinan.');
+        $namaPenerima = $diteruskanKeUserId && $targetPimpinan->first() ? $targetPimpinan->first()->name : 'Pimpinan';
+
+        return back()->with('success', "Surat masuk berhasil diteruskan langsung ke Surat Masuk {$namaPenerima}.");
     }
 
     /**

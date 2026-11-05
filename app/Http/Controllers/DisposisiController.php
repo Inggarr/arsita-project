@@ -58,6 +58,14 @@ class DisposisiController extends Controller
                 ->with('warning', 'Harap buka dan baca naskah surat masuk terlebih dahulu sebelum membuat lembar disposisi.');
         }
 
+        // Jika surat masuk merupakan hasil disposisi unit lain ke tingkat Program Studi (level unit prodi),
+        // surat tersebut merupakan ujung alur tugas (final destination) yang harus ditindaklanjuti,
+        // dan tidak dapat didisposisikan lagi ke unit lain.
+        if ($surat->asal_disposisi_id && $user->unit?->level === 'prodi') {
+            return redirect()->route('surat-masuk.show', $surat->id_surat_masuk)
+                ->with('info', 'Surat masuk ini merupakan instruksi disposisi dari atasan ke Program Studi. Surat ini untuk ditindaklanjuti langsung dan tidak dapat didisposisikan ke unit lain.');
+        }
+
         // Ambil tujuan valid sesuai prinsip hierarki jabatan & unit
         $tujuanData = ArsitaService::getTujuanDisposisiValid($user);
         $unitList = $tujuanData['units'];
