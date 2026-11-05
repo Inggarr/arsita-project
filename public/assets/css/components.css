@@ -517,8 +517,6 @@
 .stat-icon.red    { background: #fee2e2; color: #b91c1c; }
 .stat-icon.cyan   { background: #e0f2fe; color: #0369a1; }
 
-.stat-body {}
-
 .stat-value {
     font-size: 26px;
     font-weight: 700;
