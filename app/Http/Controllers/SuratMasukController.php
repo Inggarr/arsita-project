@@ -178,6 +178,12 @@ class SuratMasukController extends Controller
                     ]);
                 }
             }
+
+            // Tandai notifikasi terkait surat masuk ini yang ditujukan ke user ini sebagai sudah dibaca
+            Notifikasi::where('user_id', $user->id_user)
+                ->where('url', 'like', '%surat-masuk/'.$surat->id_surat_masuk.'%')
+                ->where('is_read', false)
+                ->update(['is_read' => true]);
         }
 
         $usersUnit = User::where('status', 'aktif')->get();

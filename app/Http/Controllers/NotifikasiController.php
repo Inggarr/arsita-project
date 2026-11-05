@@ -45,8 +45,7 @@ class NotifikasiController extends Controller
     }
 
     /**
-     * Arahkan ke URL notifikasi tanpa mengurangi status belum dibaca
-     * (Notifikasi hanya akan dianggap selesai/berkurang setelah ditindaklanjuti secara nyata)
+     * Tandai notifikasi sebagai sudah dibaca dan arahkan ke URL-nya
      */
     public function readAndRedirect($id)
     {
@@ -55,8 +54,7 @@ class NotifikasiController extends Controller
             ->where('user_id', $user->id_user)
             ->firstOrFail();
 
-        // JANGAN ubah is_read menjadi true hanya karena diklik/dilihat.
-        // Notifikasi tetap belum dibaca (unread) sampai benar-benar ditindaklanjuti.
+        $notif->update(['is_read' => true]);
 
         return redirect($notif->url ?: route('dashboard'));
     }

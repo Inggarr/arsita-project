@@ -68,6 +68,22 @@
     if (in_array($role, ['admin_rektorat', 'staff_tu', 'pimpinan', 'admin_unit'])) {
         if ($role === 'admin_rektorat') {
             $badge_sm_baru = \App\Models\SuratMasuk::where('status_arsip', 'belum_ditinjau')->count();
+        } elseif ($role === 'pimpinan') {
+            $unitPunyaStaffTu = \App\Models\User::where('id_unit', $id_unit)
+                ->where('id_role', 3) // staff_tu
+                ->exists();
+
+            $badgeQuery = \App\Models\SuratMasuk::where('id_unit', $id_unit)
+                ->where('status_arsip', 'belum_ditinjau');
+
+            if ($unitPunyaStaffTu) {
+                $badgeQuery->where(function ($q) {
+                    $q->where('sudah_diteruskan_ke_pimpinan', true)
+                        ->orWhereNotNull('asal_disposisi_id');
+                });
+            }
+
+            $badge_sm_baru = $badgeQuery->count();
         } else {
             $badge_sm_baru = \App\Models\SuratMasuk::where('id_unit', $id_unit)->where('status_arsip', 'belum_ditinjau')->count();
         }
