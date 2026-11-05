@@ -111,8 +111,8 @@ Route::middleware('auth')->group(function () {
     // Arsip (Bisa dibuka oleh seluruh staf yang terautentikasi sesuai unitnya)
     Route::get('/arsip', [ArsipLaporanController::class, 'arsip'])->name('arsip.index');
 
-    // Laporan & Rekap Ekspor (Khusus Pimpinan & Administrator)
-    Route::middleware('role:pimpinan,admin_rektorat,admin_unit')->group(function () {
+    // Laporan & Rekap Ekspor (Pimpinan, Staff TU, & Administrator)
+    Route::middleware('role:pimpinan,admin_rektorat,admin_unit,staff_tu')->group(function () {
         Route::get('/laporan', [ArsipLaporanController::class, 'laporan'])->name('laporan.index');
         Route::get('/laporan/pdf', [ArsipLaporanController::class, 'laporanPdf'])->name('laporan.pdf');
         Route::get('/laporan/excel', [ArsipLaporanController::class, 'laporanExcel'])->name('laporan.excel');
