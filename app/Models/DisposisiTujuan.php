@@ -39,4 +39,9 @@ class DisposisiTujuan extends Model
     {
         return $this->hasMany(TindakLanjut::class, 'id_disposisi_tujuan', 'id_disposisi_tujuan')->orderBy('tanggal_update', 'desc');
     }
+
+    public function suratMasukUnit()
+    {
+        return $this->hasOne(SuratMasuk::class, 'asal_disposisi_id', 'id_disposisi_tujuan');
+    }
 }

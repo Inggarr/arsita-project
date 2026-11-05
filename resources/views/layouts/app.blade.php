@@ -72,7 +72,7 @@
                     $q->orWhere(function($sub) use ($id_user, $id_unit) {
                         $sub->where('tujuan_tipe', 'unit')
                             ->where('ke_unit_id', $id_unit)
-                            ->whereHas('disposisi.suratMasuk', function ($sm) use ($id_user, $id_unit) {
+                            ->whereHas('suratMasukUnit', function ($sm) use ($id_user, $id_unit) {
                                 $sm->where('id_unit', $id_unit)
                                     ->where('sudah_diteruskan_ke_pimpinan', true)
                                     ->where(function ($filterPim) use ($id_user) {

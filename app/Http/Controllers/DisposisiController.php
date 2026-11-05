@@ -48,13 +48,11 @@ class DisposisiController extends Controller
                         });
                     } elseif ($user->isPimpinan() && $unitPunyaStaffTu) {
                         // Pimpinan di unit ber-TU hanya melihat disposisi unit jika surat masuknya
-                        // SUDAH DITERUSKAN oleh staff TU kepada pimpinan ini
+                        // di unit ini SUDAH DITERUSKAN oleh staff TU kepada pimpinan ini
                         $q->orWhere(function ($sub) use ($user) {
                             $sub->where('tujuan_tipe', 'unit')
                                 ->where('ke_unit_id', $user->id_unit)
-                                ->whereHas('disposisi.suratMasuk', function ($sm) use ($user) {
-                                    // Cari surat masuk di unit ini yang berasal dari disposisi ini
-                                    // dan sudah diteruskan oleh staff TU kepada pimpinan ini
+                                ->whereHas('suratMasukUnit', function ($sm) use ($user) {
                                     $sm->where('id_unit', $user->id_unit)
                                         ->where('sudah_diteruskan_ke_pimpinan', true)
                                         ->where(function ($filterPim) use ($user) {

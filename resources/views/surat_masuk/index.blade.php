@@ -110,17 +110,23 @@
                                                 <i class="bi bi-check-circle-fill"></i> Diteruskan
                                             </span>
                                         @elseif($sm->dibaca_pada)
-                                            <form action="{{ route('surat-masuk.teruskan-pimpinan', $sm->id_surat_masuk) }}" method="POST" style="display:inline;">
-                                                @csrf
-                                                <button type="submit" class="btn btn-primary btn-sm"
-                                                    data-confirm="Teruskan surat masuk '{{ Str::limit($sm->perihal, 35) }}' langsung ke Pimpinan?"
-                                                    data-confirm-title="Teruskan ke Pimpinan"
-                                                    data-confirm-type="info"
-                                                    data-confirm-btn="Ya, Teruskan"
-                                                    title="Teruskan langsung ke pimpinan unit">
+                                            @if(isset($pimpinanUnit) && $pimpinanUnit->count() > 1)
+                                                <a href="{{ route('surat-masuk.show', $sm->id_surat_masuk) }}" class="btn btn-primary btn-sm" title="Buka detail untuk memilih pimpinan tujuan teruskan">
                                                     <i class="bi bi-send"></i> Teruskan
-                                                </button>
-                                            </form>
+                                                </a>
+                                            @else
+                                                <form action="{{ route('surat-masuk.teruskan-pimpinan', $sm->id_surat_masuk) }}" method="POST" style="display:inline;">
+                                                    @csrf
+                                                    <button type="submit" class="btn btn-primary btn-sm"
+                                                        data-confirm="Teruskan surat masuk '{{ Str::limit($sm->perihal, 35) }}' langsung ke Pimpinan?"
+                                                        data-confirm-title="Teruskan ke Pimpinan"
+                                                        data-confirm-type="info"
+                                                        data-confirm-btn="Ya, Teruskan"
+                                                        title="Teruskan langsung ke pimpinan unit">
+                                                        <i class="bi bi-send"></i> Teruskan
+                                                    </button>
+                                                </form>
+                                            @endif
                                         @else
                                             <a href="{{ route('surat-masuk.show', $sm->id_surat_masuk) }}" class="btn btn-secondary btn-sm" style="color: #64748b; border-style: dashed;" title="Buka dan baca surat terlebih dahulu sebelum meneruskannya">
                                                 <i class="bi bi-eye"></i> Baca Dulu
