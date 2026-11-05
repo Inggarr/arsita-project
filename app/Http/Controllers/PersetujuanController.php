@@ -172,7 +172,7 @@ class PersetujuanController extends Controller
 
                 $asalUnitNama = $surat->unit ? $surat->unit->nama_unit : 'Internal UINSSC';
 
-                SuratMasuk::create([
+                $suratMasukBaru = SuratMasuk::create([
                     'no_surat_asal' => $nomorSurat,
                     'tanggal_surat' => $surat->tanggal_draft ?: now()->toDateString(),
                     'tanggal_terima' => now()->toDateString(),
@@ -186,6 +186,34 @@ class PersetujuanController extends Controller
                     'status_arsip' => 'belum_ditinjau',
                     'dicatat_oleh' => $user->id_user,
                 ]);
+
+                // Berikan notifikasi ke Staff TU / Sekretaris unit penerima sebagai garda depan penerima surat masuk
+                $staffTuTujuan = User::where('id_unit', $surat->tujuan_unit_id)
+                    ->whereHas('role', function ($r) {
+                        $r->whereIn('nama_role', ['staff_tu', 'admin_unit']);
+                    })
+                    ->get();
+
+                // Jika unit tidak punya staff TU khusus, fallback ke pimpinan unit
+                if ($staffTuTujuan->isEmpty()) {
+                    $staffTuTujuan = User::where('id_unit', $surat->tujuan_unit_id)
+                        ->whereHas('role', function ($r) {
+                            $r->where('nama_role', 'pimpinan');
+                        })
+                        ->get();
+                }
+
+                foreach ($staffTuTujuan as $penerimaAwal) {
+                    Notifikasi::create([
+                        'user_id' => $penerimaAwal->id_user,
+                        'sender_id' => $user->id_user,
+                        'judul' => 'Surat Masuk Baru',
+                        'pesan' => "Surat dinas baru diterima dari {$asalUnitNama}: '{$surat->perihal}'. Silakan periksa dan teruskan ke pimpinan.",
+                        'url' => route('surat-masuk.show', $suratMasukBaru->id_surat_masuk),
+                        'tipe' => 'info',
+                        'is_read' => false,
+                    ]);
+                }
 
                 $surat->update([
                     'status_surat' => 'terkirim',

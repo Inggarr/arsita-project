@@ -84,7 +84,8 @@
             }
         }
         $unitPengirim = $skAsal ? $skAsal->unit : null;
-        $pejabatTtd = $skAsal && $skAsal->pembuat ? ($skAsal->pembuat->nama ?? $skAsal->pembuat->name) : 'Pejabat Pengirim';
+        $pejabatPenandatangan = $skAsal ? $skAsal->pejabat_penandatangan : null;
+        $pejabatTtd = $pejabatPenandatangan ? ($pejabatPenandatangan->nama ?? $pejabatPenandatangan->name) : ($skAsal && $skAsal->pembuat ? ($skAsal->pembuat->nama ?? $skAsal->pembuat->name) : 'Pejabat Pengirim');
         $tembusanTeks = $skAsal ? $skAsal->tembusan : null;
         $sifatSurat = $skAsal ? $skAsal->sifat : 'biasa';
         $lampiranSurat = $skAsal ? $skAsal->lampiran : '-';
@@ -199,7 +200,7 @@
                     <div style="display: flex; justify-content: flex-end; margin-top: 40px;">
                         <div style="text-align: center; min-width: 240px; font-size: 12pt;">
                             <div>{{ $unitPengirim ? $unitPengirim->nama_unit : ($surat->asal_surat ?: 'Pengirim') }},</div>
-                            <div style="font-weight: bold; margin-bottom: 30px;">
+                            <div style="font-weight: bold; margin-bottom: 0;">
                                 @if($unitPengirim && $unitPengirim->level === 'rektorat')
                                     Rektor
                                 @elseif($unitPengirim && $unitPengirim->level === 'fakultas')
@@ -214,7 +215,17 @@
                                     Pimpinan Pengirim
                                 @endif
                             </div>
-                            <div style="font-weight: bold; text-decoration: underline;">
+
+                            {{-- Gambar TTD Digital Resmi Pejabat Pengirim --}}
+                            <div style="display: flex; align-items: center; justify-content: center; margin: 0; padding: 0; line-height: 1;">
+                                @if($pejabatPenandatangan && $pejabatPenandatangan->tanda_tangan && file_exists(public_path('uploads/tanda_tangan/' . $pejabatPenandatangan->tanda_tangan)))
+                                    <img src="{{ asset('uploads/tanda_tangan/' . $pejabatPenandatangan->tanda_tangan) }}" alt="Tanda Tangan Digital" style="max-height: 85px; max-width: 230px; object-fit: contain; display: block; margin: -4px 0 -4px 0;">
+                                @else
+                                    <div style="height: 50px;"></div>
+                                @endif
+                            </div>
+
+                            <div style="font-weight: bold; text-decoration: underline; margin-top: 2px;">
                                 {{ $pejabatTtd }}
                             </div>
                         </div>
