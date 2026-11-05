@@ -225,19 +225,28 @@ class DisposisiController extends Controller
                     'dicatat_oleh' => $user->id_user,
                 ]);
 
-                // Kirim notifikasi real-time ke staf & pimpinan di unit tujuan tersebut
-                $staffUnit = User::where('id_unit', $targetUnitId)
+                // Kirim notifikasi real-time ke garda depan penerima (Staff TU / Admin Unit)
+                // Jika unit tidak memiliki Staff TU, kirim langsung ke pimpinan unit
+                $penerimaAwal = User::where('id_unit', $targetUnitId)
                     ->where('status', 'aktif')
                     ->whereHas('role', function ($r) {
-                        $r->whereIn('nama_role', ['pimpinan', 'staff_tu', 'admin_unit']);
+                        $r->whereIn('nama_role', ['staff_tu', 'admin_unit']);
                     })->get();
 
-                foreach ($staffUnit as $pegawai) {
+                if ($penerimaAwal->isEmpty()) {
+                    $penerimaAwal = User::where('id_unit', $targetUnitId)
+                        ->where('status', 'aktif')
+                        ->whereHas('role', function ($r) {
+                            $r->where('nama_role', 'pimpinan');
+                        })->get();
+                }
+
+                foreach ($penerimaAwal as $pegawai) {
                     Notifikasi::create([
                         'user_id' => $pegawai->id_user,
                         'sender_id' => $user->id_user,
                         'judul' => 'Surat Masuk via Disposisi '.$unitAsalNama,
-                        'pesan' => "Unit Anda menerima lembar disposisi baru untuk perihal: '{$suratAsal->perihal}'",
+                        'pesan' => "Unit Anda menerima surat disposisi dari {$unitAsalNama}: '{$suratAsal->perihal}'. Silakan periksa dan teruskan ke pimpinan.",
                         'url' => route('surat-masuk.show', $suratMasukUnit->id_surat_masuk),
                         'tipe' => 'info',
                         'is_read' => false,

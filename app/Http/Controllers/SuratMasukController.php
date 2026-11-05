@@ -31,17 +31,13 @@ class SuratMasukController extends Controller
         // Pimpinan hanya boleh melihat surat masuk jika:
         // 1. Unit tidak memiliki staff TU (pimpinan langsung menerima semua surat masuk unitnya)
         // 2. Unit memiliki staff TU, dan surat SUDAH diteruskan ke pimpinan (sudah_diteruskan_ke_pimpinan = true)
-        // 3. ATAU surat tersebut berasal dari disposisi unit lain (asal_disposisi_id tidak null)
         if ($user->isPimpinan()) {
             $unitPunyaStaffTu = User::where('id_unit', $user->id_unit)
                 ->where('id_role', 3) // staff_tu
                 ->exists();
 
             if ($unitPunyaStaffTu) {
-                $query->where(function ($q) {
-                    $q->where('sudah_diteruskan_ke_pimpinan', true)
-                        ->orWhereNotNull('asal_disposisi_id');
-                });
+                $query->where('sudah_diteruskan_ke_pimpinan', true);
             }
         }
 
@@ -149,7 +145,7 @@ class SuratMasukController extends Controller
         // Jika pimpinan mencoba membuka surat masuk unitnya yang belum diteruskan oleh staff TU
         if ($user->isPimpinan() && ! $user->isAdminRektorat() && $user->id_unit == $surat->id_unit) {
             $unitPunyaStaffTu = User::where('id_unit', $user->id_unit)->where('id_role', 3)->exists();
-            if ($unitPunyaStaffTu && ! $surat->sudah_diteruskan_ke_pimpinan && is_null($surat->asal_disposisi_id)) {
+            if ($unitPunyaStaffTu && ! $surat->sudah_diteruskan_ke_pimpinan) {
                 abort(403, 'Surat masuk ini belum diteruskan oleh Staff TU / Sekretaris unit Anda ke pimpinan.');
             }
         }
@@ -326,7 +322,7 @@ class SuratMasukController extends Controller
             'sudah_diteruskan_ke_pimpinan' => true,
             'diteruskan_oleh' => $user->id_user,
             'diteruskan_pada' => now(),
-            'status_arsip' => $surat->status_arsip === 'belum_ditinjau' ? 'ditinjau' : $surat->status_arsip,
+            'status_arsip' => 'belum_ditinjau',
         ]);
 
         // Kirim notifikasi ke seluruh pimpinan unit terkait

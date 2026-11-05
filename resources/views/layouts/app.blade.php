@@ -77,10 +77,7 @@
                 ->where('status_arsip', 'belum_ditinjau');
 
             if ($unitPunyaStaffTu) {
-                $badgeQuery->where(function ($q) {
-                    $q->where('sudah_diteruskan_ke_pimpinan', true)
-                        ->orWhereNotNull('asal_disposisi_id');
-                });
+                $badgeQuery->where('sudah_diteruskan_ke_pimpinan', true);
             }
 
             $badge_sm_baru = $badgeQuery->count();

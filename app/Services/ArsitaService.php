@@ -317,9 +317,12 @@ class ArsitaService
                 ->get();
             $catatanAlur = 'Tingkat Fakultas: Disposisi unit ditujukan ke Program Studi / Jurusan di bawah naungan fakultas ini. Disposisi individu ditujukan ke staf/pimpinan internal fakultas atau prodi bawahannya.';
         } elseif ($level === 'prodi') {
-            // Prodi: tidak memiliki unit bawahan — hanya bisa disposisi ke individu internal prodi
-            $validUnits = collect();
-            $catatanAlur = 'Tingkat Program Studi: Disposisi hanya dapat ditujukan ke individu (staf/dosen) dalam Program Studi ini.';
+            // Prodi: disposisi unit diarahkan ke Fakultas induknya (atasan struktural)
+            // agar Fakultas dapat menindaklanjuti atau mendisposisikan ke prodi lain
+            $validUnits = Unit::where('status', 'aktif')
+                ->where('id_unit', $unit->id_parent)
+                ->get();
+            $catatanAlur = 'Tingkat Program Studi: Disposisi ke unit lain diajukan ke Fakultas induk terlebih dahulu. Disposisi individu dapat ditujukan ke staf/dosen internal Program Studi.';
         } elseif (in_array($level, ['lembaga', 'upt', 'pusat'])) {
             // Lembaga/UPT/Pusat: bisa disposisi ke unit di bawahnya jika ada (child)
             $validUnits = Unit::where('status', 'aktif')
