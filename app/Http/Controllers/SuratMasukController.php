@@ -65,6 +65,9 @@ class SuratMasukController extends Controller
             $query->where('status_arsip', $request->status);
         } elseif ($request->filled('status_arsip')) {
             $query->where('status_arsip', $request->status_arsip);
+        } else {
+            // Default: sembunyikan surat yang sudah diarsipkan agar berpindah ke Pusat Arsip
+            $query->where('status_arsip', '!=', 'diarsipkan');
         }
 
         $suratMasuk = $query->latest('id_surat_masuk')->paginate(10)->withQueryString();

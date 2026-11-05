@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exports\LaporanExport;
+use App\Models\DisposisiTujuan;
 use App\Models\KategoriSurat;
 use App\Models\SuratKeluar;
 use App\Models\SuratMasuk;
@@ -111,6 +112,81 @@ class ArsipLaporanController extends Controller
                     'status_tampil' => $sk->status_surat,
                     'nama_unit' => $sk->unit?->nama_unit ?? '-',
                     'file_surat' => null,
+                ];
+            }
+        }
+
+        // 3. Cari Disposisi
+        if ($tipe === 'semua' || $tipe === 'disposisi') {
+            $queryDisp = DisposisiTujuan::with([
+                'disposisi.suratMasuk.unit',
+                'disposisi.suratMasuk.kategori',
+                'disposisi.pengirim.unit',
+                'penerimaUser',
+                'penerimaUnit',
+            ]);
+
+            if (! $user->isAdminRektorat() && $user->id_unit) {
+                $queryDisp->where(function ($sub) use ($user) {
+                    $sub->where('ke_user_id', $user->id_user)
+                        ->orWhere('ke_unit_id', $user->id_unit)
+                        ->orWhereHas('disposisi', function ($dq) use ($user) {
+                            $dq->where('dari_user_id', $user->id_user);
+                        });
+                });
+            }
+
+            if (! empty($q)) {
+                $queryDisp->where(function ($w) use ($q) {
+                    $w->whereHas('disposisi', function ($dq) use ($q) {
+                        $dq->where('instruksi', 'like', "%{$q}%")
+                            ->orWhere('catatan', 'like', "%{$q}%")
+                            ->orWhereHas('suratMasuk', function ($sq) use ($q) {
+                                $sq->where('perihal', 'like', "%{$q}%")
+                                    ->orWhere('no_surat_asal', 'like', "%{$q}%");
+                            });
+                    });
+                });
+            }
+
+            if (! empty($kategori_id)) {
+                $queryDisp->whereHas('disposisi.suratMasuk', function ($sq) use ($kategori_id) {
+                    $sq->where('kategori_id', $kategori_id);
+                });
+            }
+
+            if (! empty($tgl_mulai)) {
+                $queryDisp->whereHas('disposisi', function ($dq) use ($tgl_mulai) {
+                    $dq->where('tanggal_kirim', '>=', $tgl_mulai);
+                });
+            }
+
+            if (! empty($tgl_selesai)) {
+                $queryDisp->whereHas('disposisi', function ($dq) use ($tgl_selesai) {
+                    $dq->where('tanggal_kirim', '<=', $tgl_selesai.' 23:59:59');
+                });
+            }
+
+            $listDisp = $queryDisp->get();
+            foreach ($listDisp as $dt) {
+                $d = $dt->disposisi;
+                $sm = $d?->suratMasuk;
+                $pengirimNama = $d?->pengirim?->nama ?: $d?->pengirim?->name ?? 'Pimpinan';
+                $penerimaNama = $dt->tujuan_tipe === 'unit'
+                    ? ($dt->penerimaUnit?->nama_unit ?? 'Unit')
+                    : ($dt->penerimaUser?->nama ?: $dt->penerimaUser?->name ?? 'Pegawai');
+
+                $results[] = [
+                    'tipe_surat' => 'disposisi',
+                    'id_ref' => $dt->id_disposisi_tujuan,
+                    'nomor_tampil' => $sm?->no_surat_asal ?? ('DISP-'.str_pad($dt->id_disposisi_tujuan, 5, '0', STR_PAD_LEFT)),
+                    'perihal' => ($sm?->perihal ? $sm->perihal.' — ' : '').'Instruksi: '.$d?->instruksi,
+                    'pihak_terkait' => 'Dari: '.$pengirimNama.' → Ke: '.$penerimaNama,
+                    'tanggal_dokumen' => $d?->tanggal_kirim ? date('Y-m-d', strtotime($d->tanggal_kirim)) : date('Y-m-d'),
+                    'nama_kategori' => $sm?->kategori?->nama_kategori ?? 'Disposisi',
+                    'status_tampil' => $dt->status,
+                    'nama_unit' => $sm?->unit?->nama_unit ?? ($dt->penerimaUnit?->nama_unit ?? '-'),
+                    'file_surat' => $sm?->file_surat,
                 ];
             }
         }

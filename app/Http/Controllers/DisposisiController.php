@@ -35,6 +35,7 @@ class DisposisiController extends Controller
             : false;
 
         $disposisiMasuk = DisposisiTujuan::with(['disposisi.suratMasuk', 'disposisi.pengirim', 'tindakLanjut'])
+            ->where('status', '!=', 'diarsipkan')
             ->where(function ($q) use ($user, $unitPunyaStaffTu) {
                 // Disposisi individu langsung ke user
                 $q->where('ke_user_id', $user->id_user);
@@ -402,5 +403,34 @@ class DisposisiController extends Controller
             ->update(['is_read' => true]);
 
         return back()->with('success', 'Laporan tindak lanjut disposisi berhasil disimpan.');
+    }
+
+    /**
+     * Arsipkan tugas disposisi yang telah selesai
+     */
+    public function arsipkan($id)
+    {
+        $user = Auth::user();
+        $disposisiTujuan = DisposisiTujuan::findOrFail($id);
+
+        $isPenerimaIndividu = $disposisiTujuan->ke_user_id === $user->id_user;
+        $isPenerimaUnit = $disposisiTujuan->ke_unit_id && $disposisiTujuan->ke_unit_id === $user->id_unit;
+
+        if (! $user->isAdminRektorat() && ! $isPenerimaIndividu && ! $isPenerimaUnit) {
+            abort(403, 'Akses ditolak.');
+        }
+
+        $disposisiTujuan->update(['status' => 'diarsipkan']);
+
+        // Jika ada surat masuk di unit penerima dari disposisi ini, ubah juga statusnya menjadi diarsipkan
+        SuratMasuk::where('asal_disposisi_id', $disposisiTujuan->id_disposisi_tujuan)
+            ->where('id_unit', $user->id_unit)
+            ->update(['status_arsip' => 'diarsipkan']);
+
+        Notifikasi::where('url', 'like', '%disposisi/'.$disposisiTujuan->id_disposisi_tujuan.'%')
+            ->where('is_read', false)
+            ->update(['is_read' => true]);
+
+        return back()->with('success', 'Disposisi berhasil diarsipkan dan dipindahkan ke Pusat Arsip.');
     }
 }

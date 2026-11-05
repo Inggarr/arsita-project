@@ -124,6 +124,19 @@
                                     @endif
                                     <a href="{{ route('surat-keluar.edit', $sk->id_surat_keluar) }}" class="btn btn-primary btn-sm">Edit</a>
                                 @endif
+                                @if(in_array($sk->status_surat, ['disetujui', 'terkirim', 'sudah_dibaca']))
+                                    <form action="{{ route('surat-keluar.arsipkan', $sk->id_surat_keluar) }}" method="POST" style="display: inline;">
+                                        @csrf
+                                        <button type="submit" class="btn btn-secondary btn-sm" style="color: #475569;"
+                                            data-confirm="Arsipkan surat keluar ini? Surat yang diarsipkan akan dipindahkan ke menu Pusat Arsip."
+                                            data-confirm-title="Arsipkan Surat Keluar"
+                                            data-confirm-type="info"
+                                            data-confirm-btn="Ya, Arsipkan"
+                                            title="Pindahkan ke Pusat Arsip">
+                                            <i class="bi bi-archive"></i> Arsipkan
+                                        </button>
+                                    </form>
+                                @endif
                             </div>
                         </td>
                     </tr>

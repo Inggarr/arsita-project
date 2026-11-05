@@ -51,6 +51,7 @@ Route::middleware('auth')->group(function () {
         Route::put('/{id}', [SuratKeluarController::class, 'update'])->name('update');
         Route::delete('/{id}', [SuratKeluarController::class, 'destroy'])->name('destroy');
         Route::post('/{id}/ajukan', [SuratKeluarController::class, 'ajukan'])->name('ajukan');
+        Route::post('/{id}/arsipkan', [SuratKeluarController::class, 'arsipkan'])->name('arsipkan');
         Route::get('/{id}/cetak', [SuratKeluarController::class, 'cetak'])->name('cetak');
     });
 
@@ -76,6 +77,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/', [DisposisiController::class, 'store'])->name('store');
         Route::get('/{id}', [DisposisiController::class, 'show'])->name('show');
         Route::post('/{id}/tindak-lanjut', [DisposisiController::class, 'tindakLanjut'])->name('tindak-lanjut');
+        Route::post('/{id}/arsipkan', [DisposisiController::class, 'arsipkan'])->name('arsipkan');
     });
 
     // Master Data Format Nomor (Staff TU & Admin Rektorat)

@@ -45,6 +45,9 @@ class SuratKeluarController extends Controller
             $query->where('status_surat', $request->status);
         } elseif ($request->filled('status_surat')) {
             $query->where('status_surat', $request->status_surat);
+        } else {
+            // Default: sembunyikan surat keluar yang sudah diarsipkan agar berpindah ke Pusat Arsip
+            $query->where('status_surat', '!=', 'diarsipkan');
         }
 
         if ($request->filled('jenis')) {
@@ -328,5 +331,27 @@ class SuratKeluarController extends Controller
         } catch (\Throwable $e) {
             Log::error('Gagal mengirim email permohonan ACC: '.$e->getMessage());
         }
+    }
+
+    /**
+     * Arsipkan surat keluar yang sudah terbit / selesai
+     */
+    public function arsipkan($id)
+    {
+        $user = Auth::user();
+        $surat = SuratKeluar::findOrFail($id);
+
+        if (! $user->isAdminRektorat() && $user->id_unit !== $surat->id_unit) {
+            return back()->with('error', 'Anda tidak memiliki hak akses terhadap surat keluar unit ini.');
+        }
+
+        $surat->update(['status_surat' => 'diarsipkan']);
+
+        // Tutup notifikasi terkait
+        Notifikasi::where('url', 'like', '%surat-keluar/'.$surat->id_surat_keluar.'%')
+            ->where('is_read', false)
+            ->update(['is_read' => true]);
+
+        return back()->with('success', 'Surat keluar berhasil diarsipkan dan dipindahkan ke Pusat Arsip.');
     }
 }

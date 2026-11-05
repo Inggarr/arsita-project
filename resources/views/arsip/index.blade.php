@@ -12,7 +12,7 @@
         </div>
 
         <!-- Tab Skat Pemisah Tipe Surat -->
-        <div style="display: inline-flex; background: #f1f5f9; padding: 4px; border-radius: 10px; gap: 4px; border: 1px solid #e2e8f0;">
+        <div style="display: inline-flex; background: #f1f5f9; padding: 4px; border-radius: 10px; gap: 4px; border: 1px solid #e2e8f0; flex-wrap: wrap;">
             <a href="{{ route('arsip.index', array_merge(request()->except('tipe'), ['tipe' => 'semua'])) }}" 
                style="padding: 7px 16px; border-radius: 7px; font-size: 13px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s; {{ $tipe === 'semua' ? 'background: #ffffff; color: var(--color-primary); box-shadow: 0 1px 3px rgba(0,0,0,0.08);' : 'color: #64748b;' }}">
                 <i class="bi bi-collection-fill"></i> Semua Arsip
@@ -24,6 +24,10 @@
             <a href="{{ route('arsip.index', array_merge(request()->except('tipe'), ['tipe' => 'keluar'])) }}" 
                style="padding: 7px 16px; border-radius: 7px; font-size: 13px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s; {{ $tipe === 'keluar' ? 'background: #10b981; color: #ffffff; box-shadow: 0 1px 3px rgba(16,185,129,0.3);' : 'color: #64748b;' }}">
                 <i class="bi bi-send-fill"></i> Surat Keluar
+            </a>
+            <a href="{{ route('arsip.index', array_merge(request()->except('tipe'), ['tipe' => 'disposisi'])) }}" 
+               style="padding: 7px 16px; border-radius: 7px; font-size: 13px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s; {{ $tipe === 'disposisi' ? 'background: #7c3aed; color: #ffffff; box-shadow: 0 1px 3px rgba(124,58,237,0.3);' : 'color: #64748b;' }}">
+                <i class="bi bi-arrow-left-right"></i> Disposisi
             </a>
         </div>
     </div>
@@ -82,20 +86,28 @@
             <tbody>
                 @forelse($results as $index => $r)
                     @php
-                        $targetUrl = $r['tipe_surat'] === 'masuk'
-                            ? route('surat-masuk.show', $r['id_ref'])
-                            : route('surat-keluar.show', $r['id_ref']);
+                        if ($r['tipe_surat'] === 'masuk') {
+                            $targetUrl = route('surat-masuk.show', $r['id_ref']);
+                        } elseif ($r['tipe_surat'] === 'keluar') {
+                            $targetUrl = route('surat-keluar.show', $r['id_ref']);
+                        } else {
+                            $targetUrl = route('disposisi.show', $r['id_ref']);
+                        }
                     @endphp
-                    <tr onclick="window.location='{{ $targetUrl }}'" style="cursor: pointer; transition: background 0.15s ease;" onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='transparent'" title="Klik untuk membuka detail surat">
+                    <tr onclick="window.location='{{ $targetUrl }}'" style="cursor: pointer; transition: background 0.15s ease;" onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='transparent'" title="Klik untuk membuka detail">
                         <td style="text-align: center; color: var(--text-light); font-weight: 600;">{{ $index + 1 }}</td>
                         <td>
                             @if($r['tipe_surat'] === 'masuk')
                                 <span style="background: #dbeafe; color: #1e40af; font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 4px; display: inline-flex; align-items: center; gap: 4px;">
                                     <i class="bi bi-inbox-fill"></i> MASUK
                                 </span>
-                            @else
+                            @elseif($r['tipe_surat'] === 'keluar')
                                 <span style="background: #dcfce7; color: #15803d; font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 4px; display: inline-flex; align-items: center; gap: 4px;">
                                     <i class="bi bi-send-fill"></i> KELUAR
+                                </span>
+                            @else
+                                <span style="background: #ede9fe; color: #6d28d9; font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 4px; display: inline-flex; align-items: center; gap: 4px;">
+                                    <i class="bi bi-arrow-left-right"></i> DISPOSISI
                                 </span>
                             @endif
                         </td>

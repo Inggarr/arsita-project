@@ -244,6 +244,15 @@
             <i class="bi bi-printer-fill"></i> Cetak Dokumen / PDF
         </a>
 
+        @if(in_array($surat->status_surat, ['disetujui', 'terkirim', 'sudah_dibaca']))
+        <form action="{{ route('surat-keluar.arsipkan', $surat->id_surat_keluar) }}" method="POST" style="display: inline;">
+            @csrf
+            <button type="submit" style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; background: #334155; color: #fff; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;">
+                <i class="bi bi-archive-fill"></i> Arsipkan Surat
+            </button>
+        </form>
+        @endif
+
         @if(in_array($surat->status_surat, ['draft','revisi']))
         <form action="{{ route('surat-keluar.destroy', $surat->id_surat_keluar) }}" method="POST" style="display: inline;" onsubmit="return confirm('Hapus draft surat ini?')">
             @csrf @method('DELETE')

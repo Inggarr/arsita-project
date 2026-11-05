@@ -62,19 +62,32 @@
                             @endif
                         </td>
                         <td>
-                            @if($dt->status === 'selesai')
-                                <a href="{{ route('disposisi.show', $dt->id_disposisi_tujuan) }}" class="btn btn-secondary btn-sm" title="Lihat atau edit hasil laporan">
-                                    <i class="bi bi-pencil-square"></i> Ubah Laporan
-                                </a>
-                            @elseif($dt->status === 'diproses')
-                                <a href="{{ route('disposisi.show', $dt->id_disposisi_tujuan) }}" class="btn btn-primary btn-sm" style="background:#d97706; border-color:#d97706;" title="Lanjutkan progres tugas">
-                                    <i class="bi bi-arrow-repeat"></i> Lanjutkan
-                                </a>
-                            @else
-                                <a href="{{ route('disposisi.show', $dt->id_disposisi_tujuan) }}" class="btn btn-primary btn-sm" title="Tindak lanjuti instruksi">
-                                    <i class="bi bi-play-fill"></i> Tindak Lanjut
-                                </a>
-                            @endif
+                            <div class="d-flex gap-2 flex-wrap">
+                                @if($dt->status === 'selesai')
+                                    <a href="{{ route('disposisi.show', $dt->id_disposisi_tujuan) }}" class="btn btn-secondary btn-sm" title="Lihat atau edit hasil laporan">
+                                        <i class="bi bi-pencil-square"></i> Ubah Laporan
+                                    </a>
+                                    <form action="{{ route('disposisi.arsipkan', $dt->id_disposisi_tujuan) }}" method="POST" style="display:inline;">
+                                        @csrf
+                                        <button type="submit" class="btn btn-secondary btn-sm" style="color: #475569;"
+                                            data-confirm="Tugas disposisi ini telah selesai. Pindahkan disposisi ini ke menu Pusat Arsip?"
+                                            data-confirm-title="Arsipkan Disposisi"
+                                            data-confirm-type="info"
+                                            data-confirm-btn="Ya, Arsipkan"
+                                            title="Pindahkan ke Pusat Arsip">
+                                            <i class="bi bi-archive"></i> Arsipkan
+                                        </button>
+                                    </form>
+                                @elseif($dt->status === 'diproses')
+                                    <a href="{{ route('disposisi.show', $dt->id_disposisi_tujuan) }}" class="btn btn-primary btn-sm" style="background:#d97706; border-color:#d97706;" title="Lanjutkan progres tugas">
+                                        <i class="bi bi-arrow-repeat"></i> Lanjutkan
+                                    </a>
+                                @else
+                                    <a href="{{ route('disposisi.show', $dt->id_disposisi_tujuan) }}" class="btn btn-primary btn-sm" title="Tindak lanjuti instruksi">
+                                        <i class="bi bi-play-fill"></i> Tindak Lanjut
+                                    </a>
+                                @endif
+                            </div>
                         </td>
                     </tr>
                 @empty

@@ -57,6 +57,14 @@
                 <i class="bi bi-arrow-left-right"></i> {{ Auth::user()->isStaffTu() ? 'Teruskan ke Pimpinan →' : 'Teruskan Disposisi →' }}
             </a>
         @endif
+        @if($dt->status === 'selesai')
+            <form action="{{ route('disposisi.arsipkan', $dt->id_disposisi_tujuan) }}" method="POST" style="display:inline; margin-left: auto;">
+                @csrf
+                <button type="submit" style="display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; background: #334155; color: #fff; border: none; border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer;">
+                    <i class="bi bi-archive-fill"></i> Arsipkan Disposisi Ini
+                </button>
+            </form>
+        @endif
     </div>
 </div>
 
