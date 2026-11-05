@@ -28,6 +28,29 @@ class SuratMasukController extends Controller
             $query->where('id_unit', $user->id_unit);
         }
 
+        // Pimpinan hanya boleh melihat surat masuk yang sudah diteruskan kepadanya
+        // oleh staff TU (via disposisi individu ke_user_id = pimpinan)
+        // atau surat yang ia sendiri catat/terima (asal dari unit lain via disposisi unit).
+        // Surat baru yang belum diteruskan staff TU belum boleh tampil di pimpinan.
+        if ($user->isPimpinan()) {
+            $unitPunyaStaffTu = User::where('id_unit', $user->id_unit)
+                ->where('id_role', 3) // staff_tu
+                ->exists();
+
+            if ($unitPunyaStaffTu) {
+                // Hanya tampilkan surat masuk yang:
+                // 1. Sudah ada disposisi yang ke_user_id = pimpinan ini (diteruskan oleh staff TU)
+                // 2. ATAU berasal dari disposisi unit (asal_disposisi_id tidak null — dikirim dari unit lain ke unit ini)
+                $query->where(function ($q) use ($user) {
+                    $q->whereHas('disposisi.tujuan', function ($d) use ($user) {
+                        $d->where('ke_user_id', $user->id_user);
+                    })->orWhere(function ($q2) {
+                        $q2->whereNotNull('asal_disposisi_id');
+                    });
+                });
+            }
+        }
+
         if ($request->filled('q')) {
             $q = $request->q;
             $query->where(function ($w) use ($q) {
