@@ -100,6 +100,31 @@
     <textarea name="keterangan" rows="3" style="width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; box-sizing: border-box; resize: vertical;">{{ old('keterangan') }}</textarea>
 </div>
 
+@if(isset($pimpinanList) && $pimpinanList->isNotEmpty())
+    <div style="margin-top: 20px; padding: 16px; background: #f0fdf4; border: 1.5px solid #bbf7d0; border-radius: 8px;">
+        <label style="display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 700; color: #166534; cursor: pointer; margin-bottom: 8px;">
+            <input type="checkbox" name="teruskan_langsung" value="1" checked style="width: 16px; height: 16px; accent-color: #16a34a;">
+            Teruskan Langsung ke Pimpinan Unit Setelah Disimpan
+        </label>
+        @if($pimpinanList->count() > 1)
+            <div style="margin-top: 10px; margin-left: 24px;">
+                <label style="display: block; font-size: 12.5px; font-weight: 600; color: #374151; margin-bottom: 4px;">Pilih Pimpinan Tujuan:</label>
+                <select name="diteruskan_ke_user_id" style="width: 100%; max-width: 380px; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; background: #fff;">
+                    <option value="">Semua Pimpinan Unit</option>
+                    @foreach($pimpinanList as $pim)
+                        <option value="{{ $pim->id_user }}" {{ old('diteruskan_ke_user_id') == $pim->id_user ? 'selected' : '' }}>{{ $pim->nama ?: $pim->name }}</option>
+                    @endforeach
+                </select>
+                <small style="color: #64748b; font-size: 11.5px; display: block; margin-top: 3px;">Pilih salah satu pimpinan (misal Dekan / Wadek) atau biarkan kosong untuk semua pimpinan unit.</small>
+            </div>
+        @else
+            <small style="color: #64748b; font-size: 11.5px; display: block; margin-left: 24px;">
+                Surat masuk akan otomatis diteruskan ke <strong>{{ $pimpinanList->first()->nama ?: $pimpinanList->first()->name }}</strong>.
+            </small>
+        @endif
+    </div>
+@endif
+
 <div style="margin-top: 24px; display: flex; gap: 12px;">
     <button type="submit" style="padding: 11px 24px; background: #2563eb; color: #fff; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer;">
         <i class="bi bi-save-fill"></i> Simpan Surat Masuk

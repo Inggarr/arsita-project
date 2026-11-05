@@ -92,7 +92,13 @@ class SuratMasukController extends Controller
         $unitList = $user->isAdminRektorat() ? Unit::orderBy('nama_unit')->get() : collect();
         $isAdminRektorat = $user->isAdminRektorat();
 
-        return view('surat_masuk.create', compact('kategoriList', 'jenisList', 'unitList', 'isAdminRektorat'));
+        // Ambil daftar pimpinan unit untuk opsi langsung teruskan saat input
+        $idUnitTarget = $user->isAdminRektorat() ? null : $user->id_unit;
+        $pimpinanList = $idUnitTarget
+            ? User::where('id_unit', $idUnitTarget)->where('id_role', 4)->where('status', 'aktif')->orderBy('nama', 'asc')->get()
+            : collect();
+
+        return view('surat_masuk.create', compact('kategoriList', 'jenisList', 'unitList', 'isAdminRektorat', 'pimpinanList'));
     }
 
     public function store(Request $request)
@@ -115,6 +121,7 @@ class SuratMasukController extends Controller
             'id_unit' => $user->isAdminRektorat() ? 'required|exists:units,id_unit' : 'nullable',
             'file_surat' => 'nullable|file|mimes:pdf,jpg,jpeg,png,doc,docx|max:5120',
             'keterangan' => 'nullable|string',
+            'diteruskan_ke_user_id' => 'nullable|exists:users,id_user',
         ]);
 
         // Pastikan user non-admin punya unit
@@ -130,6 +137,10 @@ class SuratMasukController extends Controller
             $file->move(public_path('uploads/surat_masuk'), $fileName);
         }
 
+        // Cek opsi teruskan langsung ke pimpinan saat input manual
+        $langsungTeruskan = $request->boolean('teruskan_langsung', true); // default true: staff input surat untuk diteruskan ke pimpinan
+        $targetPimpinanId = $request->filled('diteruskan_ke_user_id') ? (int) $request->diteruskan_ke_user_id : null;
+
         $suratMasuk = SuratMasuk::create([
             'no_surat_asal' => $request->no_surat_asal,
             'tanggal_surat' => $request->tanggal_surat,
@@ -143,12 +154,47 @@ class SuratMasukController extends Controller
             'keterangan' => $request->keterangan,
             'status_arsip' => 'belum_ditinjau',
             'dicatat_oleh' => $user->id_user,
+            'dibaca_pada' => now(), // Staf yang menginput otomatis sudah membaca berkas surat
+            'dibaca_oleh' => $user->id_user,
+            'sudah_diteruskan_ke_pimpinan' => $langsungTeruskan,
+            'diteruskan_oleh' => $langsungTeruskan ? $user->id_user : null,
+            'diteruskan_ke_user_id' => $langsungTeruskan ? $targetPimpinanId : null,
+            'diteruskan_pada' => $langsungTeruskan ? now() : null,
         ]);
+
+        if ($langsungTeruskan) {
+            // Kirim notifikasi ke pimpinan unit
+            $pimpinanQuery = User::where('id_unit', $idUnit)
+                ->where('id_role', 4) // pimpinan
+                ->where('status', 'aktif');
+
+            if ($targetPimpinanId) {
+                $pimpinanQuery->where('id_user', $targetPimpinanId);
+            }
+
+            $targetPimpinan = $pimpinanQuery->get();
+
+            foreach ($targetPimpinan as $pim) {
+                Notifikasi::create([
+                    'user_id' => $pim->id_user,
+                    'sender_id' => $user->id_user,
+                    'judul' => 'Surat Masuk Baru Diteruskan',
+                    'pesan' => "Staff TU ({$user->name}) telah menginput dan meneruskan surat masuk: '{$suratMasuk->perihal}' kepada Anda.",
+                    'tipe' => 'info',
+                    'url' => route('surat-masuk.show', $suratMasuk->id_surat_masuk),
+                    'is_read' => false,
+                ]);
+            }
+        }
 
         // Kirim notifikasi email ke pimpinan unit terkait
         $this->kirimEmailSuratMasukBaru($suratMasuk->load('unit'));
 
-        return redirect()->route('surat-masuk.index')->with('success', 'Surat masuk berhasil dicatat ke sistem.');
+        $pesanSukses = $langsungTeruskan
+            ? 'Surat masuk berhasil diinput dan langsung diteruskan ke Pimpinan.'
+            : 'Surat masuk berhasil dicatat ke sistem.';
+
+        return redirect()->route('surat-masuk.index')->with('success', $pesanSukses);
     }
 
     public function show($id)
