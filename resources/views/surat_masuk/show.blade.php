@@ -266,10 +266,28 @@
             </span>
         @endif
 
-        @if((Auth::user()->isPimpinan() || Auth::user()->isStaffTu() || Auth::user()->isAdminRektorat() || Auth::user()->isAdminUnit()) && $surat->status_arsip !== 'diarsipkan')
-        <a href="{{ route('disposisi.create', $surat->id_surat_masuk) }}" style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; background: #047857; color: #fff; border-radius: 8px; font-size: 13px; font-weight: 600; text-decoration: none;">
-            <i class="bi bi-send-fill"></i> {{ Auth::user()->isStaffTu() ? 'Teruskan ke Pimpinan' : 'Buat Disposisi' }}
-        </a>
+        @if(Auth::user()->isStaffTu() && $surat->status_arsip !== 'diarsipkan')
+            @if($surat->sudah_diteruskan_ke_pimpinan)
+                <span style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; background: #e0f2fe; color: #0369a1; border-radius: 8px; font-size: 13px; font-weight: 600;">
+                    <i class="bi bi-check-circle-fill" style="color: #0284c7;"></i> Sudah Diteruskan ke Pimpinan
+                </span>
+            @else
+                <form action="{{ route('surat-masuk.teruskan-pimpinan', $surat->id_surat_masuk) }}" method="POST" style="display: inline;">
+                    @csrf
+                    <button type="submit" class="btn btn-primary"
+                        data-confirm="Teruskan surat masuk ini langsung ke pimpinan unit?"
+                        data-confirm-title="Teruskan ke Pimpinan"
+                        data-confirm-type="info"
+                        data-confirm-btn="Ya, Teruskan"
+                        style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; background: #0284c7; color: #fff; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;">
+                        <i class="bi bi-send-fill"></i> Teruskan ke Pimpinan
+                    </button>
+                </form>
+            @endif
+        @elseif((Auth::user()->isPimpinan() || Auth::user()->isAdminRektorat() || Auth::user()->isAdminUnit()) && $surat->status_arsip !== 'diarsipkan')
+            <a href="{{ route('disposisi.create', $surat->id_surat_masuk) }}" style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; background: #047857; color: #fff; border-radius: 8px; font-size: 13px; font-weight: 600; text-decoration: none;">
+                <i class="bi bi-send-fill"></i> Buat Disposisi
+            </a>
         @endif
 
         @if($surat->status_arsip !== 'diarsipkan')

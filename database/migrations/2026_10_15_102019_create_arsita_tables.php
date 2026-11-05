@@ -102,7 +102,7 @@ return new class extends Migration
             $table->foreign('kategori_id')->references('id_kategori')->on('kategori_surat')->nullOnDelete();
             $table->foreign('jenis_surat_id')->references('id_jenis_surat')->on('jenis_surat')->nullOnDelete();
             $table->foreign('id_unit')->references('id_unit')->on('units')->cascadeOnDelete();
-            $table->foreign('dicatat_oleh')->references('id')->on('users')->nullOnDelete();
+            $table->foreign('dicatat_oleh')->references('id_user')->on('users')->nullOnDelete();
         });
 
         // 7. Surat Keluar
@@ -127,7 +127,7 @@ return new class extends Migration
             $table->foreign('id_unit')->references('id_unit')->on('units')->cascadeOnDelete();
             $table->foreign('kategori_id')->references('id_kategori')->on('kategori_surat')->nullOnDelete();
             $table->foreign('jenis_surat_id')->references('id_jenis_surat')->on('jenis_surat')->nullOnDelete();
-            $table->foreign('dibuat_oleh')->references('id')->on('users')->nullOnDelete();
+            $table->foreign('dibuat_oleh')->references('id_user')->on('users')->nullOnDelete();
         });
 
         // 8. ACC Surat Keluar
@@ -141,7 +141,7 @@ return new class extends Migration
             $table->timestamp('tanggal')->nullable();
 
             $table->foreign('id_surat_keluar')->references('id_surat_keluar')->on('surat_keluar')->cascadeOnDelete();
-            $table->foreign('disetujui_oleh')->references('id')->on('users')->nullOnDelete();
+            $table->foreign('disetujui_oleh')->references('id_user')->on('users')->nullOnDelete();
         });
 
         // 9. Nomor Surat
@@ -174,7 +174,7 @@ return new class extends Migration
             $table->timestamp('tanggal_kirim')->useCurrent();
 
             $table->foreign('id_surat_masuk')->references('id_surat_masuk')->on('surat_masuk')->cascadeOnDelete();
-            $table->foreign('dari_user_id')->references('id')->on('users')->nullOnDelete();
+            $table->foreign('dari_user_id')->references('id_user')->on('users')->nullOnDelete();
         });
 
         // 11. Disposisi Tujuan
@@ -187,7 +187,7 @@ return new class extends Migration
             $table->string('status', 30)->default('belum_diproses');
 
             $table->foreign('id_disposisi')->references('id_disposisi')->on('disposisi')->cascadeOnDelete();
-            $table->foreign('ke_user_id')->references('id')->on('users')->nullOnDelete();
+            $table->foreign('ke_user_id')->references('id_user')->on('users')->nullOnDelete();
             $table->foreign('ke_unit_id')->references('id_unit')->on('units')->nullOnDelete();
         });
 

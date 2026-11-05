@@ -37,6 +37,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/{id}/edit', [SuratMasukController::class, 'edit'])->name('edit');
         Route::put('/{id}', [SuratMasukController::class, 'update'])->name('update');
         Route::delete('/{id}', [SuratMasukController::class, 'destroy'])->name('destroy');
+        Route::post('/{id}/teruskan-pimpinan', [SuratMasukController::class, 'teruskanKePimpinan'])->name('teruskan-pimpinan');
         Route::post('/{id}/arsipkan', [SuratMasukController::class, 'arsipkan'])->name('arsipkan');
     });
 

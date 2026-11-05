@@ -28,12 +28,17 @@ class SuratMasuk extends Model
         'dibaca_pada',
         'dibaca_oleh',
         'dicatat_oleh',
+        'sudah_diteruskan_ke_pimpinan',
+        'diteruskan_oleh',
+        'diteruskan_pada',
     ];
 
     protected $casts = [
         'tanggal_surat' => 'date',
         'tanggal_terima' => 'date',
         'dibaca_pada' => 'datetime',
+        'diteruskan_pada' => 'datetime',
+        'sudah_diteruskan_ke_pimpinan' => 'boolean',
     ];
 
     public function unit()

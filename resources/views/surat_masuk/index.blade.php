@@ -104,14 +104,38 @@
                                     </form>
                                 @endif
                                 @if(in_array($role, ['pimpinan', 'staff_tu', 'admin_rektorat', 'admin_unit']) && $sm->status_arsip !== 'diarsipkan')
-                                    @if($sm->dibaca_pada)
-                                        <a href="{{ route('disposisi.create', $sm->id_surat_masuk) }}" class="btn btn-primary btn-sm" title="{{ $role === 'staff_tu' ? 'Teruskan ke Pimpinan' : 'Buat Lembar Disposisi' }}">
-                                            {{ $role === 'staff_tu' ? 'Teruskan' : 'Disposisi' }}
-                                        </a>
+                                    @if($role === 'staff_tu')
+                                        @if($sm->sudah_diteruskan_ke_pimpinan)
+                                            <span class="badge" style="background: #e0f2fe; color: #0284c7; font-size: 11px; padding: 5px 8px; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px;" title="Surat sudah diteruskan ke pimpinan">
+                                                <i class="bi bi-check-circle-fill"></i> Diteruskan
+                                            </span>
+                                        @elseif($sm->dibaca_pada)
+                                            <form action="{{ route('surat-masuk.teruskan-pimpinan', $sm->id_surat_masuk) }}" method="POST" style="display:inline;">
+                                                @csrf
+                                                <button type="submit" class="btn btn-primary btn-sm"
+                                                    data-confirm="Teruskan surat masuk '{{ Str::limit($sm->perihal, 35) }}' langsung ke Pimpinan?"
+                                                    data-confirm-title="Teruskan ke Pimpinan"
+                                                    data-confirm-type="info"
+                                                    data-confirm-btn="Ya, Teruskan"
+                                                    title="Teruskan langsung ke pimpinan unit">
+                                                    <i class="bi bi-send"></i> Teruskan
+                                                </button>
+                                            </form>
+                                        @else
+                                            <a href="{{ route('surat-masuk.show', $sm->id_surat_masuk) }}" class="btn btn-secondary btn-sm" style="color: #64748b; border-style: dashed;" title="Buka dan baca surat terlebih dahulu sebelum meneruskannya">
+                                                <i class="bi bi-eye"></i> Baca Dulu
+                                            </a>
+                                        @endif
                                     @else
-                                        <a href="{{ route('surat-masuk.show', $sm->id_surat_masuk) }}" class="btn btn-secondary btn-sm" style="color: #64748b; border-style: dashed;" title="Buka dan baca surat terlebih dahulu sebelum mendisposisikan">
-                                            <i class="bi bi-eye"></i> Baca Dulu
-                                        </a>
+                                        @if($sm->dibaca_pada)
+                                            <a href="{{ route('disposisi.create', $sm->id_surat_masuk) }}" class="btn btn-primary btn-sm" title="Buat Lembar Disposisi">
+                                                Disposisi
+                                            </a>
+                                        @else
+                                            <a href="{{ route('surat-masuk.show', $sm->id_surat_masuk) }}" class="btn btn-secondary btn-sm" style="color: #64748b; border-style: dashed;" title="Buka dan baca surat terlebih dahulu sebelum mendisposisikan">
+                                                <i class="bi bi-eye"></i> Baca Dulu
+                                            </a>
+                                        @endif
                                     @endif
                                 @endif
                             </div>
