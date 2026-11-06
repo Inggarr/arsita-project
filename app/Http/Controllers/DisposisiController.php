@@ -358,7 +358,17 @@ class DisposisiController extends Controller
             abort(403, 'Akses ditolak. Lembar disposisi ini bukan ditujukan untuk akun atau unit kerja Anda.');
         }
 
-        return view('disposisi.show', compact('disposisiTujuan'));
+        // Ambil daftar pimpinan unit jika user adalah staff TU di unit penerima disposisi ini
+        $pimpinanUnit = collect();
+        if ($user->isStaffTu() && $isPenerimaUnit) {
+            $pimpinanUnit = User::where('id_unit', $user->id_unit)
+                ->where('id_role', 4)
+                ->where('status', 'aktif')
+                ->orderBy('nama', 'asc')
+                ->get();
+        }
+
+        return view('disposisi.show', compact('disposisiTujuan', 'pimpinanUnit'));
     }
 
     public function tindakLanjut(Request $request, $id)
@@ -372,6 +382,17 @@ class DisposisiController extends Controller
 
         if (! $user->isAdminRektorat() && ! $isPenerimaIndividu && ! $isPenerimaUnit) {
             abort(403, 'Akses ditolak. Anda tidak memiliki kewenangan untuk menindaklanjuti lembar disposisi ini.');
+        }
+
+        // Jika user adalah Staff TU di unit penerima disposisi, harus teruskan ke pimpinan terlebih dahulu
+        if ($user->isStaffTu() && $isPenerimaUnit) {
+            $suratMasukUnit = SuratMasuk::where('asal_disposisi_id', $disposisiTujuan->id_disposisi_tujuan)
+                ->where('id_unit', $user->id_unit)
+                ->first();
+
+            if ($suratMasukUnit && ! $suratMasukUnit->sudah_diteruskan_ke_pimpinan) {
+                return back()->with('error', 'Sebagai Staff TU, Anda harus meneruskan surat disposisi ini ke Pimpinan terlebih dahulu sebelum dapat mengirimkan laporan tindak lanjut.');
+            }
         }
 
         $request->validate([

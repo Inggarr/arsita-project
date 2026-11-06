@@ -295,10 +295,15 @@
         @elseif((Auth::user()->isPimpinan() || Auth::user()->isAdminRektorat() || Auth::user()->isAdminUnit()) && $surat->status_arsip !== 'diarsipkan')
             @php
                 $isProdiMenerimaDisposisi = $surat->asal_disposisi_id && Auth::user()->unit?->level === 'prodi';
+                $sudahPernahDisposisi = $surat->disposisi->where('dari_user_id', Auth::id())->isNotEmpty() || $surat->status_arsip === 'didisposisikan';
             @endphp
             @if($isProdiMenerimaDisposisi)
                 <span style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; border-radius: 8px; font-size: 13px; font-weight: 600;">
                     <i class="bi bi-check2-circle" style="font-size: 16px;"></i> Instruksi Disposisi Diterima untuk Ditindaklanjuti
+                </span>
+            @elseif($sudahPernahDisposisi)
+                <span style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; border-radius: 8px; font-size: 13px; font-weight: 600;">
+                    <i class="bi bi-check-circle-fill" style="color: #0284c7;"></i> Disposisi Sudah Dibuat
                 </span>
             @else
                 <a href="{{ route('disposisi.create', $surat->id_surat_masuk) }}" style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; background: #047857; color: #fff; border-radius: 8px; font-size: 13px; font-weight: 600; text-decoration: none;">
@@ -307,13 +312,48 @@
             @endif
         @endif
 
+        @php
+            // Validasi kelayakan arsip untuk surat masuk:
+            // 1. Jika surat masuk adalah hasil disposisi atau memiliki disposisi keluar,
+            //    hanya boleh diarsipkan jika semua tindak lanjut sudah berstatus 'selesai'.
+            // 2. Jika surat masuk biasa tanpa disposisi, boleh langsung diarsipkan setelah ditelaah.
+            $disposisiKeluar = $surat->disposisi->flatMap->tujuan;
+            $adaDisposisiKeluar = $disposisiKeluar->isNotEmpty();
+            $semuaDisposisiKeluarSelesai = $adaDisposisiKeluar && $disposisiKeluar->every(fn($t) => in_array($t->status, ['selesai', 'diarsipkan']));
+
+            $asalDisposisiTujuan = $surat->asal_disposisi_id ? \App\Models\DisposisiTujuan::find($surat->asal_disposisi_id) : null;
+            $asalDisposisiSelesai = $asalDisposisiTujuan ? in_array($asalDisposisiTujuan->status, ['selesai', 'diarsipkan']) : true;
+
+            $bisaDiarsipkan = false;
+            if ($surat->status_arsip !== 'diarsipkan') {
+                if ($adaDisposisiKeluar) {
+                    $bisaDiarsipkan = $semuaDisposisiKeluarSelesai;
+                } elseif ($surat->asal_disposisi_id) {
+                    $bisaDiarsipkan = $asalDisposisiSelesai;
+                } else {
+                    $bisaDiarsipkan = true; // Surat masuk biasa tanpa alur disposisi
+                }
+            }
+        @endphp
+
         @if($surat->status_arsip !== 'diarsipkan')
-        <form action="{{ route('surat-masuk.arsipkan', $surat->id_surat_masuk) }}" method="POST" style="display: inline;">
-            @csrf
-            <button type="submit" style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; background: #334155; color: #fff; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;">
-                <i class="bi bi-archive-fill"></i> Arsipkan
-            </button>
-        </form>
+            @if($bisaDiarsipkan)
+                <form action="{{ route('surat-masuk.arsipkan', $surat->id_surat_masuk) }}" method="POST" style="display: inline;">
+                    @csrf
+                    <button type="submit" 
+                        data-confirm="Arsipkan surat masuk ini? Surat akan dipindahkan ke Pusat Arsip."
+                        data-confirm-title="Arsipkan Surat Masuk"
+                        data-confirm-type="info"
+                        data-confirm-btn="Ya, Arsipkan"
+                        style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; background: #334155; color: #fff; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;">
+                        <i class="bi bi-archive-fill"></i> Arsipkan
+                    </button>
+                </form>
+            @else
+                <button type="button" disabled title="Surat ini memiliki disposisi aktif yang belum selesai ditindaklanjuti oleh penerima." style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; background: #94a3b8; color: #fff; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: not-allowed; opacity: 0.7;">
+                    <i class="bi bi-hourglass-split"></i> Belum Selesai Ditindaklanjuti
+                </button>
+            @endif
         @endif
     </div>
 </div>

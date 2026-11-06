@@ -135,35 +135,40 @@
                                     @else
                                         @php
                                             $isProdiMenerimaDisposisi = $sm->asal_disposisi_id && Auth::user()->unit?->level === 'prodi';
-                                            $disposisiTerkait = $sm->disposisi->flatMap->tujuan;
-                                            $sudahAdaSelesai = $disposisiTerkait->contains('status', 'selesai');
-                                            $semuaDisposisiSelesai = $disposisiTerkait->isNotEmpty() && $disposisiTerkait->every(fn($t) => in_array($t->status, ['selesai', 'diarsipkan']));
+                                            $sudahPernahDisposisi = $sm->disposisi->where('dari_user_id', Auth::id())->isNotEmpty() || $sm->status_arsip === 'didisposisikan';
+                                            $disposisiKeluar = $sm->disposisi->flatMap->tujuan;
+                                            $adaDisposisiKeluar = $disposisiKeluar->isNotEmpty();
+                                            $semuaDisposisiKeluarSelesai = $adaDisposisiKeluar && $disposisiKeluar->every(fn($t) => in_array($t->status, ['selesai', 'diarsipkan']));
+                                            $asalDisposisiTujuan = $sm->asal_disposisi_id ? \App\Models\DisposisiTujuan::find($sm->asal_disposisi_id) : null;
+                                            $asalDisposisiSelesai = $asalDisposisiTujuan ? in_array($asalDisposisiTujuan->status, ['selesai', 'diarsipkan']) : true;
+
+                                            $bisaDiarsipkan = false;
+                                            if ($adaDisposisiKeluar) {
+                                                $bisaDiarsipkan = $semuaDisposisiKeluarSelesai;
+                                            } elseif ($sm->asal_disposisi_id) {
+                                                $bisaDiarsipkan = $asalDisposisiSelesai;
+                                            } else {
+                                                $bisaDiarsipkan = true;
+                                            }
                                         @endphp
-                                        @if($semuaDisposisiSelesai || $sm->status_arsip === 'didisposisikan')
-                                            {{-- Sudah didisposisikan & selesai ditindaklanjuti: tidak bisa disposisi lagi, tampilkan opsi Arsipkan --}}
-                                            <form action="{{ route('surat-masuk.arsipkan', $sm->id_surat_masuk) }}" method="POST" style="display:inline;">
-                                                @csrf
-                                                <button type="submit" class="btn btn-secondary btn-sm" style="color: #475569;"
-                                                    data-confirm="Arsipkan surat masuk ini? Surat akan dipindahkan ke menu Pusat Arsip."
-                                                    data-confirm-title="Arsipkan Surat Masuk"
-                                                    data-confirm-type="info"
-                                                    data-confirm-btn="Ya, Arsipkan"
-                                                    title="Arsipkan surat masuk ini">
-                                                    <i class="bi bi-archive"></i> Arsipkan
-                                                </button>
-                                            </form>
-                                        @elseif($isProdiMenerimaDisposisi)
-                                            <form action="{{ route('surat-masuk.arsipkan', $sm->id_surat_masuk) }}" method="POST" style="display:inline;">
-                                                @csrf
-                                                <button type="submit" class="btn btn-secondary btn-sm" style="color: #475569;"
-                                                    data-confirm="Arsipkan surat masuk ini setelah ditindaklanjuti? Surat akan dipindahkan ke menu Pusat Arsip."
-                                                    data-confirm-title="Arsipkan Surat"
-                                                    data-confirm-type="info"
-                                                    data-confirm-btn="Ya, Arsipkan"
-                                                    title="Arsipkan setelah selesai">
-                                                    <i class="bi bi-archive"></i> Arsipkan
-                                                </button>
-                                            </form>
+                                        @if($sudahPernahDisposisi || $isProdiMenerimaDisposisi)
+                                            @if($bisaDiarsipkan)
+                                                <form action="{{ route('surat-masuk.arsipkan', $sm->id_surat_masuk) }}" method="POST" style="display:inline;">
+                                                    @csrf
+                                                    <button type="submit" class="btn btn-secondary btn-sm" style="color: #475569;"
+                                                        data-confirm="Arsipkan surat masuk ini? Surat akan dipindahkan ke menu Pusat Arsip."
+                                                        data-confirm-title="Arsipkan Surat Masuk"
+                                                        data-confirm-type="info"
+                                                        data-confirm-btn="Ya, Arsipkan"
+                                                        title="Arsipkan surat masuk ini karena telah selesai ditindaklanjuti">
+                                                        <i class="bi bi-archive"></i> Arsipkan
+                                                    </button>
+                                                </form>
+                                            @else
+                                                <span class="badge" style="background: #fef3c7; color: #92400e; font-size: 11px; padding: 5px 8px; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px;" title="Disposisi sedang ditindaklanjuti oleh penerima, belum bisa diarsipkan">
+                                                    <i class="bi bi-hourglass-split"></i> Diproses
+                                                </span>
+                                            @endif
                                         @elseif($sm->dibaca_pada)
                                             <a href="{{ route('disposisi.create', $sm->id_surat_masuk) }}" class="btn btn-primary btn-sm" title="Buat Lembar Disposisi">
                                                 Disposisi

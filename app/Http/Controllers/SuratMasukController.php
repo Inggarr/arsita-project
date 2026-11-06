@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Mail\SuratMasukBaruMail;
+use App\Models\DisposisiTujuan;
 use App\Models\JenisSurat;
 use App\Models\KategoriSurat;
 use App\Models\Notifikasi;
@@ -157,8 +158,8 @@ class SuratMasukController extends Controller
             'keterangan' => $request->keterangan,
             'status_arsip' => 'belum_ditinjau',
             'dicatat_oleh' => $user->id_user,
-            'dibaca_pada' => now(), // Staf yang menginput otomatis sudah membaca berkas surat
-            'dibaca_oleh' => $user->id_user,
+            'dibaca_pada' => null, // Surat baru belum dibaca oleh pimpinan/penerima
+            'dibaca_oleh' => null,
             'sudah_diteruskan_ke_pimpinan' => $langsungTeruskan,
             'diteruskan_oleh' => $langsungTeruskan ? $user->id_user : null,
             'diteruskan_ke_user_id' => $langsungTeruskan ? $targetPimpinanId : null,
@@ -356,6 +357,24 @@ class SuratMasukController extends Controller
     public function arsipkan($id)
     {
         $surat = SuratMasuk::findOrFail($id);
+
+        // Validasi: Jika surat memiliki disposisi keluar, pastikan semua disposisi sudah selesai ditindaklanjuti
+        $disposisiKeluar = $surat->disposisi->flatMap->tujuan;
+        if ($disposisiKeluar->isNotEmpty()) {
+            $semuaSelesai = $disposisiKeluar->every(fn ($t) => in_array($t->status, ['selesai', 'diarsipkan']));
+            if (! $semuaSelesai) {
+                return back()->with('error', 'Surat masuk belum dapat diarsipkan karena lembar disposisi belum selesai ditindaklanjuti oleh penerima.');
+            }
+        }
+
+        // Jika surat masuk berasal dari disposisi unit lain, pastikan lembar disposisi asal sudah berstatus selesai
+        if ($surat->asal_disposisi_id) {
+            $asalDt = DisposisiTujuan::find($surat->asal_disposisi_id);
+            if ($asalDt && ! in_array($asalDt->status, ['selesai', 'diarsipkan'])) {
+                return back()->with('error', 'Surat masuk ini berasal dari disposisi atasan yang belum selesai ditindaklanjuti.');
+            }
+        }
+
         $surat->update(['status_arsip' => 'diarsipkan']);
 
         // Jika surat diarsipkan, berarti urusan telah selesai/ditindaklanjuti.
