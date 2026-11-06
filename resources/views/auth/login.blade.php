@@ -5,30 +5,64 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Login ARSITA — Sistem Persuratan dan Disposisi UINSSC">
     <title>Login — ARSITA</title>
+    <!-- Google Font Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <!-- Bootstrap Icons (Lokal) -->
     <link rel="stylesheet" href="{{ asset('assets/css/bootstrap-icons.min.css') }}">
-    <!-- ARSITA Design System -->
-    <link rel="stylesheet" href="{{ asset('assets/css/style.css') }}">
     <!-- Halaman Login Styles -->
     <link rel="stylesheet" href="{{ asset('assets/css/login.css') }}">
 </head>
 
 <body>
-    <div class="login-container">
-        <!-- Panel Kiri: Intro & Demo Akun -->
-        <div class="intro-panel">
-            <div class="intro-heading">
-                <h2>ARSITA</h2>
-                <p>Arsip Surat Instansi Terintegrasi Antarunit</p>
-                <p class="intro-sub">UIN Siber Syekh Nurjati Cirebon</p>
+    <div class="login-card-wrapper">
+        <!-- Panel Kiri: Hero Brand (Mint Gradient) -->
+        <div class="hero-panel">
+            <div class="hero-content">
+                <div class="hero-title">ARSITA</div>
+                <p class="hero-subtitle">
+                    Sistem Tata Kelola Arsip &amp; Persuratan Instansi Terintegrasi Antarunit
+                </p>
+
+                <div class="hero-badges">
+                    <span class="hero-pill">
+                        <span class="dot"></span>
+                        Terhubung 12 Fakultas &amp; Lembaga
+                    </span>
+                    <span class="hero-pill">
+                        <i class="bi bi-shield-check" style="color: #059669;"></i>
+                        TTE BSrE Tervalidasi
+                    </span>
+                </div>
+
+                <!-- Tombol Buka Akun Uji Coba (Demo Drawer) -->
+                <div>
+                    <button type="button" class="demo-toggle-btn" onclick="toggleDemoDrawer(true)">
+                        <i class="bi bi-person-badge"></i>
+                        <span>Buka Akun Uji Coba Cepat</span>
+                        <i class="bi bi-chevron-right" style="font-size: 11px;"></i>
+                    </button>
+                </div>
             </div>
 
-            <div class="demo-box">
-                <h4><i class="bi bi-lightning-charge-fill"></i> Akun Uji Coba Cepat</h4>
-                <p>Password semua: <strong>password123</strong> · Klik untuk isi otomatis</p>
+            <!-- Drawer / Popup Akun Uji Coba untuk Pengujian -->
+            <div class="demo-drawer" id="demoDrawer">
+                <div class="demo-drawer-header">
+                    <div class="demo-drawer-title">
+                        <i class="bi bi-lightning-charge-fill" style="color: #f59e0b;"></i>
+                        <span>Pilih Akun Uji Coba</span>
+                    </div>
+                    <button type="button" class="demo-drawer-close" onclick="toggleDemoDrawer(false)" aria-label="Tutup">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                </div>
 
-                <div class="demo-groups" style="max-height: 480px; overflow-y: auto; padding-right: 4px;">
+                <div class="demo-drawer-hint">
+                    Password semua akun: <strong>password123</strong>. Klik akun untuk langsung mengisi form login.
+                </div>
 
+                <div class="demo-groups-scroll">
                     <!-- Unit Rektorat -->
                     <div class="demo-group">
                         <div class="demo-group-title">
@@ -280,58 +314,143 @@
                             <li onclick="isi('staff_pusat_publikasi')" title="Staff Publikasi">Staff Publikasi</li>
                         </ul>
                     </div>
-
                 </div>
             </div>
         </div>
 
         <!-- Panel Kanan: Form Login -->
-        <div class="login-box">
-            <div class="login-brand">
-                <div class="login-brand-icon" style="background: transparent; box-shadow: none; padding: 2px;">
-                    <img src="{{ asset('assets/img/logo.png') }}" alt="Logo ARSITA" style="width: 100%; height: 100%; object-fit: contain;">
+        <div class="form-panel">
+            <div>
+                <!-- Brand Header -->
+                <div class="brand-header">
+                    <div class="brand-icon-box">
+                        <i class="bi bi-envelope-fill"></i>
+                    </div>
+                    <div>
+                        <div class="brand-title">ARSITA</div>
+                        <div class="brand-sub">UIN Siber Syekh Nurjati Cirebon</div>
+                    </div>
                 </div>
-                <div>
-                    <div class="login-brand-title">Masuk ke Sistem</div>
-                    <div class="login-brand-sub">Silakan gunakan kredensial akun Anda</div>
+
+                <!-- Form Heading -->
+                <div class="form-heading">
+                    <h1>Masuk ke Akun Anda</h1>
+                    <p>Silakan masukkan NIP dan kata sandi Anda untuk melanjutkan.</p>
                 </div>
+
+                @if($errors->any())
+                    <div class="login-error-alert">
+                        <i class="bi bi-exclamation-circle-fill"></i>
+                        <span>{{ $errors->first() }}</span>
+                    </div>
+                @endif
+
+                @if(session('success'))
+                    <div class="login-success-alert">
+                        <i class="bi bi-check-circle-fill"></i>
+                        <span>{{ session('success') }}</span>
+                    </div>
+                @endif
+
+                <!-- Login Form -->
+                <form method="POST" action="{{ route('login') }}" id="loginForm">
+                    @csrf
+                    <!-- NIP / Username Field -->
+                    <div class="login-field">
+                        <div class="field-label-row">
+                            <label for="username" class="field-label">NIP / NOMOR IDENTITAS PEGAWAI</label>
+                        </div>
+                        <div class="input-control">
+                            <input 
+                                type="text" 
+                                id="username" 
+                                name="username" 
+                                placeholder="Contoh: 197405102000031002" 
+                                value="{{ old('username', 'admin_rektorat') }}" 
+                                required 
+                                autofocus
+                            >
+                            <i class="bi bi-person input-icon-left"></i>
+                        </div>
+                    </div>
+
+                    <!-- Password Field -->
+                    <div class="login-field">
+                        <div class="field-label-row">
+                            <label for="password" class="field-label">KATA SANDI</label>
+                            <a href="#" class="field-link" onclick="alert('Silakan hubungi Administrator atau Layanan TI untuk reset kata sandi.'); return false;">Lupa Kata Sandi?</a>
+                        </div>
+                        <div class="input-control">
+                            <input 
+                                type="password" 
+                                id="password" 
+                                name="password" 
+                                placeholder="Masukkan kata sandi akun" 
+                                value="password123" 
+                                required
+                            >
+                            <i class="bi bi-lock input-icon-left"></i>
+                            <button type="button" class="input-icon-toggle" id="togglePasswordBtn" onclick="togglePasswordVisibility()" aria-label="Lihat kata sandi">
+                                <i class="bi bi-eye" id="togglePasswordIcon"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Ingat Sesi Login -->
+                    <div class="remember-row">
+                        <input type="checkbox" id="remember" name="remember" class="remember-checkbox">
+                        <label for="remember" class="remember-label">Ingat sesi login saya</label>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button type="submit" class="submit-btn">
+                        <span>Masuk ke Sistem</span>
+                        <i class="bi bi-arrow-right"></i>
+                    </button>
+                </form>
             </div>
 
-            @if($errors->any())
-                <div class="login-error">
-                    <i class="bi bi-exclamation-circle-fill"></i>
-                    {{ $errors->first() }}
+            <!-- Footer Links -->
+            <div class="login-footer">
+                <span style="color: #64748b;">Butuh bantuan akses?</span>
+                <div class="footer-nav">
+                    <a href="mailto:it-support@uinssc.ac.id">Hubungi Layanan TI</a>
+                    <a href="#">Panduan Pengguna</a>
+                    <span class="separator">•</span>
+                    <a href="#">Kebijakan Privasi</a>
                 </div>
-            @endif
-
-            @if(session('success'))
-                <div style="background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:18px;">
-                    <i class="bi bi-check-circle-fill"></i> {{ session('success') }}
-                </div>
-            @endif
-
-            <form method="POST" action="{{ route('login') }}">
-                @csrf
-                <div class="login-form-group">
-                    <label for="username">Username</label>
-                    <input type="text" id="username" name="username" placeholder="Masukkan username" value="{{ old('username', 'admin_rektorat') }}" required autofocus>
-                </div>
-                <div class="login-form-group">
-                    <label for="password">Password</label>
-                    <input type="password" id="password" name="password" placeholder="Masukkan password" value="password123" required>
-                </div>
-                <button type="submit" class="login-submit-btn">
-                    <i class="bi bi-box-arrow-in-right"></i> Masuk Sekarang
-                </button>
-            </form>
+            </div>
         </div>
     </div>
 
+    <!-- Script Pengendali Demo Drawer & Form Autofill -->
     <script>
+        function toggleDemoDrawer(show) {
+            const drawer = document.getElementById('demoDrawer');
+            if (show) {
+                drawer.classList.add('active');
+            } else {
+                drawer.classList.remove('active');
+            }
+        }
+
         function isi(username) {
             document.getElementById('username').value = username;
             document.getElementById('password').value = 'password123';
+            toggleDemoDrawer(false);
             document.getElementById('username').focus();
+        }
+
+        function togglePasswordVisibility() {
+            const passwordInput = document.getElementById('password');
+            const toggleIcon = document.getElementById('togglePasswordIcon');
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                toggleIcon.className = 'bi bi-eye-slash';
+            } else {
+                passwordInput.type = 'password';
+                toggleIcon.className = 'bi bi-eye';
+            }
         }
     </script>
 </body>
