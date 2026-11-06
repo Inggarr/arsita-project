@@ -446,15 +446,9 @@ class DisposisiController extends Controller
             abort(403, 'Akses ditolak. Anda tidak memiliki kewenangan untuk menindaklanjuti lembar disposisi ini.');
         }
 
-        // Jika user adalah Staff TU di unit penerima disposisi, harus teruskan ke pimpinan terlebih dahulu
+        // Jika user adalah Staff TU di unit penerima disposisi, tugasnya hanya meneruskan ke pimpinan, bukan mengisi laporan tindak lanjut
         if ($user->isStaffTu() && $isPenerimaUnit) {
-            $suratMasukUnit = SuratMasuk::where('asal_disposisi_id', $disposisiTujuan->id_disposisi_tujuan)
-                ->where('id_unit', $user->id_unit)
-                ->first();
-
-            if ($suratMasukUnit && ! $suratMasukUnit->sudah_diteruskan_ke_pimpinan) {
-                return back()->with('error', 'Sebagai Staff TU, Anda harus meneruskan surat disposisi ini ke Pimpinan terlebih dahulu sebelum dapat mengirimkan laporan tindak lanjut.');
-            }
+            return back()->with('error', 'Sebagai Staff TU / Sekretaris, tugas Anda adalah meneruskan disposisi ini ke Pimpinan. Pengisian laporan tindak lanjut dilakukan oleh Pimpinan atau pegawai yang ditugaskan.');
         }
 
         $request->validate([

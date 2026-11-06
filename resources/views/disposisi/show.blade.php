@@ -138,8 +138,8 @@
     @endforelse
 </div>
 
-<!-- Form Tindak Lanjut Baru (Hanya tampil jika bukan Staff TU yang belum meneruskan ke pimpinan) -->
-@if($dt->status !== 'selesai' && !($isStaffTuUnitPenerima && $suratMasukUnitIni && !$sudahDiteruskanKePimpinan))
+<!-- Form Tindak Lanjut Baru (Hanya untuk Pimpinan atau pegawai penerima akhir, BUKAN untuk Staff TU garda depan) -->
+@if($dt->status !== 'selesai' && !$isStaffTuUnitPenerima)
 <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px;">
     <h2 style="font-size: 16px; font-weight: 700; color: #0f172a; margin: 0 0 16px 0;">Tambah Laporan Tindak Lanjut</h2>
     <form action="{{ route('disposisi.tindak-lanjut', $dt->id_disposisi_tujuan) }}" method="POST" enctype="multipart/form-data">
