@@ -404,7 +404,10 @@ class SuratMasukController extends Controller
         }
 
         if (! $surat->dibaca_pada) {
-            return back()->with('error', 'Buka dan baca surat terlebih dahulu sebelum meneruskannya ke pimpinan.');
+            $surat->update([
+                'dibaca_pada' => now(),
+                'dibaca_oleh' => $user->id_user,
+            ]);
         }
 
         if ($surat->sudah_diteruskan_ke_pimpinan) {
