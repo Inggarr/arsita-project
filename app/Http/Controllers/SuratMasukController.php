@@ -10,6 +10,7 @@ use App\Models\Notifikasi;
 use App\Models\PengaturanSurat;
 use App\Models\SuratKeluar;
 use App\Models\SuratMasuk;
+use App\Models\TindakLanjut;
 use App\Models\Unit;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -413,8 +414,20 @@ class SuratMasukController extends Controller
             ]);
         }
 
-        if ($surat->sudah_diteruskan_ke_pimpinan) {
+        // Jika surat berasal dari disposisi, periksa apakah DT-nya sudah selesai (re-aktivasi diizinkan)
+        $isDisposisiSurat = ! empty($surat->asal_disposisi_id);
+        $dtAsal = $isDisposisiSurat ? DisposisiTujuan::find($surat->asal_disposisi_id) : null;
+        $dtSudahSelesai = $dtAsal && $dtAsal->status === 'selesai';
+
+        // Jika sudah diteruskan sebelumnya DAN bukan kondisi re-aktivasi disposisi yang selesai, tolak
+        if ($surat->sudah_diteruskan_ke_pimpinan && ! $dtSudahSelesai) {
             return back()->with('info', 'Surat masuk ini sudah diteruskan ke pimpinan sebelumnya.');
+        }
+
+        // Jika sudah diteruskan sebelumnya tapi DT sudah selesai, izinkan re-aktivasi:
+        // reset forward flag agar bisa diteruskan ulang ke pimpinan
+        if ($surat->sudah_diteruskan_ke_pimpinan && $dtSudahSelesai) {
+            $surat->update(['sudah_diteruskan_ke_pimpinan' => false]);
         }
 
         $diteruskanKeUserId = $request->filled('diteruskan_ke_user_id') ? (int) $request->diteruskan_ke_user_id : null;
@@ -441,11 +454,15 @@ class SuratMasukController extends Controller
         $isDisposisi = ! empty($surat->asal_disposisi_id);
 
         // Jika surat masuk ini berasal dari disposisi, reset status DisposisiTujuan-nya ke belum_diproses
-        // supaya pimpinan melihatnya sebagai tugas baru yang perlu ditindaklanjuti
+        // dan hapus semua laporan tindak lanjut lama agar pimpinan bisa menindaklanjuti dari awal
         if ($isDisposisi) {
-            DisposisiTujuan::where('id_disposisi_tujuan', $surat->asal_disposisi_id)
-                ->whereIn('status', ['selesai', 'diarsipkan', 'diproses'])
-                ->update(['status' => 'belum_diproses']);
+            $dtTarget = DisposisiTujuan::find($surat->asal_disposisi_id);
+            if ($dtTarget) {
+                // Hapus tindak lanjut lama agar tidak menampilkan laporan session sebelumnya
+                TindakLanjut::where('id_disposisi_tujuan', $dtTarget->id_disposisi_tujuan)->delete();
+                // Reset status ke belum_diproses supaya pimpinan melihatnya sebagai tugas baru
+                $dtTarget->update(['status' => 'belum_diproses']);
+            }
         }
 
         foreach ($targetPimpinan as $pim) {

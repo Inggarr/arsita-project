@@ -63,6 +63,9 @@
         $isStaffTuUnitPenerima = Auth::user()->isStaffTu() && $dt->ke_unit_id && $dt->ke_unit_id === Auth::user()->id_unit;
         // Cek apakah surat masuk unit sudah diteruskan ke pimpinan
         $sudahDiteruskanKePimpinan = $suratMasukUnitIni ? $suratMasukUnitIni->sudah_diteruskan_ke_pimpinan : false;
+        // Jika DT sudah selesai, TU boleh teruskan ulang ke pimpinan (re-aktivasi)
+        $dtSelesai = $dt->status === 'selesai';
+        $bolehDiteruskanUlang = $isStaffTuUnitPenerima && $suratMasukUnitIni && $sudahDiteruskanKePimpinan && $dtSelesai;
         // Cek apakah user adalah pimpinan yang berwenang mendisposisikan lebih lanjut (bukan prodi yang merupakan tujuan akhir)
         $canDisposisiLanjut = (Auth::user()->isPimpinan() || Auth::user()->isAdminRektorat() || Auth::user()->isAdminUnit())
             && $targetSuratMasukId
@@ -77,7 +80,7 @@
         @endif
 
         @if($isStaffTuUnitPenerima && $suratMasukUnitIni)
-            @if($sudahDiteruskanKePimpinan)
+            @if($sudahDiteruskanKePimpinan && !$bolehDiteruskanUlang)
                 <span style="display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; background: #e0f2fe; color: #0284c7; border: 1px solid #bae6fd; border-radius: 6px; font-size: 12.5px; font-weight: 600; margin-left: auto;">
                     <i class="bi bi-check-circle-fill"></i> Sudah Diteruskan ke Pimpinan
                 </span>
@@ -98,7 +101,7 @@
                         data-confirm-type="info"
                         data-confirm-btn="Ya, Teruskan"
                         style="display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; background: #0284c7; color: #fff; border: none; border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer;">
-                        <i class="bi bi-send-fill"></i> Teruskan ke Pimpinan
+                        <i class="bi bi-send-fill"></i> {{ $bolehDiteruskanUlang ? 'Teruskan Ulang ke Pimpinan' : 'Teruskan ke Pimpinan' }}
                     </button>
                 </form>
             @endif
