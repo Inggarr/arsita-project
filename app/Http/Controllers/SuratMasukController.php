@@ -30,10 +30,13 @@ class SuratMasukController extends Controller
         }
 
         // Pimpinan hanya boleh melihat surat masuk jika:
-        // 1. Unit tidak memiliki staff TU (pimpinan langsung menerima semua surat masuk unitnya)
-        // 2. Unit memiliki staff TU, dan surat SUDAH diteruskan ke pimpinan (sudah_diteruskan_ke_pimpinan = true)
+        // 1. Bukan berasal dari disposisi unit lain (disposisi masuk dikelola di menu Disposisi Masuk)
+        // 2. Unit tidak memiliki staff TU (pimpinan langsung menerima semua surat masuk unitnya)
+        // 3. Unit memiliki staff TU, dan surat SUDAH diteruskan ke pimpinan (sudah_diteruskan_ke_pimpinan = true)
         //    serta (diteruskan_ke_user_id IS NULL atau diteruskan_ke_user_id = user ini)
         if ($user->isPimpinan()) {
+            $query->whereNull('asal_disposisi_id');
+
             $unitPunyaStaffTu = User::where('id_unit', $user->id_unit)
                 ->where('id_role', 3) // staff_tu
                 ->exists();
@@ -435,20 +438,28 @@ class SuratMasukController extends Controller
 
         $targetPimpinan = $pimpinanQuery->get();
 
+        $isDisposisi = ! empty($surat->asal_disposisi_id);
+
         foreach ($targetPimpinan as $pim) {
             Notifikasi::create([
                 'user_id' => $pim->id_user,
-                'judul' => 'Surat Masuk Baru Diteruskan',
-                'pesan' => "Staff TU ({$user->name}) telah meneruskan surat masuk: '{$surat->perihal}' kepada Anda.",
+                'judul' => $isDisposisi ? 'Disposisi Masuk Baru Diteruskan' : 'Surat Masuk Baru Diteruskan',
+                'pesan' => $isDisposisi
+                    ? "Staff TU ({$user->name}) telah meneruskan disposisi masuk: '{$surat->perihal}' kepada Anda."
+                    : "Staff TU ({$user->name}) telah meneruskan surat masuk: '{$surat->perihal}' kepada Anda.",
                 'tipe' => 'info',
-                'url' => route('surat-masuk.show', $surat->id_surat_masuk),
+                'url' => $isDisposisi ? route('disposisi.show', $surat->asal_disposisi_id) : route('surat-masuk.show', $surat->id_surat_masuk),
                 'is_read' => false,
             ]);
         }
 
         $namaPenerima = $diteruskanKeUserId && $targetPimpinan->first() ? $targetPimpinan->first()->name : 'Pimpinan';
 
-        return back()->with('success', "Surat masuk berhasil diteruskan langsung ke Surat Masuk {$namaPenerima}.");
+        $pesanSukses = $isDisposisi
+            ? "Disposisi berhasil diteruskan langsung ke Disposisi Masuk {$namaPenerima}."
+            : "Surat masuk berhasil diteruskan langsung ke Surat Masuk {$namaPenerima}.";
+
+        return back()->with('success', $pesanSukses);
     }
 
     /**

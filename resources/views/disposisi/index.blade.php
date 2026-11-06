@@ -63,6 +63,17 @@
                         </td>
                         <td>
                             <div class="d-flex gap-2 flex-wrap">
+                                @php
+                                    $suratMasukUnitIni = $dt->suratMasukUnit;
+                                    $canDisposisiLanjut = Auth::user()->isPimpinan() && Auth::user()->unit?->level !== 'prodi' && $suratMasukUnitIni;
+                                @endphp
+
+                                @if($canDisposisiLanjut && $dt->status !== 'selesai')
+                                    <a href="{{ route('disposisi.create', $suratMasukUnitIni->id_surat_masuk) }}" class="btn btn-success btn-sm" style="background: #047857; border-color: #047857; color: #fff;" title="Buat disposisi ke unit lain">
+                                        <i class="bi bi-arrow-left-right"></i> Disposisi
+                                    </a>
+                                @endif
+
                                 @if($dt->status === 'selesai')
                                     <a href="{{ route('disposisi.show', $dt->id_disposisi_tujuan) }}" class="btn btn-secondary btn-sm" title="Lihat atau edit hasil laporan">
                                         <i class="bi bi-pencil-square"></i> Ubah Laporan
@@ -84,7 +95,11 @@
                                     </a>
                                 @else
                                     <a href="{{ route('disposisi.show', $dt->id_disposisi_tujuan) }}" class="btn btn-primary btn-sm" title="Tindak lanjuti instruksi">
-                                        <i class="bi bi-play-fill"></i> Tindak Lanjut
+                                        @if(Auth::user()->isStaffTu())
+                                            <i class="bi bi-eye"></i> Detail
+                                        @else
+                                            <i class="bi bi-play-fill"></i> Tindak Lanjut
+                                        @endif
                                     </a>
                                 @endif
                             </div>

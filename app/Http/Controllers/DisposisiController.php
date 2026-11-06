@@ -95,7 +95,12 @@ class DisposisiController extends Controller
         $user = Auth::user();
 
         // Validasi: Surat masuk harus dibaca terlebih dahulu sebelum didisposisikan
-        if (! $surat->dibaca_pada) {
+        if ($surat->asal_disposisi_id && ! $surat->dibaca_pada) {
+            $surat->update([
+                'dibaca_pada' => now(),
+                'dibaca_oleh' => $user->id_user,
+            ]);
+        } elseif (! $surat->dibaca_pada) {
             return redirect()->route('surat-masuk.show', $surat->id_surat_masuk)
                 ->with('warning', 'Harap buka dan baca naskah surat masuk terlebih dahulu sebelum membuat lembar disposisi.');
         }
@@ -104,7 +109,7 @@ class DisposisiController extends Controller
         // surat tersebut merupakan ujung alur tugas (final destination) yang harus ditindaklanjuti,
         // dan tidak dapat didisposisikan lagi ke unit lain.
         if ($surat->asal_disposisi_id && $user->unit?->level === 'prodi') {
-            return redirect()->route('surat-masuk.show', $surat->id_surat_masuk)
+            return redirect()->route('disposisi.index')
                 ->with('info', 'Surat masuk ini merupakan instruksi disposisi dari atasan ke Program Studi. Surat ini untuk ditindaklanjuti langsung dan tidak dapat didisposisikan ke unit lain.');
         }
 
@@ -311,12 +316,15 @@ class DisposisiController extends Controller
                 }
 
                 foreach ($penerimaAwal as $pegawai) {
+                    $isPimpinanPenerima = $pegawai->isPimpinan();
                     Notifikasi::create([
                         'user_id' => $pegawai->id_user,
                         'sender_id' => $user->id_user,
-                        'judul' => 'Surat Masuk via Disposisi '.$unitAsalNama,
-                        'pesan' => "Unit Anda menerima surat disposisi dari {$unitAsalNama}: '{$suratAsal->perihal}'. Silakan periksa dan teruskan ke pimpinan.",
-                        'url' => route('surat-masuk.show', $suratMasukUnit->id_surat_masuk),
+                        'judul' => 'Disposisi Masuk via '.$unitAsalNama,
+                        'pesan' => $isPimpinanPenerima
+                            ? "Unit Anda menerima lembar disposisi dari {$unitAsalNama}: '{$suratAsal->perihal}'."
+                            : "Unit Anda menerima lembar disposisi dari {$unitAsalNama}: '{$suratAsal->perihal}'. Silakan periksa dan teruskan ke pimpinan.",
+                        'url' => route('disposisi.show', $disposisiTujuan->id_disposisi_tujuan),
                         'tipe' => 'info',
                         'is_read' => false,
                     ]);
@@ -342,6 +350,16 @@ class DisposisiController extends Controller
         $pesanSukses = $request->tujuan_tipe === 'unit'
             ? "Disposisi elektronik berhasil dikirim ke {$jumlahUnit} unit tujuan."
             : "Disposisi elektronik berhasil dikirim ke {$jumlahUser} pegawai tujuan.";
+
+        // Jika surat masuk berasal dari disposisi sebelumnya, arahkan kembali ke Disposisi Masuk
+        if ($suratAsal->asal_disposisi_id) {
+            $dtAsal = DisposisiTujuan::find($suratAsal->asal_disposisi_id);
+            if ($dtAsal && $dtAsal->status !== 'selesai') {
+                $dtAsal->update(['status' => 'diproses']);
+            }
+
+            return redirect()->route('disposisi.index')->with('success', $pesanSukses);
+        }
 
         // Jika surat masuk asal unitnya sama dengan user pengirim, kembali ke detail surat masuk asal
         if ($user->id_unit == $suratAsal->id_unit) {
@@ -381,6 +399,26 @@ class DisposisiController extends Controller
         if (! $user->isAdminRektorat() && ! $isPenerimaIndividu && ! $isPenerimaUnit && ! $isPengirim) {
             abort(403, 'Akses ditolak. Lembar disposisi ini bukan ditujukan untuk akun atau unit kerja Anda.');
         }
+
+        // Tandai surat masuk unit ini sebagai sudah dibaca jika dibuka di lembar disposisi
+        if ($user->id_unit) {
+            $suratMasukUnit = SuratMasuk::where('asal_disposisi_id', $disposisiTujuan->id_disposisi_tujuan)
+                ->where('id_unit', $user->id_unit)
+                ->first();
+
+            if ($suratMasukUnit && ! $suratMasukUnit->dibaca_pada) {
+                $suratMasukUnit->update([
+                    'dibaca_pada' => now(),
+                    'dibaca_oleh' => $user->id_user,
+                ]);
+            }
+        }
+
+        // Bersihkan notifikasi terkait disposisi ini untuk user yang sedang login
+        Notifikasi::where('user_id', $user->id_user)
+            ->where('url', 'like', '%disposisi/'.$disposisiTujuan->id_disposisi_tujuan.'%')
+            ->where('is_read', false)
+            ->update(['is_read' => true]);
 
         // Ambil daftar pimpinan unit jika user adalah staff TU di unit penerima disposisi ini
         $pimpinanUnit = collect();

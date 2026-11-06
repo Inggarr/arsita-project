@@ -40,6 +40,18 @@
         @endforeach
     </div>
 
+    @if($sm?->file_surat)
+    <div style="margin-top: 16px; padding: 14px 16px; background: #eff6ff; border-radius: 8px; border: 1px solid #bfdbfe; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+        <div>
+            <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #3b82f6; margin-bottom: 4px;">Berkas Lampiran / Naskah Surat</div>
+            <div style="font-size: 13px; color: #1e40af; font-weight: 600;">{{ $sm->file_surat }}</div>
+        </div>
+        <a href="{{ asset('uploads/surat_masuk/' . $sm->file_surat) }}" target="_blank" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; background: #2563eb; color: #ffffff; border-radius: 6px; font-size: 12.5px; font-weight: 600; text-decoration: none;">
+            <i class="bi bi-file-earmark-pdf-fill"></i> Buka Naskah Surat
+        </a>
+    </div>
+    @endif
+
     @php
         // Cek apakah ada surat masuk di unit user ini yang berasal dari disposisi ini
         $suratMasukUnitIni = \App\Models\SuratMasuk::where('asal_disposisi_id', $dt->id_disposisi_tujuan)
@@ -51,10 +63,14 @@
         $isStaffTuUnitPenerima = Auth::user()->isStaffTu() && $dt->ke_unit_id && $dt->ke_unit_id === Auth::user()->id_unit;
         // Cek apakah surat masuk unit sudah diteruskan ke pimpinan
         $sudahDiteruskanKePimpinan = $suratMasukUnitIni ? $suratMasukUnitIni->sudah_diteruskan_ke_pimpinan : false;
+        // Cek apakah user adalah pimpinan yang berwenang mendisposisikan lebih lanjut (bukan prodi yang merupakan tujuan akhir)
+        $canDisposisiLanjut = (Auth::user()->isPimpinan() || Auth::user()->isAdminRektorat() || Auth::user()->isAdminUnit())
+            && $targetSuratMasukId
+            && (Auth::user()->unit?->level !== 'prodi' || ! $suratMasukUnitIni?->asal_disposisi_id);
     @endphp
 
-    <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
-        @if($targetSuratMasukId)
+    <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 16px;">
+        @if($targetSuratMasukId && (!Auth::user()->isPimpinan() || !$suratMasukUnitIni?->asal_disposisi_id))
         <a href="{{ route('surat-masuk.show', $targetSuratMasukId) }}" style="font-size: 13px; color: #2563eb; text-decoration: none; font-weight: 600;">
             <i class="bi bi-file-earmark-text-fill"></i> Lihat Detail Surat Masuk →
         </a>
@@ -86,7 +102,7 @@
                     </button>
                 </form>
             @endif
-        @elseif((Auth::user()->isPimpinan() || Auth::user()->isAdminRektorat() || Auth::user()->isAdminUnit()) && $targetSuratMasukId)
+        @elseif($canDisposisiLanjut)
             <a href="{{ route('disposisi.create', $targetSuratMasukId) }}" style="display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; background: #047857; color: #fff; border-radius: 6px; font-size: 12.5px; font-weight: 600; text-decoration: none; margin-left: auto;">
                 <i class="bi bi-arrow-left-right"></i> Teruskan Disposisi →
             </a>

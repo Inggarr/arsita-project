@@ -6,6 +6,7 @@ use App\Models\AccSuratKeluar;
 use App\Models\DisposisiTujuan;
 use App\Models\SuratKeluar;
 use App\Models\SuratMasuk;
+use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 
 class DashboardController extends Controller
@@ -25,17 +26,58 @@ class DashboardController extends Controller
             $queryKeluar->where('id_unit', $user->id_unit);
         }
 
+        $unitPunyaStaffTu = $user->id_unit
+            ? User::where('id_unit', $user->id_unit)->where('id_role', 3)->exists()
+            : false;
+
+        if ($user->isPimpinan()) {
+            $queryMasuk->whereNull('asal_disposisi_id');
+            if ($unitPunyaStaffTu) {
+                $queryMasuk->where('sudah_diteruskan_ke_pimpinan', true)
+                    ->where(function ($q) use ($user) {
+                        $q->whereNull('diteruskan_ke_user_id')
+                            ->orWhere('diteruskan_ke_user_id', $user->id_user);
+                    });
+            }
+        }
+
         $totalSuratMasuk = (clone $queryMasuk)->count();
         $suratMasukPerluTinjau = (clone $queryMasuk)->where('status_arsip', 'belum_ditinjau')->count();
         $totalSuratKeluar = (clone $queryKeluar)->count();
 
+        // Scope filter disposisi
+        $disposisiScope = function ($q) use ($user, $unitPunyaStaffTu) {
+            $q->where('ke_user_id', $user->id_user);
+            if ($user->id_unit) {
+                if ($user->isStaffTu() || ! $unitPunyaStaffTu) {
+                    $q->orWhere(function ($sub) use ($user) {
+                        $sub->where('tujuan_tipe', 'unit')->where('ke_unit_id', $user->id_unit);
+                    });
+                } elseif ($user->isPimpinan() && $unitPunyaStaffTu) {
+                    $q->orWhere(function ($sub) use ($user) {
+                        $sub->where('tujuan_tipe', 'unit')
+                            ->where('ke_unit_id', $user->id_unit)
+                            ->whereHas('suratMasukUnit', function ($sm) use ($user) {
+                                $sm->where('id_unit', $user->id_unit)
+                                    ->where('sudah_diteruskan_ke_pimpinan', true)
+                                    ->where(function ($filterPim) use ($user) {
+                                        $filterPim->whereNull('diteruskan_ke_user_id')
+                                            ->orWhere('diteruskan_ke_user_id', $user->id_user);
+                                    });
+                            });
+                    });
+                } else {
+                    $q->orWhere(function ($sub) use ($user) {
+                        $sub->where('tujuan_tipe', 'unit')->where('ke_unit_id', $user->id_unit);
+                    });
+                }
+            }
+        };
+
         // Disposisi menunggu tindak lanjut
-        $disposisiMenunggu = DisposisiTujuan::where(function ($q) use ($user) {
-            $q->where('ke_user_id', $user->id_user)
-                ->orWhere(function ($sub) use ($user) {
-                    $sub->where('tujuan_tipe', 'unit')->where('ke_unit_id', $user->id_unit);
-                });
-        })->whereIn('status', ['belum_diproses', 'diproses'])->count();
+        $disposisiMenunggu = DisposisiTujuan::where($disposisiScope)
+            ->whereIn('status', ['belum_diproses', 'diproses'])
+            ->count();
 
         // Jumlah surat keluar menunggu ACC: untuk pimpinan/admin, hitung ACC yang perlu tindakan mereka
         $suratKeluarMenungguAcc = 0;
@@ -84,12 +126,8 @@ class DashboardController extends Controller
 
         // Tugas disposisi aktif user
         $activeDisposisi = DisposisiTujuan::with(['disposisi.suratMasuk', 'disposisi.pengirim'])
-            ->where(function ($q) use ($user) {
-                $q->where('ke_user_id', $user->id_user)
-                    ->orWhere(function ($sub) use ($user) {
-                        $sub->where('tujuan_tipe', 'unit')->where('ke_unit_id', $user->id_unit);
-                    });
-            })
+            ->where($disposisiScope)
+            ->where('status', '!=', 'diarsipkan')
             ->latest('id_disposisi_tujuan')
             ->limit(5)
             ->get();

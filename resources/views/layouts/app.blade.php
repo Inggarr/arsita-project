@@ -100,6 +100,7 @@
                 ->exists();
 
             $badgeQuery = \App\Models\SuratMasuk::where('id_unit', $id_unit)
+                ->whereNull('asal_disposisi_id')
                 ->where('status_arsip', 'belum_ditinjau');
 
             if ($unitPunyaStaffTu) {
