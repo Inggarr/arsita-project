@@ -3,12 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Exports\LaporanExport;
-use App\Models\DisposisiTujuan;
+use App\Models\ArsipDisposisi;
+use App\Models\Disposisi;
 use App\Models\KategoriSurat;
 use App\Models\SuratKeluar;
 use App\Models\SuratMasuk;
+use App\Models\TindakLanjut;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Facades\Excel;
 
 class ArsipLaporanController extends Controller
@@ -116,78 +119,115 @@ class ArsipLaporanController extends Controller
             }
         }
 
-        // 3. Cari Disposisi
+        // 3. Cari Disposisi yang Diarsipkan oleh User / Unit ini
         if ($tipe === 'semua' || $tipe === 'disposisi') {
-            $queryDisp = DisposisiTujuan::with([
-                'disposisi.suratMasuk.unit',
+            $arsipDispList = ArsipDisposisi::with([
                 'disposisi.suratMasuk.kategori',
+                'disposisi.suratMasuk.unit',
                 'disposisi.pengirim.unit',
-                'penerimaUser',
-                'penerimaUnit',
-            ]);
+                'disposisi.tujuan.penerimaUser',
+                'disposisi.tujuan.penerimaUnit',
+                'disposisiTujuan.disposisi.suratMasuk.kategori',
+                'disposisiTujuan.disposisi.suratMasuk.unit',
+                'disposisiTujuan.disposisi.pengirim.unit',
+                'disposisiTujuan.penerimaUser',
+                'disposisiTujuan.penerimaUnit',
+            ])
+                ->where('id_user', $user->id_user)
+                ->get();
 
-            if (! $user->isAdminRektorat() && $user->id_unit) {
-                $queryDisp->where(function ($sub) use ($user) {
-                    $sub->where('ke_user_id', $user->id_user)
-                        ->orWhere('ke_unit_id', $user->id_unit)
-                        ->orWhereHas('disposisi', function ($dq) use ($user) {
-                            $dq->where('dari_user_id', $user->id_user);
-                        });
-                });
-            }
+            foreach ($arsipDispList as $ad) {
+                if ($ad->asal_arsip === 'disposisi_keluar' && $ad->disposisi) {
+                    $d = $ad->disposisi;
+                    $sm = $d->suratMasuk;
+                    $pengirimNama = $d->pengirim?->nama ?: $d->pengirim?->name ?? 'Pimpinan';
+                    $targetDesc = $d->tujuan->map(function ($t) {
+                        return $t->tujuan_tipe === 'unit' ? ($t->penerimaUnit?->nama_unit ?? 'Unit') : ($t->penerimaUser?->nama ?: $t->penerimaUser?->name ?? 'Pegawai');
+                    })->implode(', ');
 
-            if (! empty($q)) {
-                $queryDisp->where(function ($w) use ($q) {
-                    $w->whereHas('disposisi', function ($dq) use ($q) {
-                        $dq->where('instruksi', 'like', "%{$q}%")
-                            ->orWhere('catatan', 'like', "%{$q}%")
-                            ->orWhereHas('suratMasuk', function ($sq) use ($q) {
-                                $sq->where('perihal', 'like', "%{$q}%")
-                                    ->orWhere('no_surat_asal', 'like', "%{$q}%");
-                            });
-                    });
-                });
-            }
+                    // Filter pencarian kata kunci
+                    if (! empty($q)) {
+                        $matchQ = str_contains(strtolower($d->instruksi ?? ''), strtolower($q))
+                            || str_contains(strtolower($d->catatan ?? ''), strtolower($q))
+                            || str_contains(strtolower($sm?->perihal ?? ''), strtolower($q))
+                            || str_contains(strtolower($sm?->no_surat_asal ?? ''), strtolower($q))
+                            || str_contains(strtolower($targetDesc), strtolower($q));
+                        if (! $matchQ) {
+                            continue;
+                        }
+                    }
 
-            if (! empty($kategori_id)) {
-                $queryDisp->whereHas('disposisi.suratMasuk', function ($sq) use ($kategori_id) {
-                    $sq->where('kategori_id', $kategori_id);
-                });
-            }
+                    if (! empty($kategori_id) && $sm?->kategori_id != $kategori_id) {
+                        continue;
+                    }
 
-            if (! empty($tgl_mulai)) {
-                $queryDisp->whereHas('disposisi', function ($dq) use ($tgl_mulai) {
-                    $dq->where('tanggal_kirim', '>=', $tgl_mulai);
-                });
-            }
+                    $tglDok = $d->tanggal_kirim ? date('Y-m-d', strtotime($d->tanggal_kirim)) : date('Y-m-d');
+                    if (! empty($tgl_mulai) && $tglDok < $tgl_mulai) {
+                        continue;
+                    }
+                    if (! empty($tgl_selesai) && $tglDok > $tgl_selesai) {
+                        continue;
+                    }
 
-            if (! empty($tgl_selesai)) {
-                $queryDisp->whereHas('disposisi', function ($dq) use ($tgl_selesai) {
-                    $dq->where('tanggal_kirim', '<=', $tgl_selesai.' 23:59:59');
-                });
-            }
+                    $results[] = [
+                        'tipe_surat' => 'disposisi',
+                        'id_ref' => $d->id_disposisi,
+                        'asal_arsip' => 'disposisi_keluar',
+                        'nomor_tampil' => $sm?->no_surat_asal ?? ('DISP-K-'.str_pad($d->id_disposisi, 5, '0', STR_PAD_LEFT)),
+                        'perihal' => ($sm?->perihal ? $sm->perihal.' — ' : '').'Instruksi: '.$d->instruksi,
+                        'pihak_terkait' => 'Tujuan: '.$targetDesc,
+                        'tanggal_dokumen' => $tglDok,
+                        'nama_kategori' => $sm?->kategori?->nama_kategori ?? 'Disposisi Keluar',
+                        'status_tampil' => 'Selesai (Diarsipkan)',
+                        'nama_unit' => $sm?->unit?->nama_unit ?? ($user->unit?->nama_unit ?? '-'),
+                        'file_surat' => $sm?->file_surat,
+                        'id_arsip' => $ad->id_arsip_disposisi,
+                    ];
+                } elseif ($ad->asal_arsip === 'disposisi_masuk' && $ad->disposisiTujuan) {
+                    $dt = $ad->disposisiTujuan;
+                    $d = $dt->disposisi;
+                    $sm = $d?->suratMasuk;
+                    $pengirimNama = $d?->pengirim?->nama ?: $d?->pengirim?->name ?? 'Pimpinan';
 
-            $listDisp = $queryDisp->get();
-            foreach ($listDisp as $dt) {
-                $d = $dt->disposisi;
-                $sm = $d?->suratMasuk;
-                $pengirimNama = $d?->pengirim?->nama ?: $d?->pengirim?->name ?? 'Pimpinan';
-                $penerimaNama = $dt->tujuan_tipe === 'unit'
-                    ? ($dt->penerimaUnit?->nama_unit ?? 'Unit')
-                    : ($dt->penerimaUser?->nama ?: $dt->penerimaUser?->name ?? 'Pegawai');
+                    // Filter pencarian kata kunci
+                    if (! empty($q)) {
+                        $matchQ = str_contains(strtolower($d?->instruksi ?? ''), strtolower($q))
+                            || str_contains(strtolower($d?->catatan ?? ''), strtolower($q))
+                            || str_contains(strtolower($sm?->perihal ?? ''), strtolower($q))
+                            || str_contains(strtolower($sm?->no_surat_asal ?? ''), strtolower($q))
+                            || str_contains(strtolower($pengirimNama), strtolower($q));
+                        if (! $matchQ) {
+                            continue;
+                        }
+                    }
 
-                $results[] = [
-                    'tipe_surat' => 'disposisi',
-                    'id_ref' => $dt->id_disposisi_tujuan,
-                    'nomor_tampil' => $sm?->no_surat_asal ?? ('DISP-'.str_pad($dt->id_disposisi_tujuan, 5, '0', STR_PAD_LEFT)),
-                    'perihal' => ($sm?->perihal ? $sm->perihal.' — ' : '').'Instruksi: '.$d?->instruksi,
-                    'pihak_terkait' => 'Dari: '.$pengirimNama.' → Ke: '.$penerimaNama,
-                    'tanggal_dokumen' => $d?->tanggal_kirim ? date('Y-m-d', strtotime($d->tanggal_kirim)) : date('Y-m-d'),
-                    'nama_kategori' => $sm?->kategori?->nama_kategori ?? 'Disposisi',
-                    'status_tampil' => $dt->status,
-                    'nama_unit' => $sm?->unit?->nama_unit ?? ($dt->penerimaUnit?->nama_unit ?? '-'),
-                    'file_surat' => $sm?->file_surat,
-                ];
+                    if (! empty($kategori_id) && $sm?->kategori_id != $kategori_id) {
+                        continue;
+                    }
+
+                    $tglDok = $d?->tanggal_kirim ? date('Y-m-d', strtotime($d->tanggal_kirim)) : date('Y-m-d');
+                    if (! empty($tgl_mulai) && $tglDok < $tgl_mulai) {
+                        continue;
+                    }
+                    if (! empty($tgl_selesai) && $tglDok > $tgl_selesai) {
+                        continue;
+                    }
+
+                    $results[] = [
+                        'tipe_surat' => 'disposisi',
+                        'id_ref' => $dt->id_disposisi_tujuan,
+                        'asal_arsip' => 'disposisi_masuk',
+                        'nomor_tampil' => $sm?->no_surat_asal ?? ('DISP-M-'.str_pad($dt->id_disposisi_tujuan, 5, '0', STR_PAD_LEFT)),
+                        'perihal' => ($sm?->perihal ? $sm->perihal.' — ' : '').'Instruksi: '.$d?->instruksi,
+                        'pihak_terkait' => 'Dari: '.$pengirimNama,
+                        'tanggal_dokumen' => $tglDok,
+                        'nama_kategori' => $sm?->kategori?->nama_kategori ?? 'Disposisi Masuk',
+                        'status_tampil' => 'Selesai (Diarsipkan)',
+                        'nama_unit' => $sm?->unit?->nama_unit ?? ($user->unit?->nama_unit ?? '-'),
+                        'file_surat' => $sm?->file_surat,
+                        'id_arsip' => $ad->id_arsip_disposisi,
+                    ];
+                }
             }
         }
 
@@ -273,5 +313,117 @@ class ArsipLaporanController extends Controller
             new LaporanExport($listMasuk, $listKeluar, $startDate, $endDate),
             $filename
         );
+    }
+
+    /**
+     * Hapus satu entri arsip disposisi milik user yang sedang login.
+     * Hanya menghapus catatan arsip user ini. File fisik dihapus hanya jika
+     * tidak ada user lain yang masih mengarsipkan disposisi yang sama.
+     */
+    public function hapusArsipDisposisi(int $id)
+    {
+        $user = Auth::user();
+
+        /** @var ArsipDisposisi|null $arsip */
+        $arsip = ArsipDisposisi::where('id_arsip_disposisi', $id)
+            ->where('id_user', $user->id_user)
+            ->first();
+
+        if (! $arsip) {
+            return back()->with('error', 'Data arsip tidak ditemukan atau Anda tidak memiliki akses.');
+        }
+
+        DB::transaction(function () use ($arsip) {
+            $idDisposisi = $arsip->id_disposisi;
+            $idDisposisiTujuan = $arsip->id_disposisi_tujuan;
+
+            // Hapus record arsip milik user ini
+            $arsip->delete();
+
+            // Periksa apakah masih ada user lain yang punya arsip untuk disposisi yang sama
+            $masihDiarsipkanLain = ArsipDisposisi::where(function ($q) use ($idDisposisi, $idDisposisiTujuan) {
+                if ($idDisposisi) {
+                    $q->orWhere('id_disposisi', $idDisposisi);
+                }
+                if ($idDisposisiTujuan) {
+                    $q->orWhere('id_disposisi_tujuan', $idDisposisiTujuan);
+                }
+            })->exists();
+
+            // Jika tidak ada lagi yang mengarsipkan, hapus file fisik tindak lanjut
+            if (! $masihDiarsipkanLain) {
+                $tindakLanjutList = TindakLanjut::where(function ($q) use ($idDisposisiTujuan) {
+                    if ($idDisposisiTujuan) {
+                        $q->where('id_disposisi_tujuan', $idDisposisiTujuan);
+                    }
+                })->get();
+
+                foreach ($tindakLanjutList as $tl) {
+                    if ($tl->lampiran && file_exists(public_path('uploads/tindak_lanjut/'.$tl->lampiran))) {
+                        @unlink(public_path('uploads/tindak_lanjut/'.$tl->lampiran));
+                    }
+                }
+            }
+        });
+
+        return back()->with('success', 'Surat berhasil dihapus dari arsip Anda.');
+    }
+
+    /**
+     * Hapus banyak entri arsip disposisi sekaligus (bulk delete).
+     */
+    public function hapusArsipDisposisiBulk(Request $request)
+    {
+        $user = Auth::user();
+        $ids = $request->input('ids', []);
+
+        if (empty($ids) || ! is_array($ids)) {
+            return back()->with('error', 'Pilih minimal satu surat untuk dihapus.');
+        }
+
+        // Pastikan semua ID adalah milik user ini
+        $arsipList = ArsipDisposisi::whereIn('id_arsip_disposisi', $ids)
+            ->where('id_user', $user->id_user)
+            ->get();
+
+        if ($arsipList->isEmpty()) {
+            return back()->with('error', 'Data arsip tidak ditemukan atau Anda tidak memiliki akses.');
+        }
+
+        $jumlah = $arsipList->count();
+
+        DB::transaction(function () use ($arsipList) {
+            foreach ($arsipList as $arsip) {
+                $idDisposisi = $arsip->id_disposisi;
+                $idDisposisiTujuan = $arsip->id_disposisi_tujuan;
+
+                $arsip->delete();
+
+                $masihDiarsipkanLain = ArsipDisposisi::where(function ($q) use ($idDisposisi, $idDisposisiTujuan) {
+                    if ($idDisposisi) {
+                        $q->orWhere('id_disposisi', $idDisposisi);
+                    }
+                    if ($idDisposisiTujuan) {
+                        $q->orWhere('id_disposisi_tujuan', $idDisposisiTujuan);
+                    }
+                })->exists();
+
+                if (! $masihDiarsipkanLain) {
+                    $tindakLanjutList = TindakLanjut::where(function ($q) use ($idDisposisiTujuan) {
+                        if ($idDisposisiTujuan) {
+                            $q->where('id_disposisi_tujuan', $idDisposisiTujuan);
+                        }
+                    })->get();
+
+                    foreach ($tindakLanjutList as $tl) {
+                        if ($tl->lampiran && file_exists(public_path('uploads/tindak_lanjut/'.$tl->lampiran))) {
+                            @unlink(public_path('uploads/tindak_lanjut/'.$tl->lampiran));
+                        }
+                    }
+                }
+            }
+        });
+
+        return back()->with('success', $jumlah.' surat berhasil dihapus dari arsip Anda.');
     }
 }

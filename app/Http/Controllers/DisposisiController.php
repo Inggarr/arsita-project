@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Mail\DisposisiMasukMail;
+use App\Models\ArsipDisposisi;
 use App\Models\Disposisi;
 use App\Models\DisposisiTujuan;
 use App\Models\Notifikasi;
@@ -11,8 +12,11 @@ use App\Models\TindakLanjut;
 use App\Models\Unit;
 use App\Models\User;
 use App\Services\ArsitaService;
+use Carbon\Carbon;
+use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
@@ -34,7 +38,13 @@ class DisposisiController extends Controller
             ? User::where('id_unit', $user->id_unit)->where('id_role', 3)->exists()
             : false;
 
+        $archivedDtIds = ArsipDisposisi::where('id_user', $user->id_user)
+            ->where('asal_arsip', 'disposisi_masuk')
+            ->pluck('id_disposisi_tujuan')
+            ->filter();
+
         $disposisiMasuk = DisposisiTujuan::with(['disposisi.suratMasuk', 'disposisi.pengirim', 'tindakLanjut', 'suratMasukUnit'])
+            ->whereNotIn('id_disposisi_tujuan', $archivedDtIds)
             ->where('status', '!=', 'diarsipkan')
             ->where(function ($q) use ($user, $unitPunyaStaffTu) {
                 // Disposisi individu langsung ke user
@@ -102,6 +112,11 @@ class DisposisiController extends Controller
     {
         $user = Auth::user();
 
+        $archivedDispIds = ArsipDisposisi::where('id_user', $user->id_user)
+            ->where('asal_arsip', 'disposisi_keluar')
+            ->pluck('id_disposisi')
+            ->filter();
+
         // Disposisi Keluar:
         // 1. Bagi Pimpinan: seluruh disposisi yang pernah diterbitkan oleh pimpinan ini
         // 2. Bagi Staff TU: disposisi unit yang pernah diterima dan SUDAH DITERUSKAN oleh TU ke pimpinan,
@@ -119,6 +134,7 @@ class DisposisiController extends Controller
                 ->filter();
 
             $riwayatKirim = Disposisi::with(['suratMasuk', 'tujuan.penerimaUser', 'tujuan.penerimaUnit'])
+                ->whereNotIn('id_disposisi', $archivedDispIds)
                 ->where(function ($q) use ($user, $disposisiIdsDariTujuan) {
                     $q->where('dari_user_id', $user->id_user)
                         ->orWhereIn('id_disposisi', $disposisiIdsDariTujuan);
@@ -128,6 +144,7 @@ class DisposisiController extends Controller
         } else {
             // Bagi Pimpinan atau role lainnya: disposisi yang diterbitkan oleh user ini
             $riwayatKirim = Disposisi::with(['suratMasuk', 'tujuan.penerimaUser', 'tujuan.penerimaUnit'])
+                ->whereNotIn('id_disposisi', $archivedDispIds)
                 ->where('dari_user_id', $user->id_user)
                 ->latest('id_disposisi')
                 ->paginate(10);
@@ -495,7 +512,13 @@ class DisposisiController extends Controller
 
         // Jika user adalah Staff TU di unit penerima disposisi, tugasnya hanya meneruskan ke pimpinan, bukan mengisi laporan tindak lanjut
         if ($user->isStaffTu() && $isPenerimaUnit) {
-            return back()->with('error', 'Sebagai Staff TU / Sekretaris, tugas Anda adalah meneruskan disposisi ini ke Pimpinan. Pengisian laporan tindak lanjut dilakukan oleh Pimpinan atau pegawai yang ditugaskan.');
+            return back()->with('error', 'Sebagai Staff TU / Sekretaris, tugas Anda adalah meneruskan disposisi ini ke Pimpinan. Pengisian laporan tindak lanjut dilakukan oleh Pimpinan tujuan akhir.');
+        }
+
+        // Jika user adalah Pimpinan perantara (memiliki bawahan/unit yang dapat didisposisikan lebih lanjut, level != prodi),
+        // maka kewajibannya adalah mendisposisikan ke unit tujuan, BUKAN membuat laporan tindak lanjut.
+        if ($user->isPimpinan() && $user->unit?->level !== 'prodi' && $disposisiTujuan->tujuan_tipe === 'unit') {
+            return back()->with('error', 'Sebagai Pimpinan perantara, Anda bertugas mendisposisikan surat ini ke unit bawahan/tujuan terkait. Laporan tindak lanjut hanya dikirim oleh pimpinan unit tujuan akhir.');
         }
 
         $request->validate([
@@ -512,14 +535,91 @@ class DisposisiController extends Controller
             $file->move(public_path('uploads/tindak_lanjut'), $fileName);
         }
 
-        TindakLanjut::create([
-            'id_disposisi_tujuan' => $disposisiTujuan->id_disposisi_tujuan,
-            'catatan' => $request->catatan,
-            'lampiran' => $fileName,
-            'tanggal_update' => now(),
-        ]);
+        DB::transaction(function () use ($disposisiTujuan, $request, $fileName) {
+            TindakLanjut::create([
+                'id_disposisi_tujuan' => $disposisiTujuan->id_disposisi_tujuan,
+                'catatan' => $request->catatan,
+                'lampiran' => $fileName,
+                'tanggal_update' => now(),
+            ]);
 
-        $disposisiTujuan->update(['status' => $request->status]);
+            $disposisiTujuan->update(['status' => $request->status]);
+
+            // Sinkronisasi status selesai ke seluruh rantai disposisi jika status laporan adalah 'selesai'
+            if ($request->status === 'selesai') {
+                // 1. Telusuri ke atas untuk mencari ROOT awal
+                $curr = $disposisiTujuan->disposisi;
+                while ($curr && $curr->suratMasuk && $curr->suratMasuk->asal_disposisi_id) {
+                    $parentDt = DisposisiTujuan::find($curr->suratMasuk->asal_disposisi_id);
+                    if ($parentDt && $parentDt->id_disposisi && $parentDt->id_disposisi != $curr->id_disposisi) {
+                        $parentDisp = Disposisi::find($parentDt->id_disposisi);
+                        if ($parentDisp) {
+                            $curr = $parentDisp;
+                        } else {
+                            break;
+                        }
+                    } else {
+                        break;
+                    }
+                }
+                $rootDisp = $curr;
+
+                // 2. Telusuri seluruh cabang rantai mulai dari rootDisp dan update semua DisposisiTujuan terkait menjadi 'selesai'
+                if ($rootDisp) {
+                    $allChainDispIds = [];
+                    $qDisp = [$rootDisp];
+                    while (! empty($qDisp)) {
+                        $dItem = array_shift($qDisp);
+                        if (in_array($dItem->id_disposisi, $allChainDispIds)) {
+                            continue;
+                        }
+                        $allChainDispIds[] = $dItem->id_disposisi;
+
+                        $dtChildren = DisposisiTujuan::where('id_disposisi', $dItem->id_disposisi)->get();
+                        foreach ($dtChildren as $dtChild) {
+                            $dtChildSm = SuratMasuk::where('asal_disposisi_id', $dtChild->id_disposisi_tujuan)->first();
+                            if ($dtChildSm) {
+                                $subDispList = Disposisi::where('id_surat_masuk', $dtChildSm->id_surat_masuk)->get();
+                                foreach ($subDispList as $subD) {
+                                    $qDisp[] = $subD;
+                                }
+                            }
+                        }
+                    }
+
+                    DisposisiTujuan::whereIn('id_disposisi', $allChainDispIds)
+                        ->where('status', '!=', 'diarsipkan')
+                        ->update(['status' => 'selesai']);
+                }
+            }
+        });
+
+        // Kirim notifikasi laporan tindak lanjut kepada pengaju awal surat
+        try {
+            $curr = $disposisiTujuan->disposisi;
+            while ($curr && $curr->suratMasuk && $curr->suratMasuk->asal_disposisi_id) {
+                $parentDt = DisposisiTujuan::find($curr->suratMasuk->asal_disposisi_id);
+                if ($parentDt && $parentDt->id_disposisi && $parentDt->id_disposisi != $curr->id_disposisi) {
+                    $curr = Disposisi::find($parentDt->id_disposisi);
+                } else {
+                    break;
+                }
+            }
+            if ($curr && $curr->dari_user_id) {
+                $unitPelapor = $user->unit ? $user->unit->nama_unit : 'Unit Tujuan';
+                Notifikasi::create([
+                    'user_id' => $curr->dari_user_id,
+                    'sender_id' => $user->id_user,
+                    'judul' => 'Laporan Disposisi Diterima (Selesai)',
+                    'pesan' => "Penerima akhir ({$user->name} - {$unitPelapor}) telah mengirimkan laporan tindak lanjut disposisi.",
+                    'url' => route('disposisi.lacak', $curr->id_disposisi),
+                    'tipe' => 'info',
+                    'is_read' => false,
+                ]);
+            }
+        } catch (\Throwable $e) {
+            Log::error('Gagal mengirim notifikasi laporan tindak lanjut ke pengaju: '.$e->getMessage());
+        }
 
         // Tandai notifikasi terkait disposisi ini sebagai sudah dibaca (karena sudah ditindaklanjuti)
         Notifikasi::where('url', 'like', '%disposisi/'.$disposisiTujuan->id_disposisi_tujuan.'%')
@@ -530,32 +630,111 @@ class DisposisiController extends Controller
     }
 
     /**
-     * Arsipkan tugas disposisi yang telah selesai
+     * Arsipkan tugas disposisi yang telah selesai (arsip per-user/unit)
      */
-    public function arsipkan($id)
+    public function arsipkan(Request $request, $id)
     {
         $user = Auth::user();
-        $disposisiTujuan = DisposisiTujuan::findOrFail($id);
+        $asalArsip = $request->input('asal_arsip'); // 'disposisi_masuk' atau 'disposisi_keluar'
 
-        $isPenerimaIndividu = $disposisiTujuan->ke_user_id === $user->id_user;
-        $isPenerimaUnit = $disposisiTujuan->ke_unit_id && $disposisiTujuan->ke_unit_id === $user->id_unit;
+        // 1. Cek apakah ini berasal dari Disposisi Masuk (ID adalah id_disposisi_tujuan)
+        $dt = DisposisiTujuan::find($id);
+        if ($dt && ($asalArsip === 'disposisi_masuk' || ! $asalArsip)) {
+            // Validasi hak akses penerima
+            $isPenerimaIndividu = $dt->ke_user_id === $user->id_user;
+            $isPenerimaUnit = $dt->ke_unit_id && $dt->ke_unit_id === $user->id_unit;
+            if (! $user->isAdminRektorat() && ! $isPenerimaIndividu && ! $isPenerimaUnit) {
+                abort(403, 'Akses ditolak.');
+            }
 
-        if (! $user->isAdminRektorat() && ! $isPenerimaIndividu && ! $isPenerimaUnit) {
-            abort(403, 'Akses ditolak.');
+            // Validasi: HANYA surat berstatus "Selesai" yang boleh diarsipkan!
+            if ($dt->status !== 'selesai' && $dt->status !== 'diarsipkan') {
+                return back()->with('error', 'Hanya disposisi yang telah berstatus "Selesai" yang dapat diarsipkan.');
+            }
+
+            // Simpan catatan arsip per user/unit
+            ArsipDisposisi::firstOrCreate([
+                'id_user' => $user->id_user,
+                'id_disposisi_tujuan' => $dt->id_disposisi_tujuan,
+                'asal_arsip' => 'disposisi_masuk',
+            ], [
+                'id_unit' => $user->id_unit,
+                'tanggal_arsip' => now(),
+            ]);
+
+            return back()->with('success', 'Disposisi Masuk berhasil diarsipkan dan dipindahkan ke Pusat Arsip.');
         }
 
-        $disposisiTujuan->update(['status' => 'diarsipkan']);
+        // 2. Cek apakah ini berasal dari Disposisi Keluar (ID adalah id_disposisi)
+        $disp = Disposisi::with('tujuan')->find($id);
+        if ($disp && ($asalArsip === 'disposisi_keluar' || $disp->dari_user_id === $user->id_user)) {
+            // Validasi hak akses pengirim atau TU unit terkait
+            $isPengirim = $disp->dari_user_id === $user->id_user;
+            $isTuTerkait = $user->isStaffTu() && $user->id_unit && (
+                ($disp->pengirim && $disp->pengirim->id_unit === $user->id_unit) ||
+                SuratMasuk::where('id_unit', $user->id_unit)->where('id_surat_masuk', $disp->id_surat_masuk)->exists()
+            );
 
-        // Jika ada surat masuk di unit penerima dari disposisi ini, ubah juga statusnya menjadi diarsipkan
-        SuratMasuk::where('asal_disposisi_id', $disposisiTujuan->id_disposisi_tujuan)
-            ->where('id_unit', $user->id_unit)
-            ->update(['status_arsip' => 'diarsipkan']);
+            if (! $user->isAdminRektorat() && ! $isPengirim && ! $isTuTerkait) {
+                abort(403, 'Akses ditolak.');
+            }
 
-        Notifikasi::where('url', 'like', '%disposisi/'.$disposisiTujuan->id_disposisi_tujuan.'%')
-            ->where('is_read', false)
-            ->update(['is_read' => true]);
+            // Validasi: Seluruh tujuan pada disposisi ini harus sudah berstatus "selesai"!
+            $semuaTujuanSelesai = $disp->tujuan->every(function ($t) {
+                return in_array($t->status, ['selesai', 'diarsipkan']);
+            });
 
-        return back()->with('success', 'Disposisi berhasil diarsipkan dan dipindahkan ke Pusat Arsip.');
+            if (! $semuaTujuanSelesai) {
+                return back()->with('error', 'Disposisi Keluar belum dapat diarsipkan karena instruksi tindak lanjut belum selesai dituntaskan.');
+            }
+
+            // Simpan catatan arsip per user/unit
+            ArsipDisposisi::firstOrCreate([
+                'id_user' => $user->id_user,
+                'id_disposisi' => $disp->id_disposisi,
+                'asal_arsip' => 'disposisi_keluar',
+            ], [
+                'id_unit' => $user->id_unit,
+                'tanggal_arsip' => now(),
+            ]);
+
+            return back()->with('success', 'Disposisi Keluar berhasil diarsipkan dan dipindahkan ke Pusat Arsip.');
+        }
+
+        return back()->with('error', 'Data disposisi tidak ditemukan.');
+    }
+
+    /**
+     * Kembalikan disposisi dari Arsip ke lokasi asalnya
+     */
+    public function kembalikanArsip(Request $request, $id)
+    {
+        $user = Auth::user();
+        $asalArsip = $request->input('asal_arsip'); // 'disposisi_masuk' atau 'disposisi_keluar'
+
+        $query = ArsipDisposisi::where('id_user', $user->id_user);
+
+        if ($asalArsip === 'disposisi_masuk') {
+            $query->where('id_disposisi_tujuan', $id)->where('asal_arsip', 'disposisi_masuk');
+        } elseif ($asalArsip === 'disposisi_keluar') {
+            $query->where('id_disposisi', $id)->where('asal_arsip', 'disposisi_keluar');
+        } else {
+            $query->where(function ($q) use ($id) {
+                $q->where('id_disposisi_tujuan', $id)
+                    ->orWhere('id_disposisi', $id)
+                    ->orWhere('id_arsip_disposisi', $id);
+            });
+        }
+
+        $arsip = $query->first();
+        if ($arsip) {
+            $lokasiAsal = $arsip->asal_arsip === 'disposisi_masuk' ? 'Disposisi Masuk' : 'Disposisi Keluar';
+            $arsip->delete();
+
+            return back()->with('success', "Disposisi berhasil dikembalikan ke {$lokasiAsal}.");
+        }
+
+        return back()->with('error', 'Data arsip disposisi tidak ditemukan.');
     }
 
     /**
@@ -642,6 +821,7 @@ class DisposisiController extends Controller
                         }
                     }
                     $lastTl = $dt->tindakLanjut->first();
+                    $statusIndividu = $dt->status === 'selesai' ? 'Selesai ditindaklanjuti' : 'Menunggu laporan';
 
                     $steps[] = [
                         'type' => 'tujuan_individu',
@@ -649,9 +829,14 @@ class DisposisiController extends Controller
                         'role_title' => $userTarget ? ($userTarget->kode_jabatan ?: 'Pegawai') : 'Pegawai',
                         'actor_name' => $userTarget?->nama ?: ($userTarget?->name ?? '-'),
                         'action' => 'Penerima Disposisi Tugas Individu',
-                        'status' => $dt->status === 'selesai' ? 'Selesai ditindaklanjuti' : ($dt->status === 'diproses' ? 'Sedang Diproses' : 'Diterima (Disposisi Masuk)'),
+                        'status' => $statusIndividu,
                         'time' => $lastTl ? $lastTl->tanggal_update : $disp->tanggal_kirim,
-                        'notes' => $lastTl ? $lastTl->catatan : 'Menunggu pelaksanaan tindak lanjut pegawai yang ditugaskan.',
+                        'notes' => $lastTl ? $lastTl->catatan : 'Menunggu pelaksanaan dan laporan tindak lanjut pegawai yang ditugaskan.',
+                        'laporan_detail' => $lastTl ? [
+                            'catatan' => $lastTl->catatan,
+                            'lampiran' => $lastTl->lampiran,
+                            'tanggal' => $lastTl->tanggal_update,
+                        ] : null,
                         'is_current' => ($dt->status !== 'selesai'),
                     ];
                 } else {
@@ -705,16 +890,22 @@ class DisposisiController extends Controller
                         } else {
                             // Belum didisposisikan lagi, berarti sedang di pimpinan unit ini (tujuan akhir atau menunggu disposisi)
                             $lastTl = $dt->tindakLanjut->first();
+                            $statusPenerimaAkhir = $dt->status === 'selesai' ? 'Selesai ditindaklanjuti' : 'Menunggu laporan';
 
                             $steps[] = [
                                 'type' => 'pimpinan_terima',
                                 'unit' => $unitTarget?->nama_unit ?? '-',
                                 'role_title' => $penerimaPim ? ($penerimaPim->kode_jabatan ?: 'Pimpinan Unit') : 'Pimpinan Unit',
                                 'actor_name' => $penerimaPim ? ($penerimaPim->nama ?: $penerimaPim->name) : 'Pimpinan Unit',
-                                'action' => $dt->status === 'selesai' ? 'Menyelesaikan Tindak Lanjut' : 'Menerima Disposisi Masuk',
-                                'status' => $dt->status === 'selesai' ? 'Selesai ditindaklanjuti' : ($dt->status === 'diproses' ? 'Sedang Diproses' : 'Diterima (Disposisi Masuk)'),
+                                'action' => $dt->status === 'selesai' ? 'Menyelesaikan Tindak Lanjut' : 'Menerima Disposisi & Menindaklanjuti',
+                                'status' => $statusPenerimaAkhir,
                                 'time' => $lastTl ? $lastTl->tanggal_update : ($smUnit->diteruskan_pada ?: $disp->tanggal_kirim),
-                                'notes' => $lastTl ? $lastTl->catatan : 'Menunggu arahan/tindak lanjut penyelesaian tugas.',
+                                'notes' => $lastTl ? $lastTl->catatan : 'Menunggu laporan hasil tindak lanjut dari pimpinan unit tujuan akhir.',
+                                'laporan_detail' => $lastTl ? [
+                                    'catatan' => $lastTl->catatan,
+                                    'lampiran' => $lastTl->lampiran,
+                                    'tanggal' => $lastTl->tanggal_update,
+                                ] : null,
                                 'is_current' => ($dt->status !== 'selesai'),
                             ];
                         }
@@ -724,22 +915,22 @@ class DisposisiController extends Controller
         }
 
         // 3. Hak Akses Otorisasi Tracking:
-        // Admin Rektorat selalu bisa melihat. Pihak lain hanya melihat jika user/unitnya ada dalam rantai
-        $isAuthorized = $user->isAdminRektorat()
-            || in_array($user->id_user, $involvedUserIds)
-            || ($user->id_unit && in_array($user->id_unit, $involvedUnitIds));
+        // HANYA PENGAJU AWAL yang diizinkan mengakses tracking disposisi.
+        // Pihak perantara, TU, dan unit tujuan TIDAK BOLEH mengakses tracking.
+        $isPengajuAwal = ($user->id_user === $rootDisposisi->dari_user_id)
+            || ($user->id_unit && $rootDisposisi->pengirim && $user->id_unit === $rootDisposisi->pengirim->id_unit);
 
-        if (! $isAuthorized) {
-            abort(403, 'Akses ditolak. Anda tidak memiliki hak untuk melacak alur disposisi surat ini.');
+        if (! $isPengajuAwal && ! $user->isAdminRektorat()) {
+            abort(403, 'Akses ditolak. Halaman lacak disposisi hanya dapat diakses oleh pengaju awal surat.');
         }
 
         // 4. Hitung Posisi Terkini & Durasi
         // Cari langkah terakhir yang aktif (is_current = true), jika semua selesai ambil langkah terakhir
         $currentStep = collect($steps)->firstWhere('is_current', true) ?: end($steps);
-        $waktuAwalPosisi = $currentStep ? \Carbon\Carbon::parse($currentStep['time']) : now();
+        $waktuAwalPosisi = $currentStep ? Carbon::parse($currentStep['time']) : now();
         $durasiPosisi = $waktuAwalPosisi->diffForHumans(now(), [
             'parts' => 2,
-            'syntax' => \Carbon\CarbonInterface::DIFF_ABSOLUTE,
+            'syntax' => CarbonInterface::DIFF_ABSOLUTE,
         ]);
 
         $isChainCompleted = collect($steps)->every(function ($s) {

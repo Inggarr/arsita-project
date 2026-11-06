@@ -70,12 +70,35 @@
         $canDisposisiLanjut = (Auth::user()->isPimpinan() || Auth::user()->isAdminRektorat() || Auth::user()->isAdminUnit())
             && $targetSuratMasukId
             && (Auth::user()->unit?->level !== 'prodi' || ! $suratMasukUnitIni?->asal_disposisi_id);
+
+        // Cari tahu apakah user ini adalah pengaju awal dari rantai surat disposisi ini
+        $currDisp = $d;
+        while ($currDisp && $currDisp->suratMasuk && $currDisp->suratMasuk->asal_disposisi_id) {
+            $pDt = \App\Models\DisposisiTujuan::find($currDisp->suratMasuk->asal_disposisi_id);
+            if ($pDt && $pDt->id_disposisi && $pDt->id_disposisi != $currDisp->id_disposisi) {
+                $currDisp = \App\Models\Disposisi::find($pDt->id_disposisi);
+            } else {
+                break;
+            }
+        }
+        $isPengajuAwal = (Auth::id() === $currDisp?->dari_user_id)
+            || (Auth::user()->id_unit && $currDisp?->pengirim && Auth::user()->id_unit === $currDisp->pengirim->id_unit)
+            || Auth::user()->isAdminRektorat();
+
+        // Apakah user saat ini adalah penerima akhir yang wajib mengisi laporan tindak lanjut?
+        // Hanya penerima akhir:
+        // 1. Individu penerima tugas langsung ($dt->tujuan_tipe === 'individu' && $dt->ke_user_id === Auth::id())
+        // 2. ATAU Pimpinan unit tujuan akhir (tingkat prodi yang menerima disposisi unit)
+        $isPenerimaAkhir = ($dt->tujuan_tipe === 'individu' && $dt->ke_user_id === Auth::id())
+            || (Auth::user()->isPimpinan() && Auth::user()->unit?->level === 'prodi' && $dt->ke_unit_id === Auth::user()->id_unit);
     @endphp
 
     <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 16px;">
+        @if($isPengajuAwal)
         <a href="{{ route('disposisi.lacak', $dt->id_disposisi_tujuan) }}" style="display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; border-radius: 6px; font-size: 12.5px; font-weight: 600; text-decoration: none;">
             <i class="bi bi-geo-alt-fill"></i> Lacak Alur Disposisi
         </a>
+        @endif
 
         @if($targetSuratMasukId && (!Auth::user()->isPimpinan() || !$suratMasukUnitIni?->asal_disposisi_id))
         <a href="{{ route('surat-masuk.show', $targetSuratMasukId) }}" style="font-size: 13px; color: #2563eb; text-decoration: none; font-weight: 600;">
@@ -118,6 +141,7 @@
         @if($dt->status === 'selesai')
             <form action="{{ route('disposisi.arsipkan', $dt->id_disposisi_tujuan) }}" method="POST" style="display:inline; margin-left: auto;">
                 @csrf
+                <input type="hidden" name="asal_arsip" value="disposisi_masuk">
                 <button type="submit" style="display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; background: #334155; color: #fff; border: none; border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer;">
                     <i class="bi bi-archive-fill"></i> Arsipkan Disposisi Ini
                 </button>
@@ -142,10 +166,13 @@
     @endforelse
 </div>
 
-<!-- Form Tindak Lanjut Baru (Hanya untuk Pimpinan atau pegawai penerima akhir, BUKAN untuk Staff TU garda depan) -->
-@if($dt->status !== 'selesai' && !$isStaffTuUnitPenerima)
+<!-- Form Tindak Lanjut Baru (HANYA untuk Penerima Akhir: Pimpinan Unit Tujuan Akhir / Pegawai yang ditugaskan langsung) -->
+@if($dt->status !== 'selesai' && $isPenerimaAkhir)
 <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px;">
-    <h2 style="font-size: 16px; font-weight: 700; color: #0f172a; margin: 0 0 16px 0;">Tambah Laporan Tindak Lanjut</h2>
+    <h2 style="font-size: 16px; font-weight: 700; color: #0f172a; margin: 0 0 16px 0;">Kirim Laporan Hasil Tindak Lanjut</h2>
+    <p style="font-size: 13px; color: #64748b; margin-top: -10px; margin-bottom: 16px;">
+        Sebagai penerima akhir tugas disposisi ini, silakan sampaikan uraian hasil tindak lanjut beserta berkas lampiran. Pengiriman laporan ini akan menyelesaikan rantai disposisi dan terkirim otomatis ke pengaju surat.
+    </p>
     <form action="{{ route('disposisi.tindak-lanjut', $dt->id_disposisi_tujuan) }}" method="POST" enctype="multipart/form-data">
         @csrf
         @if($errors->any())
@@ -154,23 +181,26 @@
         </div>
         @endif
         <div style="margin-bottom: 16px;">
-            <label style="display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 6px;">Catatan / Laporan *</label>
-            <textarea name="catatan" rows="4" required style="width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; box-sizing: border-box; resize: vertical;">{{ old('catatan') }}</textarea>
+            <label style="display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 6px;">Uraian Tindak Lanjut / Catatan *</label>
+            <textarea name="catatan" rows="4" required placeholder="Jelaskan tindakan yang telah diambil..." style="width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; box-sizing: border-box; resize: vertical;">{{ old('catatan') }}</textarea>
         </div>
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px;">
             <div>
-                <label style="display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 6px;">Lampiran (opsional)</label>
+                <label style="display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 6px;">Berkas Lampiran Laporan (opsional)</label>
                 <input type="file" name="lampiran" style="width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; box-sizing: border-box; background: #fff;">
+                <small style="color: #64748b; font-size: 11.5px;">Format PDF, Gambar, atau Dokumen Word (maks 5MB)</small>
             </div>
             <div>
-                <label style="display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 6px;">Update Status *</label>
+                <label style="display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 6px;">Status Penyelesaian *</label>
                 <select name="status" required style="width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; box-sizing: border-box; background: #fff;">
-                    <option value="diproses" {{ $dt->status === 'diproses' ? 'selected' : '' }}>Sedang Diproses</option>
-                    <option value="selesai">Selesai / Ditindaklanjuti</option>
+                    <option value="selesai" selected>Selesai Ditindaklanjuti (Kirim Laporan)</option>
+                    <option value="diproses" {{ $dt->status === 'diproses' ? 'selected' : '' }}>Masih Dalam Proses</option>
                 </select>
             </div>
         </div>
-        <button type="submit" style="padding: 11px 24px; background: #2563eb; color: #fff; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer;"><i class="bi bi-save-fill"></i> Simpan Laporan</button>
+        <button type="submit" style="padding: 11px 24px; background: #2563eb; color: #fff; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer;">
+            <i class="bi bi-send-check-fill"></i> Kirim Laporan Tindak Lanjut
+        </button>
     </form>
 </div>
 @endif

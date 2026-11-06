@@ -61,13 +61,37 @@
                             </td>
                             <td>
                                 <div class="d-flex gap-1 flex-wrap">
-                                    <a href="{{ route('disposisi.lacak', $d->id_disposisi) }}" class="btn btn-primary btn-sm" style="display: inline-flex; align-items: center; gap: 4px;" title="Lacak alur timeline disposisi">
-                                        <i class="bi bi-geo-alt-fill"></i> Lacak
-                                    </a>
+                                    @php
+                                        // Cek apakah disposisi ini merupakan pengajuan awal (bukan surat masuk yang berasal dari disposisi unit lain)
+                                        $isPengajuAwal = !$sm?->asal_disposisi_id || Auth::user()->isAdminRektorat();
+                                    @endphp
+                                    @if($isPengajuAwal)
+                                        <a href="{{ route('disposisi.lacak', $d->id_disposisi) }}" class="btn btn-primary btn-sm" style="display: inline-flex; align-items: center; gap: 4px;" title="Lacak alur timeline disposisi">
+                                            <i class="bi bi-geo-alt-fill"></i> Lacak
+                                        </a>
+                                    @endif
                                     @if($sm)
                                         <a href="{{ route('disposisi.show', $dt->id_disposisi_tujuan) }}" class="btn btn-secondary btn-sm" title="Lihat detail lembar disposisi">
                                             Detail
                                         </a>
+                                    @endif
+                                    @php
+                                        // Cek apakah seluruh tujuan pada disposisi ini sudah berstatus selesai
+                                        $isSemuaSelesai = $d->tujuan->every(fn($t) => in_array($t->status, ['selesai', 'diarsipkan']));
+                                    @endphp
+                                    @if($isSemuaSelesai)
+                                        <form action="{{ route('disposisi.arsipkan', $d->id_disposisi) }}" method="POST" style="display:inline;">
+                                            @csrf
+                                            <input type="hidden" name="asal_arsip" value="disposisi_keluar">
+                                            <button type="submit" class="btn btn-secondary btn-sm" style="color: #475569;"
+                                                data-confirm="Tugas disposisi keluar ini telah tuntas. Pindahkan ke menu Pusat Arsip Anda?"
+                                                data-confirm-title="Arsipkan Disposisi Keluar"
+                                                data-confirm-type="info"
+                                                data-confirm-btn="Ya, Arsipkan"
+                                                title="Pindahkan ke Pusat Arsip">
+                                                <i class="bi bi-archive"></i> Arsipkan
+                                            </button>
+                                        </form>
                                     @endif
                                 </div>
                             </td>

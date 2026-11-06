@@ -69,18 +69,45 @@
         </div>
     </form>
 
+    <!-- Bulk Delete Form (hanya untuk disposisi) -->
+    @php $adaDisposisi = collect($results)->where('tipe_surat', 'disposisi')->count() > 0; @endphp
+    @if($adaDisposisi)
+    <form id="formBulkHapus" action="{{ route('arsip.disposisi.hapus-bulk') }}" method="POST" style="margin-bottom: 12px;">
+        @csrf
+        @method('DELETE')
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <label style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--text-dark);">
+                <input type="checkbox" id="checkAllArsip" style="width: 15px; height: 15px; cursor: pointer;">
+                Pilih Semua Disposisi
+            </label>
+            <button type="button" id="btnBulkHapus"
+                class="btn btn-sm"
+                style="padding: 5px 14px; font-size: 12.5px; background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; display: none;"
+                data-confirm="Surat disposisi yang dipilih akan dihapus permanen dari arsip Anda. Lanjutkan?"
+                data-confirm-title="Hapus Arsip Terpilih"
+                data-confirm-type="danger"
+                data-confirm-btn="Ya, Hapus Permanen">
+                <i class="bi bi-trash3-fill"></i> Hapus Terpilih (<span id="jumlahPilih">0</span>)
+            </button>
+        </div>
+    </form>
+    @endif
+
     <!-- Tabel Arsip Terpadu Fit Layar (Tanpa Perlu Digeser Horizontal) -->
     <div style="width: 100%;">
         <table style="width: 100%; table-layout: fixed; border-collapse: collapse;">
             <thead>
                 <tr>
+                    @if($adaDisposisi)
+                    <th style="width: 36px; text-align: center;"></th>
+                    @endif
                     <th style="width: 42px; text-align: center;">No</th>
                     <th style="width: 95px;">Tipe</th>
                     <th style="width: 22%;">Nomor & Tanggal</th>
                     <th>Perihal & Pihak Terkait</th>
                     <th style="width: 14%;">Kategori</th>
                     <th style="width: 130px;">Status</th>
-                    <th style="width: 80px; text-align: center;">Aksi</th>
+                    <th style="width: {{ $adaDisposisi ? '160px' : '130px' }}; text-align: center;">Aksi</th>
                 </tr>
             </thead>
             <tbody>
@@ -91,10 +118,26 @@
                         } elseif ($r['tipe_surat'] === 'keluar') {
                             $targetUrl = route('surat-keluar.show', $r['id_ref']);
                         } else {
-                            $targetUrl = route('disposisi.show', $r['id_ref']);
+                            if (($r['asal_arsip'] ?? '') === 'disposisi_keluar') {
+                                $targetUrl = route('disposisi.riwayat');
+                            } else {
+                                $targetUrl = route('disposisi.show', $r['id_ref']);
+                            }
                         }
                     @endphp
                     <tr onclick="window.location='{{ $targetUrl }}'" style="cursor: pointer; transition: background 0.15s ease;" onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='transparent'" title="Klik untuk membuka detail">
+                        @if($adaDisposisi)
+                        <td style="text-align: center;" onclick="event.stopPropagation();">
+                            @if($r['tipe_surat'] === 'disposisi' && isset($r['id_arsip']))
+                                <input type="checkbox"
+                                    name="ids[]"
+                                    value="{{ $r['id_arsip'] }}"
+                                    class="checkbox-arsip-disposisi"
+                                    form="formBulkHapus"
+                                    style="width: 15px; height: 15px; cursor: pointer;">
+                            @endif
+                        </td>
+                        @endif
                         <td style="text-align: center; color: var(--text-light); font-weight: 600;">{{ $index + 1 }}</td>
                         <td>
                             @if($r['tipe_surat'] === 'masuk')
@@ -107,7 +150,7 @@
                                 </span>
                             @else
                                 <span style="background: #ede9fe; color: #6d28d9; font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 4px; display: inline-flex; align-items: center; gap: 4px;">
-                                    <i class="bi bi-arrow-left-right"></i> DISPOSISI
+                                    <i class="bi bi-arrow-left-right"></i> {{ ($r['asal_arsip'] ?? '') === 'disposisi_keluar' ? 'DISPOSISI KELUAR' : 'DISPOSISI MASUK' }}
                                 </span>
                             @endif
                         </td>
@@ -130,17 +173,54 @@
                         </td>
                         <td style="word-break: break-word; font-size: 12.5px; color: var(--text-medium);">
                             {{ $r['nama_kategori'] ?: 'Umum' }}
+                            @if(isset($r['asal_arsip']))
+                                <br><small class="text-muted" style="font-size: 11px;">(Asal: {{ $r['asal_arsip'] === 'disposisi_keluar' ? 'Disposisi Keluar' : 'Disposisi Masuk' }})</small>
+                            @endif
                         </td>
                         <td>
                             {!! \App\Services\ArsitaService::badgeStatus($r['status_tampil']) !!}
                         </td>
                         <td style="text-align: center;">
-                            <a href="{{ $targetUrl }}" class="btn btn-secondary btn-sm" style="padding: 4px 10px; font-size: 12px;" onclick="event.stopPropagation();"><i class="bi bi-eye"></i> Buka</a>
+                            <div style="display: flex; gap: 4px; justify-content: center; align-items: center; flex-wrap: wrap;" onclick="event.stopPropagation();">
+                                <a href="{{ $targetUrl }}" class="btn btn-secondary btn-sm" style="padding: 4px 8px; font-size: 11.5px;" title="Buka Detail">
+                                    <i class="bi bi-eye"></i> Buka
+                                </a>
+                                @if($r['tipe_surat'] === 'disposisi')
+                                    <!-- Tombol Pulihkan -->
+                                    <form action="{{ route('disposisi.kembalikan-arsip', $r['id_ref']) }}" method="POST" style="display: inline;">
+                                        @csrf
+                                        <input type="hidden" name="asal_arsip" value="{{ $r['asal_arsip'] ?? '' }}">
+                                        <button type="submit" class="btn btn-secondary btn-sm" style="padding: 4px 8px; font-size: 11.5px; color: #b45309; background: #fffbeb; border-color: #fde68a;"
+                                            data-confirm="Kembalikan surat disposisi ini dari Arsip ke lokasi asalnya ({{ ($r['asal_arsip'] ?? '') === 'disposisi_keluar' ? 'Disposisi Keluar' : 'Disposisi Masuk' }})?"
+                                            data-confirm-title="Kembalikan dari Arsip"
+                                            data-confirm-type="warning"
+                                            data-confirm-btn="Ya, Kembalikan"
+                                            title="Kembalikan dari Arsip ke {{ ($r['asal_arsip'] ?? '') === 'disposisi_keluar' ? 'Disposisi Keluar' : 'Disposisi Masuk' }}">
+                                            <i class="bi bi-arrow-counterclockwise"></i> Pulihkan
+                                        </button>
+                                    </form>
+                                    <!-- Tombol Hapus Permanen -->
+                                    @if(isset($r['id_arsip']))
+                                    <form action="{{ route('arsip.disposisi.hapus', $r['id_arsip']) }}" method="POST" style="display: inline;">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="btn btn-sm" style="padding: 4px 8px; font-size: 11.5px; color: #b91c1c; background: #fee2e2; border: 1px solid #fca5a5;"
+                                            data-confirm="Surat disposisi ini akan dihapus permanen dari arsip Anda. Tindakan ini tidak dapat dibatalkan. Lanjutkan?"
+                                            data-confirm-title="Hapus dari Arsip"
+                                            data-confirm-type="danger"
+                                            data-confirm-btn="Ya, Hapus Permanen"
+                                            title="Hapus dari Arsip">
+                                            <i class="bi bi-trash3-fill"></i> Hapus
+                                        </button>
+                                    </form>
+                                    @endif
+                                @endif
+                            </div>
                         </td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="7" class="text-center text-muted" style="padding: 40px 16px;">
+                        <td colspan="{{ $adaDisposisi ? '8' : '7' }}" class="text-center text-muted" style="padding: 40px 16px;">
                             <i class="bi bi-search" style="font-size: 32px; display: block; margin-bottom: 10px; color: var(--text-light);"></i>
                             Tidak ditemukan arsip surat yang sesuai kriteria pencarian Anda.
                         </td>
@@ -150,4 +230,47 @@
         </table>
     </div>
 </div>
+
+@push('scripts')
+<script>
+(function () {
+    const checkAll = document.getElementById('checkAllArsip');
+    const btnBulk = document.getElementById('btnBulkHapus');
+    const jumlahEl = document.getElementById('jumlahPilih');
+
+    function updateBulkBtn() {
+        const checked = document.querySelectorAll('.checkbox-arsip-disposisi:checked');
+        const count = checked.length;
+        if (jumlahEl) { jumlahEl.textContent = count; }
+        if (btnBulk) { btnBulk.style.display = count > 0 ? 'inline-flex' : 'none'; }
+    }
+
+    if (checkAll) {
+        checkAll.addEventListener('change', function () {
+            document.querySelectorAll('.checkbox-arsip-disposisi').forEach(function (cb) {
+                cb.checked = checkAll.checked;
+            });
+            updateBulkBtn();
+        });
+    }
+
+    document.querySelectorAll('.checkbox-arsip-disposisi').forEach(function (cb) {
+        cb.addEventListener('change', function () {
+            updateBulkBtn();
+            const all = document.querySelectorAll('.checkbox-arsip-disposisi');
+            const checked = document.querySelectorAll('.checkbox-arsip-disposisi:checked');
+            if (checkAll) { checkAll.indeterminate = checked.length > 0 && checked.length < all.length; checkAll.checked = checked.length === all.length; }
+        });
+    });
+
+    if (btnBulk) {
+        btnBulk.addEventListener('click', function () {
+            const checked = document.querySelectorAll('.checkbox-arsip-disposisi:checked');
+            if (checked.length === 0) { return; }
+            document.getElementById('formBulkHapus').submit();
+        });
+    }
+})();
+</script>
+@endpush
 @endsection

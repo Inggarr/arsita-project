@@ -79,6 +79,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/{id}/lacak', [DisposisiController::class, 'lacak'])->name('lacak');
         Route::post('/{id}/tindak-lanjut', [DisposisiController::class, 'tindakLanjut'])->name('tindak-lanjut');
         Route::post('/{id}/arsipkan', [DisposisiController::class, 'arsipkan'])->name('arsipkan');
+        Route::post('/{id}/kembalikan-arsip', [DisposisiController::class, 'kembalikanArsip'])->name('kembalikan-arsip');
     });
 
     // Master Data Format Nomor (Staff TU & Admin Rektorat)
@@ -114,6 +115,8 @@ Route::middleware('auth')->group(function () {
 
     // Arsip (Bisa dibuka oleh seluruh staf yang terautentikasi sesuai unitnya)
     Route::get('/arsip', [ArsipLaporanController::class, 'arsip'])->name('arsip.index');
+    Route::delete('/arsip/disposisi/bulk', [ArsipLaporanController::class, 'hapusArsipDisposisiBulk'])->name('arsip.disposisi.hapus-bulk');
+    Route::delete('/arsip/disposisi/{id}', [ArsipLaporanController::class, 'hapusArsipDisposisi'])->name('arsip.disposisi.hapus');
 
     // Laporan & Rekap Ekspor (Pimpinan, Staff TU, & Administrator)
     Route::middleware('role:pimpinan,admin_rektorat,admin_unit,staff_tu')->group(function () {

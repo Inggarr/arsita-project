@@ -147,6 +147,30 @@
                             </div>
                         @endif
 
+                        @if(!empty($step['laporan_detail']))
+                            <div style="margin-top: 12px; padding: 14px 16px; background: #f0fdf4; border-radius: 8px; border: 1.5px solid #bbf7d0;">
+                                <div style="font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #166534; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
+                                    <i class="bi bi-file-earmark-check-fill"></i> Laporan Hasil Tindak Lanjut Penerima Akhir
+                                </div>
+                                <div style="font-size: 13.5px; color: #1e293b; line-height: 1.5; white-space: pre-wrap;">{{ $step['laporan_detail']['catatan'] }}</div>
+                                
+                                @if(!empty($step['laporan_detail']['lampiran']))
+                                    <div style="margin-top: 10px; padding-top: 8px; border-top: 1px solid #dcfce7; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+                                        <div style="font-size: 12.5px; color: #166534; display: flex; align-items: center; gap: 6px;">
+                                            <i class="bi bi-paperclip"></i> <span>Berkas Bukti / Lampiran: <strong>{{ $step['laporan_detail']['lampiran'] }}</strong></span>
+                                        </div>
+                                        <a href="{{ asset('uploads/tindak_lanjut/' . $step['laporan_detail']['lampiran']) }}" target="_blank" style="padding: 4px 12px; background: #16a34a; color: #ffffff; border-radius: 6px; font-size: 12px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 5px;">
+                                            <i class="bi bi-download"></i> Unduh Lampiran
+                                        </a>
+                                    </div>
+                                @endif
+                                
+                                <div style="font-size: 11px; color: #15803d; margin-top: 8px; text-align: right;">
+                                    Dilaporkan pada: {{ date('d/m/Y H:i', strtotime($step['laporan_detail']['tanggal'])) }} WIB
+                                </div>
+                            </div>
+                        @endif
+
                         @if($isStepCurrent)
                             <div style="margin-top: 10px; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; background: #fef08a; color: #854d0e; border-radius: 6px; font-size: 12px; font-weight: 700;">
                                 <i class="bi bi-geo-alt-fill"></i> Posisi Surat Saat Ini (Sudah {{ $durasiPosisi }} di sini)
@@ -159,3 +183,4 @@
     </div>
 </div>
 @endsection
+
