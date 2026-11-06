@@ -147,6 +147,45 @@ class PengaturanController extends Controller
             ->with('success', 'Format penomoran berhasil dihapus.');
     }
 
+    /**
+     * Setel nomor terakhir (nomor surat yang sedang berjalan) untuk format tertentu.
+     * Hanya Staff TU dan Admin Rektorat yang diizinkan. Pimpinan TIDAK boleh.
+     */
+    public function setelNomorTerakhir(Request $request, int $id): RedirectResponse
+    {
+        $this->checkAccess();
+        $user = Auth::user();
+
+        // Pimpinan tidak diizinkan mengubah nomor terakhir
+        if ($user->isPimpinan()) {
+            abort(403, 'Akses ditolak. Hanya Staff TU yang dapat menyetel nomor surat terakhir.');
+        }
+
+        $format = FormatNomor::findOrFail($id);
+
+        // Validasi hak unit (non-admin hanya bisa kelola unit sendiri)
+        if (! $user->isAdminRektorat() && (int) $user->id_unit !== (int) $format->id_unit) {
+            abort(403, 'Akses ditolak. Anda tidak berhak mengubah nomor format penomoran unit lain.');
+        }
+
+        $request->validate([
+            'nomor_terakhir' => 'required|integer|min:0|max:99999',
+        ], [
+            'nomor_terakhir.required' => 'Nomor terakhir wajib diisi.',
+            'nomor_terakhir.integer' => 'Nomor terakhir harus berupa angka bulat.',
+            'nomor_terakhir.min' => 'Nomor terakhir tidak boleh negatif.',
+            'nomor_terakhir.max' => 'Nomor terakhir terlalu besar (maks 99999).',
+        ]);
+
+        $nomorLama = $format->nomor_terakhir;
+        $nomorBaru = (int) $request->nomor_terakhir;
+
+        $format->update(['nomor_terakhir' => $nomorBaru]);
+
+        return redirect()->route('pengaturan.index', ['tab' => 'format-nomor'])
+            ->with('success', "Nomor surat terakhir untuk jenis \"{$format->jenisSurat?->nama_jenis}\" berhasil diubah dari {$nomorLama} → {$nomorBaru}. Surat berikutnya akan bernomor urut ".($nomorBaru + 1).'.');
+    }
+
     /* ─────────────────────── Kop Surat ─────────────────────── */
 
     public function updateKopSurat(Request $request): RedirectResponse

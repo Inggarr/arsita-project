@@ -93,6 +93,7 @@
                         <th style="padding: 12px 16px; text-align: left; color: #64748b; border-bottom: 1px solid #e2e8f0;">Kategori</th>
                         <th style="padding: 12px 16px; text-align: left; color: #64748b; border-bottom: 1px solid #e2e8f0;">Template Format</th>
                         <th style="padding: 12px 16px; text-align: left; color: #64748b; border-bottom: 1px solid #e2e8f0;">Contoh Hasil</th>
+                        <th style="padding: 12px 16px; text-align: center; color: #64748b; border-bottom: 1px solid #e2e8f0; width: 120px;">Nomor Saat Ini</th>
                         <th style="padding: 12px 16px; text-align: center; color: #64748b; border-bottom: 1px solid #e2e8f0; width: 80px;">Status</th>
                         <th style="padding: 12px 16px; text-align: center; color: #64748b; border-bottom: 1px solid #e2e8f0; width: 100px;">Aksi</th>
                     </tr>
@@ -114,6 +115,23 @@
                             <code style="background: #f1f5f9; padding: 3px 8px; border-radius: 5px; font-size: 12px; color: #7c3aed; font-weight: 700; border: 1px solid #e2e8f0;">{{ $f->format_nomor }}</code>
                         </td>
                         <td style="padding: 12px 16px; font-family: monospace; font-size: 12px; color: #059669; font-weight: 600;">{{ $f->contoh ?? '—' }}</td>
+                        {{-- Kolom Nomor Saat Ini: hanya staff/admin yang bisa setel, pimpinan hanya lihat --}}
+                        <td style="padding: 12px 16px; text-align: center;">
+                            <div style="display: flex; flex-direction: column; align-items: center; gap: 4px;">
+                                <span style="font-size: 20px; font-weight: 800; color: #2563eb; font-family: monospace; line-height: 1;">
+                                    {{ $f->nomor_terakhir }}
+                                </span>
+                                <small style="color: #94a3b8; font-size: 10px;">berikutnya: {{ $f->nomor_terakhir + 1 }}</small>
+                                @if(! $user->isPimpinan())
+                                <button type="button"
+                                    onclick="openSetelNomorModal({{ $f->id_format }}, '{{ addslashes($f->jenisSurat?->nama_jenis ?? 'Format #'.$f->id_format) }}', {{ $f->nomor_terakhir }})"
+                                    class="btn btn-sm"
+                                    style="padding: 2px 8px; font-size: 10.5px; background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; margin-top: 2px;">
+                                    <i class="bi bi-pencil-fill"></i> Setel
+                                </button>
+                                @endif
+                            </div>
+                        </td>
                         <td style="padding: 12px 16px; text-align: center;">
                             @if($f->aktif)
                                 <span style="background: #ecfdf5; color: #059669; padding: 2px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;">Aktif</span>
@@ -142,7 +160,7 @@
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="8" style="padding: 40px 20px; text-align: center; color: #94a3b8;">
+                        <td colspan="9" style="padding: 40px 20px; text-align: center; color: #94a3b8;">
                             <i class="bi bi-hash" style="font-size: 36px; display: block; margin-bottom: 10px; color: #cbd5e1;"></i>
                             Belum ada format nomor. Klik <strong>Tambah Format</strong> untuk memulai.
                         </td>
@@ -195,6 +213,104 @@
 </div>
 
 @endif {{-- end format-nomor --}}
+
+{{-- ═══════════════ MODAL SETEL NOMOR TERAKHIR ═══════════════ --}}
+{{-- Hanya dirender jika user bukan pimpinan --}}
+@if(! $user->isPimpinan())
+<div id="modal-setel-nomor" class="arsita-modal-overlay" style="pointer-events: none;">
+    <div style="background: #fff; border-radius: 14px; width: 100%; max-width: 460px; box-shadow: 0 20px 40px rgba(0,0,0,0.15); overflow: hidden; margin: 20px;">
+        <div style="padding: 16px 22px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; background: linear-gradient(135deg, #eff6ff, #f8fafc);">
+            <div style="font-size: 15px; font-weight: 700; color: #0f172a; display: flex; align-items: center; gap: 8px;">
+                <i class="bi bi-123" style="color: #2563eb;"></i> Setel Nomor Surat Terakhir
+            </div>
+            <button type="button" onclick="closeSetelNomorModal()" style="background: none; border: none; font-size: 20px; color: #94a3b8; cursor: pointer;">&times;</button>
+        </div>
+        <form id="form-setel-nomor" action="" method="POST" style="padding: 22px;">
+            @csrf
+            @method('PATCH')
+            <div style="background: #fefce8; border: 1px solid #fde68a; border-radius: 8px; padding: 12px 14px; margin-bottom: 18px; font-size: 12.5px; color: #92400e;">
+                <i class="bi bi-exclamation-triangle-fill" style="color: #d97706;"></i>
+                <strong>Perhatian:</strong> Nomor yang diisi adalah nomor surat <em>terakhir yang sudah terpakai</em>.
+                Surat berikutnya akan menggunakan nomor <strong id="preview-nomor-berikutnya">—</strong>.
+                Pastikan nomor ini sesuai dengan nomor surat terakhir yang sudah terbit.
+            </div>
+            <div class="form-group">
+                <label style="font-size: 13px; font-weight: 600; color: #0f172a; display: block; margin-bottom: 6px;">
+                    Jenis Surat
+                </label>
+                <div id="setel-nomor-jenis" style="font-size: 14px; font-weight: 700; color: #2563eb; padding: 8px 12px; background: #eff6ff; border-radius: 7px; border: 1px solid #bfdbfe;"></div>
+            </div>
+            <div class="form-group" style="margin-top: 14px;">
+                <label for="input-nomor-terakhir" style="font-size: 13px; font-weight: 600; color: #0f172a; display: block; margin-bottom: 6px;">
+                    Nomor Surat Terakhir yang Sudah Terpakai
+                </label>
+                <input type="number"
+                    id="input-nomor-terakhir"
+                    name="nomor_terakhir"
+                    min="0"
+                    max="99999"
+                    placeholder="Contoh: 42"
+                    style="font-size: 20px; font-weight: 800; text-align: center; color: #0f172a; letter-spacing: 2px;"
+                    oninput="updatePreviewNomor(this.value)">
+                <small style="color: #64748b; font-size: 11.5px; margin-top: 4px; display: block;">
+                    Isi 0 jika ingin mulai dari awal (surat pertama akan bernomor 1).
+                </small>
+            </div>
+            <div style="display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid #e2e8f0; padding-top: 16px; margin-top: 18px;">
+                <button type="button" onclick="closeSetelNomorModal()" class="btn btn-secondary btn-sm">Batal</button>
+                <button type="submit" class="btn btn-primary btn-sm">
+                    <i class="bi bi-check2-circle"></i> Simpan Nomor
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@push('scripts')
+<script>
+function openSetelNomorModal(formatId, namaJenis, nomorSaatIni) {
+    const modal = document.getElementById('modal-setel-nomor');
+    const form  = document.getElementById('form-setel-nomor');
+    const input = document.getElementById('input-nomor-terakhir');
+
+    // Set action URL dengan route yang benar
+    form.action = '/pengaturan/format-nomor/' + formatId + '/setel-nomor';
+
+    // Isi label jenis surat
+    document.getElementById('setel-nomor-jenis').textContent = namaJenis;
+
+    // Isi nilai saat ini
+    input.value = nomorSaatIni;
+    updatePreviewNomor(nomorSaatIni);
+
+    // Tampilkan modal (pakai pola yang sama dengan modal lain di halaman ini)
+    if (modal) { modal.style.pointerEvents = 'all'; modal.classList.add('modal-visible'); }
+    setTimeout(function () { input.focus(); input.select(); }, 100);
+}
+
+function closeSetelNomorModal() {
+    const modal = document.getElementById('modal-setel-nomor');
+    if (modal) { modal.classList.remove('modal-visible'); modal.style.pointerEvents = 'none'; }
+}
+
+function updatePreviewNomor(val) {
+    const n = parseInt(val, 10);
+    const berikutnya = isNaN(n) || n < 0 ? '—' : (n + 1);
+    document.getElementById('preview-nomor-berikutnya').textContent = berikutnya;
+}
+
+// Tutup modal saat klik overlay
+document.addEventListener('DOMContentLoaded', function () {
+    const modal = document.getElementById('modal-setel-nomor');
+    if (modal) {
+        modal.addEventListener('click', function (e) {
+            if (e.target === modal) { closeSetelNomorModal(); }
+        });
+    }
+});
+</script>
+@endpush
+@endif
 
 {{-- ═══════════════════════════════════════════════════════════
      TAB — KLASIFIKASI KEAMANAN & SIFAT SURAT

@@ -131,6 +131,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/format-nomor', [PengaturanController::class, 'formatNomorStore'])->name('format-nomor.store');
         Route::put('/format-nomor/{id}', [PengaturanController::class, 'formatNomorUpdate'])->name('format-nomor.update');
         Route::delete('/format-nomor/{id}', [PengaturanController::class, 'formatNomorDestroy'])->name('format-nomor.destroy');
+        Route::patch('/format-nomor/{id}/setel-nomor', [PengaturanController::class, 'setelNomorTerakhir'])->name('format-nomor.setel-nomor');
         Route::put('/kop-surat', [PengaturanController::class, 'updateKopSurat'])->name('kop-surat.update');
         Route::put('/format-surat', [PengaturanController::class, 'updateFormatSurat'])->name('format-surat.update');
 
