@@ -8,49 +8,81 @@ class PengaturanSurat extends Model
 {
     protected $table = 'pengaturan_surat';
 
-    protected $fillable = ['key', 'value', 'group'];
+    protected $fillable = ['id_unit', 'key', 'value', 'group'];
+
+    public function unit()
+    {
+        return $this->belongsTo(Unit::class, 'id_unit', 'id_unit');
+    }
 
     /**
-     * Ambil satu nilai setting berdasarkan key.
+     * Ambil satu nilai setting berdasarkan key dan unit opsional (fallback ke global / null).
      */
-    public static function get(string $key, mixed $default = null): mixed
+    public static function get(string $key, mixed $default = null, ?int $idUnit = null): mixed
     {
-        $setting = static::where('key', $key)->first();
+        if ($idUnit) {
+            $settingUnit = static::where('id_unit', $idUnit)->where('key', $key)->first();
+            if ($settingUnit && $settingUnit->value !== null && $settingUnit->value !== '') {
+                return $settingUnit->value;
+            }
+        }
+
+        $setting = static::whereNull('id_unit')->where('key', $key)->first();
 
         return $setting ? $setting->value : $default;
     }
 
     /**
-     * Simpan / update nilai setting.
+     * Simpan / update nilai setting per unit atau global.
      */
-    public static function set(string $key, mixed $value, string $group = 'umum'): void
+    public static function set(string $key, mixed $value, string $group = 'umum', ?int $idUnit = null): void
     {
         static::updateOrCreate(
-            ['key' => $key],
+            ['id_unit' => $idUnit, 'key' => $key],
             ['value' => $value, 'group' => $group]
         );
     }
 
     /**
      * Ambil semua setting dalam satu group sebagai key-value array.
+     * Jika idUnit diberikan, setting unit akan override setting global.
      *
      * @return array<string, string|null>
      */
-    public static function group(string $group): array
+    public static function group(string $group, ?int $idUnit = null): array
     {
-        return static::where('group', $group)
+        $global = static::whereNull('id_unit')
+            ->where('group', $group)
             ->pluck('value', 'key')
             ->toArray();
+
+        if (! $idUnit) {
+            return $global;
+        }
+
+        $unitSpecific = static::where('id_unit', $idUnit)
+            ->where('group', $group)
+            ->pluck('value', 'key')
+            ->toArray();
+
+        // Gabungkan: unitSpecific menimpa global jika value tidak null/empty
+        foreach ($unitSpecific as $k => $v) {
+            if ($v !== null && $v !== '') {
+                $global[$k] = $v;
+            }
+        }
+
+        return $global;
     }
 
     /**
-     * Ambil pengaturan Kop Surat dengan fallback & alias lengkap
+     * Ambil pengaturan Kop Surat dengan fallback & alias lengkap, opsional spesifik per unit.
      *
      * @return array<string, string|null>
      */
-    public static function getKop(): array
+    public static function getKop(?int $idUnit = null): array
     {
-        $raw = static::group('kop_surat');
+        $raw = static::group('kop_surat', $idUnit);
 
         $kementerian = $raw['kop_kementerian'] ?? $raw['nama_kementerian'] ?? 'KEMENTERIAN AGAMA REPUBLIK INDONESIA';
         $namaInstansi = $raw['kop_nama_instansi'] ?? $raw['nama_instansi'] ?? 'UNIVERSITAS ISLAM NEGERI SIBER SYEKH NURJATI CIREBON';
@@ -154,13 +186,13 @@ class PengaturanSurat extends Model
     }
 
     /**
-     * Ambil pengaturan Format Dokumen/Surat dengan fallback & konversi satuan
+     * Ambil pengaturan Format Dokumen/Surat dengan fallback & konversi satuan, opsional spesifik per unit
      *
      * @return array<string, mixed>
      */
-    public static function getFormat(): array
+    public static function getFormat(?int $idUnit = null): array
     {
-        $raw = static::group('format_surat');
+        $raw = static::group('format_surat', $idUnit);
 
         $kertas = $raw['format_ukuran_kertas'] ?? $raw['ukuran_kertas'] ?? 'A4';
         $font = $raw['format_font'] ?? $raw['jenis_font'] ?? "'Times New Roman', Times, serif";

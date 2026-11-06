@@ -45,12 +45,19 @@ class PengaturanController extends Controller
         $kategoriList = KategoriSurat::withCount('jenisSurat')->orderBy('nama_kategori')->get();
         $sifatList = SifatSurat::orderBy('id_sifat')->get();
 
-        $kopSurat = PengaturanSurat::group('kop_surat');
-        $formatSurat = PengaturanSurat::group('format_surat');
+        $targetUnitId = null;
+        if (! $user->isAdminRektorat()) {
+            $targetUnitId = $user->id_unit;
+        } elseif ($request->filled('id_unit')) {
+            $targetUnitId = (int) $request->id_unit;
+        }
+
+        $kopSurat = PengaturanSurat::group('kop_surat', $targetUnitId);
+        $formatSurat = PengaturanSurat::group('format_surat', $targetUnitId);
 
         return view('pengaturan.index', compact(
             'activeTab', 'formatList', 'units', 'jenisList', 'kategoriList', 'sifatList',
-            'kopSurat', 'formatSurat', 'user'
+            'kopSurat', 'formatSurat', 'user', 'targetUnitId'
         ));
     }
 
@@ -191,6 +198,14 @@ class PengaturanController extends Controller
     public function updateKopSurat(Request $request): RedirectResponse
     {
         $this->checkAccess();
+        $user = Auth::user();
+
+        $targetUnitId = null;
+        if (! $user->isAdminRektorat()) {
+            $targetUnitId = $user->id_unit;
+        } elseif ($request->filled('id_unit')) {
+            $targetUnitId = (int) $request->id_unit;
+        }
 
         $request->validate([
             'kop_kementerian' => 'nullable|string|max:200',
@@ -242,18 +257,23 @@ class PengaturanController extends Controller
         foreach ($fields as $field) {
             $val = $request->input($field);
             // Handle checkboxes jika unchecked (bisa dikirim default 0 atau dihandle)
-            PengaturanSurat::set($field, $val, 'kop_surat');
+            PengaturanSurat::set($field, $val, 'kop_surat', $targetUnitId);
         }
 
         if ($request->hasFile('kop_logo')) {
             $file = $request->file('kop_logo');
-            $fileName = 'kop_logo_'.time().'.'.$file->getClientOriginalExtension();
+            $fileName = 'kop_logo_'.($targetUnitId ? 'unit_'.$targetUnitId.'_' : '').time().'.'.$file->getClientOriginalExtension();
             $file->move(public_path('uploads/pengaturan'), $fileName);
-            PengaturanSurat::set('kop_logo', $fileName, 'kop_surat');
+            PengaturanSurat::set('kop_logo', $fileName, 'kop_surat', $targetUnitId);
         }
 
-        return redirect()->route('pengaturan.index', ['tab' => 'kop-surat'])
-            ->with('success', 'Pengaturan kop surat berhasil disimpan.');
+        $redirectParams = ['tab' => 'kop-surat'];
+        if ($targetUnitId && $user->isAdminRektorat()) {
+            $redirectParams['id_unit'] = $targetUnitId;
+        }
+
+        return redirect()->route('pengaturan.index', $redirectParams)
+            ->with('success', 'Pengaturan kop surat berhasil disimpan'.($targetUnitId ? ' untuk unit terkait.' : '.'));
     }
 
     /* ─────────────────────── Format Surat ─────────────────────── */
@@ -261,6 +281,14 @@ class PengaturanController extends Controller
     public function updateFormatSurat(Request $request): RedirectResponse
     {
         $this->checkAccess();
+        $user = Auth::user();
+
+        $targetUnitId = null;
+        if (! $user->isAdminRektorat()) {
+            $targetUnitId = $user->id_unit;
+        } elseif ($request->filled('id_unit')) {
+            $targetUnitId = (int) $request->id_unit;
+        }
 
         $request->validate([
             'format_ukuran_kertas' => 'required|in:A4,A5,F4,Letter',
@@ -281,11 +309,16 @@ class PengaturanController extends Controller
         ];
 
         foreach ($fields as $field) {
-            PengaturanSurat::set($field, $request->input($field), 'format_surat');
+            PengaturanSurat::set($field, $request->input($field), 'format_surat', $targetUnitId);
         }
 
-        return redirect()->route('pengaturan.index', ['tab' => 'format-surat'])
-            ->with('success', 'Pengaturan format surat berhasil disimpan.');
+        $redirectParams = ['tab' => 'format-surat'];
+        if ($targetUnitId && $user->isAdminRektorat()) {
+            $redirectParams['id_unit'] = $targetUnitId;
+        }
+
+        return redirect()->route('pengaturan.index', $redirectParams)
+            ->with('success', 'Pengaturan format surat berhasil disimpan'.($targetUnitId ? ' untuk unit terkait.' : '.'));
     }
 
     /* ─────────────────────── Kategori Surat CRUD ─────────────────────── */

@@ -254,8 +254,8 @@ class SuratMasukController extends Controller
 
         $usersUnit = User::where('status', 'aktif')->get();
         $unitList = Unit::where('status', 'aktif')->get();
-        $kop = PengaturanSurat::getKop();
-        $format = PengaturanSurat::getFormat();
+        $kop = PengaturanSurat::getKop($surat->id_unit ?? $user->id_unit);
+        $format = PengaturanSurat::getFormat($surat->id_unit ?? $user->id_unit);
 
         // Daftar pimpinan di unit ini (jika TU ingin meneruskan spesifik ke pimpinan tertentu)
         $pimpinanUnit = collect();

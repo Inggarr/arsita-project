@@ -1016,13 +1016,49 @@ document.addEventListener('DOMContentLoaded', function () {
 ══════════════════════════════════════════════════════════════ --}}
 @if($activeTab === 'kop-surat')
 @php
-    $kopData = \App\Models\PengaturanSurat::getKop();
+    $currentUnitId = $targetUnitId ?? ($user->isAdminRektorat() ? null : $user->id_unit);
+    $kopData = \App\Models\PengaturanSurat::getKop($currentUnitId);
+    $unitObj = $currentUnitId ? \App\Models\Unit::find($currentUnitId) : null;
 @endphp
 <div>
     <div style="margin-bottom: 20px;">
         <h2 style="font-size: 16px; font-weight: 700; color: #0f172a; margin: 0 0 3px 0;">Pengaturan Kop Surat Resmi</h2>
-        <p style="margin: 0; font-size: 12.5px; color: #64748b;">Konfigurasi kop surat standar Kementerian Agama & PTKN untuk seluruh surat keluar dan dokumen dinas ARSITA.</p>
+        <p style="margin: 0; font-size: 12.5px; color: #64748b;">
+            @if($user->isAdminRektorat())
+                Kelola kop surat standar global (rektorat) atau pilih unit khusus untuk kop spesifik per unit.
+            @else
+                Kelola kop surat khusus untuk unit <strong>{{ $user->unit?->nama_unit ?? 'Unit Anda' }}</strong>. Perubahan hanya berdampak pada unit ini.
+            @endif
+        </p>
     </div>
+
+    @if($user->isAdminRektorat())
+    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 18px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; gap: 15px; flex-wrap: wrap;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+            <i class="bi bi-filter-circle" style="font-size: 20px; color: #2563eb;"></i>
+            <div>
+                <strong style="font-size: 13px; color: #0f172a;">Pilih Unit untuk Kop Surat:</strong>
+                <p style="margin: 0; font-size: 12px; color: #64748b;">Default (Global) berlaku jika unit belum punya kop khusus.</p>
+            </div>
+        </div>
+        <form method="GET" action="{{ route('pengaturan.index') }}" style="display: flex; gap: 8px; align-items: center;">
+            <input type="hidden" name="tab" value="kop-surat">
+            <select name="id_unit" onchange="this.form.submit()" style="padding: 8px 12px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 13px; font-weight: 600; color: #1e293b;">
+                <option value="">-- Standar Global (Semua Unit) --</option>
+                @foreach($units as $u)
+                    <option value="{{ $u->id_unit }}" {{ (string)$currentUnitId === (string)$u->id_unit ? 'selected' : '' }}>
+                        {{ $u->nama_unit }} ({{ $u->kode_unit }})
+                    </option>
+                @endforeach
+            </select>
+        </form>
+    </div>
+    @else
+    <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 12px 16px; margin-bottom: 20px; font-size: 12.5px; color: #1e40af; display: flex; align-items: center; gap: 10px;">
+        <i class="bi bi-info-circle-fill" style="font-size: 18px;"></i>
+        <span>Kop surat ini dikhususkan untuk <strong>{{ $user->unit?->nama_unit }}</strong>. Unit lain memiliki kop suratnya masing-masing.</span>
+    </div>
+    @endif
 
     {{-- Info Standar Resmi Kemenag --}}
     <div style="background: linear-gradient(135deg, #eff6ff, #f0fdf4); border: 1px solid #bfdbfe; border-radius: 10px; padding: 14px 18px; margin-bottom: 20px; font-size: 12.5px; color: #1e3a8a;">
@@ -1053,6 +1089,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
     <form action="{{ route('pengaturan.kop-surat.update') }}" method="POST" enctype="multipart/form-data">
         @csrf @method('PUT')
+        @if($currentUnitId)
+            <input type="hidden" name="id_unit" value="{{ $currentUnitId }}">
+        @endif
         
         <div style="display: flex; flex-direction: column; gap: 20px;">
             {{-- Bagian Teks & Identitas --}}
@@ -1304,14 +1343,55 @@ document.addEventListener('DOMContentLoaded', function () {
      TAB 3 — FORMAT SURAT
 ══════════════════════════════════════════════════════════════ --}}
 @if($activeTab === 'format-surat')
+@php
+    $currentUnitId = $targetUnitId ?? ($user->isAdminRektorat() ? null : $user->id_unit);
+    $formatSurat = \App\Models\PengaturanSurat::getFormat($currentUnitId);
+@endphp
 <div>
     <div style="margin-bottom: 20px;">
         <h2 style="font-size: 16px; font-weight: 700; color: #0f172a; margin: 0 0 3px 0;">Format & Tata Letak Dokumen</h2>
-        <p style="margin: 0; font-size: 12.5px; color: #64748b;">Atur ukuran kertas, margin, font, dan spasi default surat dinas</p>
+        <p style="margin: 0; font-size: 12.5px; color: #64748b;">
+            @if($user->isAdminRektorat())
+                Atur ukuran kertas, margin, font, dan spasi default surat dinas secara global atau khusus unit.
+            @else
+                Atur ukuran kertas, margin, font, dan spasi default surat dinas khusus untuk <strong>{{ $user->unit?->nama_unit ?? 'Unit Anda' }}</strong>.
+            @endif
+        </p>
     </div>
+
+    @if($user->isAdminRektorat())
+    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 18px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; gap: 15px; flex-wrap: wrap;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+            <i class="bi bi-filter-circle" style="font-size: 20px; color: #2563eb;"></i>
+            <div>
+                <strong style="font-size: 13px; color: #0f172a;">Pilih Unit untuk Format Dokumen:</strong>
+                <p style="margin: 0; font-size: 12px; color: #64748b;">Default (Global) berlaku jika unit belum punya format khusus.</p>
+            </div>
+        </div>
+        <form method="GET" action="{{ route('pengaturan.index') }}" style="display: flex; gap: 8px; align-items: center;">
+            <input type="hidden" name="tab" value="format-surat">
+            <select name="id_unit" onchange="this.form.submit()" style="padding: 8px 12px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 13px; font-weight: 600; color: #1e293b;">
+                <option value="">-- Standar Global (Semua Unit) --</option>
+                @foreach($units as $u)
+                    <option value="{{ $u->id_unit }}" {{ (string)$currentUnitId === (string)$u->id_unit ? 'selected' : '' }}>
+                        {{ $u->nama_unit }} ({{ $u->kode_unit }})
+                    </option>
+                @endforeach
+            </select>
+        </form>
+    </div>
+    @else
+    <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 12px 16px; margin-bottom: 20px; font-size: 12.5px; color: #1e40af; display: flex; align-items: center; gap: 10px;">
+        <i class="bi bi-info-circle-fill" style="font-size: 18px;"></i>
+        <span>Pengaturan dokumen ini dikhususkan untuk <strong>{{ $user->unit?->nama_unit }}</strong>. Unit lain memiliki formatnya masing-masing.</span>
+    </div>
+    @endif
 
     <form action="{{ route('pengaturan.format-surat.update') }}" method="POST">
         @csrf @method('PUT')
+        @if($currentUnitId)
+            <input type="hidden" name="id_unit" value="{{ $currentUnitId }}">
+        @endif
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
 
             {{-- Kartu Kertas & Orientasi --}}

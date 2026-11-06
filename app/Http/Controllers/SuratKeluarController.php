@@ -72,8 +72,8 @@ class SuratKeluarController extends Controller
         $jenisList = JenisSurat::all();
         $unitList = Unit::all();
         $sifatList = SifatSurat::where('aktif', true)->get();
-        $kop = PengaturanSurat::getKop();
-        $format = PengaturanSurat::getFormat();
+        $kop = PengaturanSurat::getKop($user->id_unit);
+        $format = PengaturanSurat::getFormat($user->id_unit);
 
         return view('surat_keluar.create', compact('kategoriList', 'jenisList', 'unitList', 'sifatList', 'user', 'kop', 'format'));
     }
@@ -157,8 +157,8 @@ class SuratKeluarController extends Controller
             ->where('id_jenis_surat', $surat->jenis_surat_id)
             ->first();
 
-        $kop = PengaturanSurat::getKop();
-        $format = PengaturanSurat::getFormat();
+        $kop = PengaturanSurat::getKop($surat->id_unit);
+        $format = PengaturanSurat::getFormat($surat->id_unit);
 
         return view('surat_keluar.show', compact('surat', 'user', 'formatNomor', 'kop', 'format'));
     }
@@ -176,8 +176,8 @@ class SuratKeluarController extends Controller
         $jenisList = JenisSurat::all();
         $unitList = Unit::all();
         $sifatList = SifatSurat::where('aktif', true)->get();
-        $kop = PengaturanSurat::getKop();
-        $format = PengaturanSurat::getFormat();
+        $kop = PengaturanSurat::getKop($surat->id_unit);
+        $format = PengaturanSurat::getFormat($surat->id_unit);
 
         return view('surat_keluar.edit', compact('surat', 'kategoriList', 'jenisList', 'unitList', 'sifatList', 'kop', 'format'));
     }
@@ -285,8 +285,8 @@ class SuratKeluarController extends Controller
         $surat = SuratKeluar::with(['unit', 'kategori', 'jenisSurat', 'nomorSurat', 'pembuat'])->findOrFail($id);
         $this->authorize('view', $surat);
 
-        $kop = PengaturanSurat::getKop();
-        $format = PengaturanSurat::getFormat();
+        $kop = PengaturanSurat::getKop($surat->id_unit);
+        $format = PengaturanSurat::getFormat($surat->id_unit);
 
         return view('surat_keluar.cetak', compact('surat', 'kop', 'format'));
     }

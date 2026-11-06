@@ -68,8 +68,8 @@ class PersetujuanController extends Controller
         $acc = AccSuratKeluar::with(['suratKeluar.unit', 'suratKeluar.jenisSurat', 'suratKeluar.pembuat', 'suratKeluar.nomorSurat', 'suratKeluar.persetujuan'])
             ->findOrFail($id);
         $user = Auth::user();
-        $kop = PengaturanSurat::getKop();
-        $format = PengaturanSurat::getFormat();
+        $kop = PengaturanSurat::getKop($acc->suratKeluar?->id_unit);
+        $format = PengaturanSurat::getFormat($acc->suratKeluar?->id_unit);
 
         return view('persetujuan.show', compact('acc', 'user', 'kop', 'format'));
     }
