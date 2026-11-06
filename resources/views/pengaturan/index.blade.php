@@ -12,8 +12,10 @@
 
     if ($user->isAdminRektorat()) {
         $tabs['unit-organisasi'] = ['label' => 'Unit Organisasi', 'icon' => 'bi-diagram-3-fill'];
-        $tabs['kop-surat']       = ['label' => 'Kop Surat',       'icon' => 'bi-building'];
-        $tabs['format-surat']    = ['label' => 'Format Dokumen',  'icon' => 'bi-file-text'];
+    }
+    if ($user->isAdminRektorat() || $user->isStaffTu() || $user->isAdminUnit()) {
+        $tabs['kop-surat']    = ['label' => 'Kop Surat',      'icon' => 'bi-building'];
+        $tabs['format-surat'] = ['label' => 'Format Dokumen', 'icon' => 'bi-file-text'];
     }
 @endphp
 
