@@ -1,457 +1,423 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Login ARSITA — Sistem Persuratan dan Disposisi UINSSC">
-    <title>Login — ARSITA</title>
-    <!-- Google Font Inter -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <!-- Bootstrap Icons (Lokal) -->
-    <link rel="stylesheet" href="{{ asset('assets/css/bootstrap-icons.min.css') }}">
-    <!-- Halaman Login Styles -->
-    <link rel="stylesheet" href="{{ asset('assets/css/login.css') }}">
-</head>
-
-<body>
-    <div class="login-card-wrapper">
-        <!-- Panel Kiri: Hero Brand (Mint Gradient) -->
-        <div class="hero-panel">
-            <div class="hero-content">
-                <div class="hero-title">ARSITA</div>
-                <p class="hero-subtitle">
-                    Sistem Tata Kelola Arsip &amp; Persuratan Instansi Terintegrasi Antarunit
-                </p>
-
-                <div class="hero-badges">
-                    <span class="hero-pill">
-                        <span class="dot"></span>
-                        Terhubung 12 Fakultas &amp; Lembaga
-                    </span>
-                    <span class="hero-pill">
-                        <i class="bi bi-shield-check" style="color: #059669;"></i>
-                        TTE BSrE Tervalidasi
-                    </span>
-                </div>
-
-                <!-- Tombol Buka Akun Uji Coba (Demo Drawer) -->
-                <div>
-                    <button type="button" class="demo-toggle-btn" onclick="toggleDemoDrawer(true)">
-                        <i class="bi bi-person-badge"></i>
-                        <span>Buka Akun Uji Coba Cepat</span>
-                        <i class="bi bi-chevron-right" style="font-size: 11px;"></i>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Drawer / Popup Akun Uji Coba untuk Pengujian -->
-            <div class="demo-drawer" id="demoDrawer">
-                <div class="demo-drawer-header">
-                    <div class="demo-drawer-title">
-                        <i class="bi bi-lightning-charge-fill" style="color: #f59e0b;"></i>
-                        <span>Pilih Akun Uji Coba</span>
-                    </div>
-                    <button type="button" class="demo-drawer-close" onclick="toggleDemoDrawer(false)" aria-label="Tutup">
-                        <i class="bi bi-x-lg"></i>
-                    </button>
-                </div>
-
-                <div class="demo-drawer-hint">
-                    Password semua akun: <strong>password123</strong>. Klik akun untuk langsung mengisi form login.
-                </div>
-
-                <div class="demo-groups-scroll">
-                    <!-- Unit Rektorat -->
-                    <div class="demo-group">
-                        <div class="demo-group-title">
-                            <i class="bi bi-building"></i> Rektorat &amp; Pimpinan Utama
-                        </div>
-                        <ul class="demo-accounts">
-                            <li onclick="isi('admin_rektorat')" title="Admin Global">Admin Rektorat</li>
-                            <li onclick="isi('staff_rektorat')" title="Staf TU Pusat">Staff TU Rektorat</li>
-                            <li onclick="isi('rektor')" title="Rektor (R)">Rektor (R)</li>
-                            <li onclick="isi('warek1')" title="Wakil Rektor I (R.I)">Warek I (R.I)</li>
-                            <li onclick="isi('warek2')" title="Wakil Rektor II (R.II)">Warek II (R.II)</li>
-                            <li onclick="isi('warek3')" title="Wakil Rektor III (R.III)">Warek III (R.III)</li>
-                            <li onclick="isi('kabag')" title="Kepala Bagian">Kabag (Pimpinan)</li>
-                            <li onclick="isi('kasubbag')" title="Kasubbag TU">Kasubbag (Pimpinan)</li>
-                        </ul>
-                    </div>
-
-                    <!-- Biro AUAK, Senat & Dewan Penyantun -->
-                    <div class="demo-group">
-                        <div class="demo-group-title">
-                            <i class="bi bi-diagram-3-fill"></i> Biro AUAK, Senat &amp; Dewan
-                        </div>
-                        <ul class="demo-accounts">
-                            <li onclick="isi('kepala_biro')" title="Kepala Biro (B)">Kepala Biro (B)</li>
-                            <li onclick="isi('kabag_umum_akademik')" title="Kabag Umum &amp; Akademik (B.I)">Kabag Umum/Akademik (B.I)</li>
-                            <li onclick="isi('tu_biro')" title="Staff TU Biro (JF.B)">TU Biro (JF.B)</li>
-                            <li onclick="isi('ketua_senat')" title="Ketua Senat (S)">Ketua Senat (S)</li>
-                            <li onclick="isi('staff_senat')" title="Staff Senat">Staff Senat</li>
-                            <li onclick="isi('ketua_dewan_penyantun')" title="Ketua Dewan Penyantun (DP)">Ketua Dewan Penyantun (DP)</li>
-                            <li onclick="isi('staff_dp')" title="Staff Dewan Penyantun">Staff DP</li>
-                        </ul>
-                    </div>
-
-                    <!-- 1. Fakultas FITK (16 Prodi) -->
-                    <div class="demo-group">
-                        <div class="demo-group-title">
-                            <i class="bi bi-mortarboard"></i> 1. FITK (16 Prodi &amp; Wadek)
-                        </div>
-                        <ul class="demo-accounts">
-                            <li onclick="isi('dekan')" title="Dekan FITK (F.I)">Dekan FITK (F.I)</li>
-                            <li onclick="isi('wadek1_fitk')" title="Wakil Dekan I FITK (F.I.1)">Wadek I FITK (F.I.1)</li>
-                            <li onclick="isi('wadek2_fitk')" title="Wakil Dekan II FITK (F.I.2)">Wadek II FITK (F.I.2)</li>
-                            <li onclick="isi('wadek3_fitk')" title="Wakil Dekan III FITK (F.I.3)">Wadek III FITK (F.I.3)</li>
-                            <li onclick="isi('kalab_mipa')" title="Kepala Lab MIPA FITK (LB.I.1)">Lab MIPA (LB.I.1)</li>
-                            <li onclick="isi('kalab_ibadah')" title="Kepala Lab Ibadah (LB.I.2)">Lab Ibadah (LB.I.2)</li>
-                            <li onclick="isi('staff_fakultas')" title="Staf TU FITK">Staff TU FITK</li>
-                            <li onclick="isi('kajur')" title="Kaprodi Informatika (J.I.16)">Kaprodi Informatika</li>
-                            <li onclick="isi('staff_prodi')" title="TU Informatika">TU Informatika</li>
-                            <li onclick="isi('kaprodi_mpi')" title="Kaprodi MPI (J.I.9)">Kaprodi MPI</li>
-                            <li onclick="isi('tu_mpi')" title="TU MPI">TU MPI</li>
-                            <li onclick="isi('kaprodi_mat')" title="Kaprodi Matematika">Kaprodi Matematika</li>
-                            <li onclick="isi('tu_mat')" title="TU Matematika">TU Matematika</li>
-                            <li onclick="isi('kaprodi_pai')" title="Kaprodi PAI">Kaprodi PAI</li>
-                            <li onclick="isi('tu_pai')" title="TU PAI">TU PAI</li>
-                            <li onclick="isi('kaprodi_pba')" title="Kaprodi PBA">Kaprodi PBA</li>
-                            <li onclick="isi('tu_pba')" title="TU PBA">TU PBA</li>
-                            <li onclick="isi('kaprodi_pgmi')" title="Kaprodi PGMI">Kaprodi PGMI</li>
-                            <li onclick="isi('tu_pgmi')" title="TU PGMI">TU PGMI</li>
-                            <li onclick="isi('kaprodi_piaud')" title="Kaprodi PIAUD">Kaprodi PIAUD</li>
-                            <li onclick="isi('tu_piaud')" title="TU PIAUD">TU PIAUD</li>
-                            <li onclick="isi('kaprodi_pjj_pai')" title="Kaprodi PJJ PAI">Kaprodi PJJ PAI</li>
-                            <li onclick="isi('tu_pjj_pai')" title="TU PJJ PAI">TU PJJ PAI</li>
-                            <li onclick="isi('kaprodi_pjj_pba')" title="Kaprodi PJJ PBA">Kaprodi PJJ PBA</li>
-                            <li onclick="isi('tu_pjj_pba')" title="TU PJJ PBA">TU PJJ PBA</li>
-                            <li onclick="isi('kaprodi_pjj_pgmi')" title="Kaprodi PJJ PGMI">Kaprodi PJJ PGMI</li>
-                            <li onclick="isi('tu_pjj_pgmi')" title="TU PJJ PGMI">TU PJJ PGMI</li>
-                            <li onclick="isi('kaprodi_tbin')" title="Kaprodi Tadris B. Indonesia">Kaprodi Tadris B. Indonesia</li>
-                            <li onclick="isi('tu_tbin')" title="TU Tadris B. Indonesia">TU Tadris B. Indonesia</li>
-                            <li onclick="isi('kaprodi_tbing')" title="Kaprodi Tadris B. Inggris">Kaprodi Tadris B. Inggris</li>
-                            <li onclick="isi('tu_tbing')" title="TU Tadris B. Inggris">TU Tadris B. Inggris</li>
-                            <li onclick="isi('kaprodi_tbio')" title="Kaprodi Tadris Biologi">Kaprodi Tadris Biologi</li>
-                            <li onclick="isi('tu_tbio')" title="TU Tadris Biologi">TU Tadris Biologi</li>
-                            <li onclick="isi('kaprodi_tips')" title="Kaprodi Tadris IPS">Kaprodi Tadris IPS</li>
-                            <li onclick="isi('tu_tips')" title="TU Tadris IPS">TU Tadris IPS</li>
-                            <li onclick="isi('kaprodi_tkim')" title="Kaprodi Tadris Kimia">Kaprodi Tadris Kimia</li>
-                            <li onclick="isi('tu_tkim')" title="TU Tadris Kimia">TU Tadris Kimia</li>
-                            <li onclick="isi('kaprodi_tmat')" title="Kaprodi Tadris Matematika">Kaprodi Tadris Matematika</li>
-                            <li onclick="isi('tu_tmat')" title="TU Tadris Matematika">TU Tadris Matematika</li>
-                        </ul>
-                    </div>
-
-                    <!-- 2. Fakultas FEBI (5 Prodi) -->
-                    <div class="demo-group">
-                        <div class="demo-group-title">
-                            <i class="bi bi-graph-up-arrow"></i> 2. FEBI (5 Prodi &amp; Wadek)
-                        </div>
-                        <ul class="demo-accounts">
-                            <li onclick="isi('dekan_febi')" title="Dekan FEBI (F.II)">Dekan FEBI (F.II)</li>
-                            <li onclick="isi('wadek1_febi')" title="Wadek I FEBI (F.II.1)">Wadek I FEBI (F.II.1)</li>
-                            <li onclick="isi('wadek2_febi')" title="Wadek II FEBI (F.II.2)">Wadek II FEBI (F.II.2)</li>
-                            <li onclick="isi('kalab_febi')" title="Kepala Lab FEBI (LB.II.1)">Lab FEBI (LB.II.1)</li>
-                            <li onclick="isi('staff_febi')" title="Staf TU FEBI">Staff TU FEBI</li>
-                            <li onclick="isi('kaprodi_aks')" title="Kaprodi Akuntansi Syariah (J.II.3)">Kaprodi Akuntansi Syariah</li>
-                            <li onclick="isi('tu_aks')" title="TU Akuntansi Syariah">TU Akuntansi Syariah</li>
-                            <li onclick="isi('kaprodi_bio')" title="Kaprodi Bioteknologi">Kaprodi Bioteknologi</li>
-                            <li onclick="isi('tu_bio')" title="TU Bioteknologi">TU Bioteknologi</li>
-                            <li onclick="isi('kaprodi_eks')" title="Kaprodi Ekonomi Syariah (J.II.2)">Kaprodi Ekonomi Syariah</li>
-                            <li onclick="isi('tu_eks')" title="TU Ekonomi Syariah">TU Ekonomi Syariah</li>
-                            <li onclick="isi('kaprodi_par')" title="Kaprodi Pariwisata Syariah (J.II.4)">Kaprodi Pariwisata Syariah</li>
-                            <li onclick="isi('tu_par')" title="TU Pariwisata Syariah">TU Pariwisata Syariah</li>
-                            <li onclick="isi('kaprodi_pbs')" title="Kaprodi Perbankan Syariah (J.II.1)">Kaprodi Perbankan Syariah</li>
-                            <li onclick="isi('tu_pbs')" title="TU Perbankan Syariah">TU Perbankan Syariah</li>
-                        </ul>
-                    </div>
-
-                    <!-- 3. Fakultas Syariah (5 Prodi) -->
-                    <div class="demo-group">
-                        <div class="demo-group-title">
-                            <i class="bi bi-bank"></i> 3. Fakultas Syariah (FASYA)
-                        </div>
-                        <ul class="demo-accounts">
-                            <li onclick="isi('dekan_syariah')" title="Dekan Syariah (F.IV)">Dekan Syariah (F.IV)</li>
-                            <li onclick="isi('wadek1_fasya')" title="Wadek I FASYA (F.IV.1)">Wadek I FASYA (F.IV.1)</li>
-                            <li onclick="isi('wadek2_fasya')" title="Wadek II FASYA (F.IV.2)">Wadek II FASYA (F.IV.2)</li>
-                            <li onclick="isi('kalab_fasya')" title="Kepala Lab Peradilan Agama (LB.IV.1)">Lab Peradilan (LB.IV.1)</li>
-                            <li onclick="isi('staff_syariah')" title="Staf TU Syariah">Staff TU Syariah</li>
-                            <li onclick="isi('kaprodi_hes')" title="Kaprodi Hukum Ekonomi Syariah (J.IV.2)">Kaprodi HES</li>
-                            <li onclick="isi('tu_hes')" title="TU Hukum Ekonomi Syariah">TU HES</li>
-                            <li onclick="isi('kaprodi_hk')" title="Kaprodi Hukum Keluarga (J.IV.1)">Kaprodi Hukum Keluarga</li>
-                            <li onclick="isi('tu_hk')" title="TU Hukum Keluarga">TU Hukum Keluarga</li>
-                            <li onclick="isi('kaprodi_htn')" title="Kaprodi Hukum Tatanegara Islam (J.IV.3)">Kaprodi HTN</li>
-                            <li onclick="isi('tu_htn')" title="TU Hukum Tatanegara Islam">TU HTN</li>
-                            <li onclick="isi('kaprodi_falak')" title="Kaprodi Ilmu Falak (J.IV.4)">Kaprodi Ilmu Falak</li>
-                            <li onclick="isi('tu_falak')" title="TU Ilmu Falak">TU Ilmu Falak</li>
-                            <li onclick="isi('kaprodi_pjj_hk')" title="Kaprodi PJJ Hukum Keluarga Islam (J.IV.5)">Kaprodi PJJ HK</li>
-                            <li onclick="isi('tu_pjj_hk')" title="TU PJJ Hukum Keluarga Islam">TU PJJ HK</li>
-                        </ul>
-                    </div>
-
-                    <!-- 4. Fakultas FDKI (4 Prodi) -->
-                    <div class="demo-group">
-                        <div class="demo-group-title">
-                            <i class="bi bi-megaphone"></i> 4. FDKI (4 Prodi &amp; Wadek)
-                        </div>
-                        <ul class="demo-accounts">
-                            <li onclick="isi('dekan_fdki')" title="Dekan FDKI (F.III)">Dekan FDKI (F.III)</li>
-                            <li onclick="isi('wadek1_fdki')" title="Wadek I FDKI (F.III.1)">Wadek I FDKI (F.III.1)</li>
-                            <li onclick="isi('wadek2_fdki')" title="Wadek II FDKI (F.III.2)">Wadek II FDKI (F.III.2)</li>
-                            <li onclick="isi('kalab_kpi')" title="Kepala Lab KPI (LB.III.1)">Lab KPI (LB.III.1)</li>
-                            <li onclick="isi('staff_fdki')" title="Staf TU FDKI">Staff TU FDKI</li>
-                            <li onclick="isi('kaprodi_bki')" title="Kaprodi BKI (J.III.3)">Kaprodi BKI</li>
-                            <li onclick="isi('tu_bki')" title="TU BKI">TU BKI</li>
-                            <li onclick="isi('kaprodi_kpi')" title="Kaprodi KPI (J.III.1)">Kaprodi KPI</li>
-                            <li onclick="isi('tu_kpi')" title="TU KPI">TU KPI</li>
-                            <li onclick="isi('kaprodi_pmi')" title="Kaprodi PMI (J.III.2)">Kaprodi PMI</li>
-                            <li onclick="isi('tu_pmi')" title="TU PMI">TU PMI</li>
-                            <li onclick="isi('kaprodi_sa')" title="Kaprodi Sosiologi Agama (J.III.4)">Kaprodi Sosiologi Agama</li>
-                            <li onclick="isi('tu_sa')" title="TU Sosiologi Agama">TU Sosiologi Agama</li>
-                        </ul>
-                    </div>
-
-                    <!-- 5. Fakultas FUA (7 Prodi) -->
-                    <div class="demo-group">
-                        <div class="demo-group-title">
-                            <i class="bi bi-book-half"></i> 5. FUA (7 Prodi &amp; Wadek)
-                        </div>
-                        <ul class="demo-accounts">
-                            <li onclick="isi('dekan_fua')" title="Dekan FUA (F.V)">Dekan FUA (F.V)</li>
-                            <li onclick="isi('wadek1_fua')" title="Wadek I FUA (F.V.1)">Wadek I FUA (F.V.1)</li>
-                            <li onclick="isi('wadek2_fua')" title="Wadek II FUA (F.V.2)">Wadek II FUA (F.V.2)</li>
-                            <li onclick="isi('kalab_fua')" title="Kepala Lab Tafsir Hadits (LB.V.1)">Lab Hadits (LB.V.1)</li>
-                            <li onclick="isi('staff_fua')" title="Staf TU FUA">Staff TU FUA</li>
-                            <li onclick="isi('kaprodi_afi')" title="Kaprodi Aqidah &amp; Filsafat Islam (J.V.2)">Kaprodi AFI</li>
-                            <li onclick="isi('tu_afi')" title="TU Aqidah &amp; Filsafat Islam">TU AFI</li>
-                            <li onclick="isi('kaprodi_bsa')" title="Kaprodi Bahasa &amp; Sastra Arab (J.V.5)">Kaprodi BSA</li>
-                            <li onclick="isi('tu_bsa')" title="TU Bahasa &amp; Sastra Arab">TU BSA</li>
-                            <li onclick="isi('kaprodi_iat')" title="Kaprodi IAT (J.V.3)">Kaprodi IAT</li>
-                            <li onclick="isi('tu_iat')" title="TU IAT">TU IAT</li>
-                            <li onclick="isi('kaprodi_ilha')" title="Kaprodi Ilmu Hadis (J.V.4)">Kaprodi Ilmu Hadis</li>
-                            <li onclick="isi('tu_ilha')" title="TU Ilmu Hadis">TU Ilmu Hadis</li>
-                            <li onclick="isi('kaprodi_pjj_spi')" title="Kaprodi PJJ SPI (J.V.7)">Kaprodi PJJ SPI</li>
-                            <li onclick="isi('tu_pjj_spi')" title="TU PJJ SPI">TU PJJ SPI</li>
-                            <li onclick="isi('kaprodi_spi')" title="Kaprodi SPI (J.V.1)">Kaprodi SPI</li>
-                            <li onclick="isi('tu_spi')" title="TU SPI">TU SPI</li>
-                            <li onclick="isi('kaprodi_tp')" title="Kaprodi Tasawuf &amp; Psikoterapi (J.V.6)">Kaprodi TP</li>
-                            <li onclick="isi('tu_tp')" title="TU Tasawuf &amp; Psikoterapi">TU TP</li>
-                        </ul>
-                    </div>
-
-                    <!-- 6. Lembaga -->
-                    <div class="demo-group">
-                        <div class="demo-group-title">
-                            <i class="bi bi-award"></i> Lembaga (LPM, LP2M, SPI)
-                        </div>
-                        <ul class="demo-accounts">
-                            <li onclick="isi('ketua_lpm')" title="Ketua LPM">Ketua LPM (Pimpinan)</li>
-                            <li onclick="isi('sekretaris_lpm')" title="Sekretaris LPM">Sekretaris LPM (TU)</li>
-                            <li onclick="isi('ketua_lp2m')" title="Ketua LP2M">Ketua LP2M (Pimpinan)</li>
-                            <li onclick="isi('sekretaris_lp2m')" title="Sekretaris LP2M">Sekretaris LP2M (TU)</li>
-                            <li onclick="isi('kepala_spi')" title="Kepala SPI">Kepala SPI (Pimpinan)</li>
-                            <li onclick="isi('sekretaris_spi')" title="Sekretaris SPI">Sekretaris SPI (TU)</li>
-                        </ul>
-                    </div>
-
-                    <!-- 7. UPT (Unit Pelaksana Teknis) -->
-                    <div class="demo-group">
-                        <div class="demo-group-title">
-                            <i class="bi bi-gear-wide-connected"></i> Unit Pelaksana Teknis (UPT)
-                        </div>
-                        <ul class="demo-accounts">
-                            <li onclick="isi('kepala_upt_bahasa')" title="Kepala UPT Bahasa">Kepala UPT Bahasa (Pimpinan)</li>
-                            <li onclick="isi('sekretaris_upt_bahasa')" title="Sekretaris UPT Bahasa">Sekretaris UPT Bahasa (TU)</li>
-                            <li onclick="isi('kepala_upt_tik')" title="Kepala UPT TIK">Kepala UPT TIK (Pimpinan)</li>
-                            <li onclick="isi('sekretaris_upt_tik')" title="Sekretaris UPT TIK">Sekretaris UPT TIK (TU)</li>
-                            <li onclick="isi('kepala_upt_karir')" title="Kepala UPT Karir">Kepala UPT Karir (Pimpinan)</li>
-                            <li onclick="isi('sekretaris_upt_karir')" title="Sekretaris UPT Karir">Sekretaris UPT Karir (TU)</li>
-                            <li onclick="isi('kepala_upt_perpus')" title="Kepala UPT Perpustakaan">Kepala UPT Perpus (Pimpinan)</li>
-                            <li onclick="isi('sekretaris_upt_perpus')" title="Sekretaris UPT Perpustakaan">Sekretaris UPT Perpus (TU)</li>
-                            <li onclick="isi('kepala_upt_mahad')" title="Kepala UPT Ma'had">Kepala UPT Ma'had (Pimpinan)</li>
-                            <li onclick="isi('sekretaris_upt_mahad')" title="Sekretaris UPT Ma'had">Sekretaris UPT Ma'had (TU)</li>
-                            <li onclick="isi('kepala_upt_pjj')" title="Kepala UPT PJJ">Kepala UPT PJJ (Pimpinan)</li>
-                            <li onclick="isi('sekretaris_upt_pjj')" title="Sekretaris UPT PJJ">Sekretaris UPT PJJ (TU)</li>
-                        </ul>
-                    </div>
-
-                    <!-- 8. Pusat dan Unit -->
-                    <div class="demo-group">
-                        <div class="demo-group-title">
-                            <i class="bi bi-grid-3x3-gap"></i> Pusat &amp; Unit Khusus
-                        </div>
-                        <ul class="demo-accounts">
-                            <li onclick="isi('kepala_mutu_digital')" title="Kepala Standar Mutu Digital">Kepala Standar Mutu Digital</li>
-                            <li onclick="isi('staff_pusat_mutu_digital')" title="Staff Mutu Digital">Staff Mutu Digital</li>
-                            <li onclick="isi('kepala_audit_mutu')" title="Kepala Audit &amp; Pengendalian Mutu">Kepala Audit &amp; Pengendalian Mutu</li>
-                            <li onclick="isi('staff_pusat_audit_mutu')" title="Staff Audit Mutu">Staff Audit Mutu</li>
-                            <li onclick="isi('kepala_inovasi_digital')" title="Kepala Inovasi Pembelajaran Digital">Kepala Inovasi Digital</li>
-                            <li onclick="isi('sekretaris_inovasi_digital')" title="Sekretaris Inovasi Pembelajaran Digital">Sekretaris Inovasi Digital</li>
-                            <li onclick="isi('kepala_pusat_bisnis')" title="Kepala Pusat Bisnis">Kepala Pusat Bisnis</li>
-                            <li onclick="isi('sekretaris_pusat_bisnis')" title="Sekretaris Pusat Bisnis">Sekretaris Pusat Bisnis</li>
-                            <li onclick="isi('ketua_lsp')" title="Ketua LSP">Ketua LSP</li>
-                            <li onclick="isi('sekretaris_lsp')" title="Sekretaris LSP">Sekretaris LSP</li>
-                            <li onclick="isi('kepala_admisi')" title="Kepala Admisi &amp; Promosi">Kepala Admisi &amp; Promosi</li>
-                            <li onclick="isi('sekretaris_admisi')" title="Sekretaris Admisi">Sekretaris Admisi</li>
-                            <li onclick="isi('kepala_plt')" title="Kepala Pusat Layanan Terpadu">Kepala PLT</li>
-                            <li onclick="isi('sekretaris_plt')" title="Sekretaris PLT">Sekretaris PLT</li>
-                            <li onclick="isi('kepala_sdgs')" title="Kepala Pengabdian Masyarakat &amp; SDG's">Kepala SDG's</li>
-                            <li onclick="isi('staff_pusat_sdgs')" title="Staff SDG's">Staff SDG's</li>
-                            <li onclick="isi('kepala_industri')" title="Kepala Litbang Industri">Kepala Litbang Industri</li>
-                            <li onclick="isi('staff_pusat_industri')" title="Staff Litbang Industri">Staff Industri</li>
-                            <li onclick="isi('kepala_psga')" title="Kepala Pusat Studi Gender, Anak &amp; Disabilitas">Kepala PSGA</li>
-                            <li onclick="isi('staff_psga')" title="Staff PSGA">Staff PSGA</li>
-                            <li onclick="isi('kepala_iop')" title="Kepala International Office &amp; Partnership">Kepala IOP</li>
-                            <li onclick="isi('sekretaris_iop')" title="Sekretaris IOP">Sekretaris IOP</li>
-                            <li onclick="isi('ketua_lph')" title="Ketua Lembaga Pemeriksa Halal">Ketua LPH</li>
-                            <li onclick="isi('sekretaris_lph')" title="Sekretaris LPH">Sekretaris LPH</li>
-                            <li onclick="isi('kepala_pkbh')" title="Kepala Konsultasi &amp; Bantuan Hukum">Kepala PKBH</li>
-                            <li onclick="isi('staff_pkbh')" title="Staff PKBH">Staff PKBH</li>
-                            <li onclick="isi('kepala_publikasi')" title="Kepala Publikasi &amp; Pemeringkatan">Kepala Publikasi</li>
-                            <li onclick="isi('staff_pusat_publikasi')" title="Staff Publikasi">Staff Publikasi</li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Panel Kanan: Form Login -->
-        <div class="form-panel">
-            <div>
-                <!-- Brand Header -->
-                <div class="brand-header">
-                    <div class="brand-icon-box">
-                        <i class="bi bi-envelope-fill"></i>
-                    </div>
-                    <div>
-                        <div class="brand-title">ARSITA</div>
-                        <div class="brand-sub">UIN Siber Syekh Nurjati Cirebon</div>
-                    </div>
-                </div>
-
-                <!-- Form Heading -->
-                <div class="form-heading">
-                    <h1>Masuk ke Akun Anda</h1>
-                    <p>Silakan masukkan NIP dan kata sandi Anda untuk melanjutkan.</p>
-                </div>
-
-                @if($errors->any())
-                    <div class="login-error-alert">
-                        <i class="bi bi-exclamation-circle-fill"></i>
-                        <span>{{ $errors->first() }}</span>
-                    </div>
-                @endif
-
-                @if(session('success'))
-                    <div class="login-success-alert">
-                        <i class="bi bi-check-circle-fill"></i>
-                        <span>{{ session('success') }}</span>
-                    </div>
-                @endif
-
-                <!-- Login Form -->
-                <form method="POST" action="{{ route('login') }}" id="loginForm">
-                    @csrf
-                    <!-- NIP / Username Field -->
-                    <div class="login-field">
-                        <div class="field-label-row">
-                            <label for="username" class="field-label">NIP / NOMOR IDENTITAS PEGAWAI</label>
-                        </div>
-                        <div class="input-control">
-                            <input 
-                                type="text" 
-                                id="username" 
-                                name="username" 
-                                placeholder="Contoh: 197405102000031002" 
-                                value="{{ old('username', 'admin_rektorat') }}" 
-                                required 
-                                autofocus
-                            >
-                            <i class="bi bi-person input-icon-left"></i>
-                        </div>
-                    </div>
-
-                    <!-- Password Field -->
-                    <div class="login-field">
-                        <div class="field-label-row">
-                            <label for="password" class="field-label">KATA SANDI</label>
-                            <a href="#" class="field-link" onclick="alert('Silakan hubungi Administrator atau Layanan TI untuk reset kata sandi.'); return false;">Lupa Kata Sandi?</a>
-                        </div>
-                        <div class="input-control">
-                            <input 
-                                type="password" 
-                                id="password" 
-                                name="password" 
-                                placeholder="Masukkan kata sandi akun" 
-                                value="password123" 
-                                required
-                            >
-                            <i class="bi bi-lock input-icon-left"></i>
-                            <button type="button" class="input-icon-toggle" id="togglePasswordBtn" onclick="togglePasswordVisibility()" aria-label="Lihat kata sandi">
-                                <i class="bi bi-eye" id="togglePasswordIcon"></i>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Ingat Sesi Login -->
-                    <div class="remember-row">
-                        <input type="checkbox" id="remember" name="remember" class="remember-checkbox">
-                        <label for="remember" class="remember-label">Ingat sesi login saya</label>
-                    </div>
-
-                    <!-- Submit Button -->
-                    <button type="submit" class="submit-btn">
-                        <span>Masuk ke Sistem</span>
-                        <i class="bi bi-arrow-right"></i>
-                    </button>
-                </form>
-            </div>
-
-            <!-- Footer Links -->
-            <div class="login-footer">
-                <span style="color: #64748b;">Butuh bantuan akses?</span>
-                <div class="footer-nav">
-                    <a href="mailto:it-support@uinssc.ac.id">Hubungi Layanan TI</a>
-                    <a href="#">Panduan Pengguna</a>
-                    <span class="separator">•</span>
-                    <a href="#">Kebijakan Privasi</a>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Script Pengendali Demo Drawer & Form Autofill -->
+    <meta charset="utf-8">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
+    <title>ARSITA — Portal Autentikasi Persuratan Terintegrasi</title>
+    <!-- Google Fonts: Plus Jakarta Sans -->
+    <link href="https://fonts.googleapis.com" rel="preconnect">
+    <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&amp;display=swap" rel="stylesheet">
+    <!-- Tailwind CSS CDN with forms and container queries -->
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
     <script>
-        function toggleDemoDrawer(show) {
-            const drawer = document.getElementById('demoDrawer');
-            if (show) {
-                drawer.classList.add('active');
-            } else {
-                drawer.classList.remove('active');
+        tailwind.config = {
+          theme: {
+            extend: {
+              fontFamily: {
+                sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+              },
+              colors: {
+                brand: {
+                  50: '#ecfdf5',
+                  100: '#d1fae5',
+                  200: '#a7f3d0',
+                  300: '#6ee7b7',
+                  400: '#34d399',
+                  500: '#10b981',
+                  600: '#059669',
+                  700: '#047857',
+                  800: '#065f46',
+                  900: '#064e3b',
+                  950: '#022c22',
+                },
+                warm: {
+                  surface: '#FBF9F5',
+                  border: '#E8E5DF',
+                  subtle: '#F0ECE4',
+                }
+              }
             }
-        }
-
-        function isi(username) {
-            document.getElementById('username').value = username;
-            document.getElementById('password').value = 'password123';
-            toggleDemoDrawer(false);
-            document.getElementById('username').focus();
-        }
-
-        function togglePasswordVisibility() {
-            const passwordInput = document.getElementById('password');
-            const toggleIcon = document.getElementById('togglePasswordIcon');
-            if (passwordInput.type === 'password') {
-                passwordInput.type = 'text';
-                toggleIcon.className = 'bi bi-eye-slash';
-            } else {
-                passwordInput.type = 'password';
-                toggleIcon.className = 'bi bi-eye';
-            }
+          }
         }
     </script>
+    <style data-purpose="custom-enhancements">
+        /* Subtle organic motion gradient imitating deep botanical copilot background */
+        .nature-gradient-canvas {
+          background: radial-gradient(circle at 20% 20%, #15803d 0%, #064e3b 45%, #022c22 90%),
+                      radial-gradient(circle at 80% 80%, #047857 0%, transparent 60%),
+                      radial-gradient(circle at 50% 50%, #059669 0%, transparent 70%);
+          background-size: cover;
+        }
+        
+        /* Soft pill drop shadow mimicking Copilot buttons */
+        .btn-pill-shadow {
+          box-shadow: 0 2px 10px -2px rgba(18, 43, 30, 0.06), 0 1px 3px rgba(0, 0, 0, 0.04);
+        }
+        .btn-pill-shadow:hover {
+          box-shadow: 0 8px 20px -4px rgba(18, 43, 30, 0.12), 0 2px 6px rgba(0, 0, 0, 0.06);
+        }
+
+        /* Noise texture overlay for high-end tactile feel */
+        .bg-noise {
+          background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 0);
+          background-size: 24px 24px;
+        }
+
+        /* Scrollbar styling for demo accounts modal */
+        .custom-scrollbar::-webkit-scrollbar {
+          width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+          background: #f1f5f9;
+          border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+          background: #cbd5e1;
+          border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+          background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased text-stone-800 bg-[#EBE9E4] flex items-center justify-center min-h-screen p-0 md:p-6 lg:p-8">
+<!-- BEGIN: MainContainer -->
+<!-- Outer Window Shell inspired by modern desktop app window (Copilot style) -->
+<main class="w-full max-w-[1580px] h-screen md:h-[94vh] max-h-[980px] bg-white rounded-none md:rounded-3xl shadow-2xl overflow-hidden flex flex-col md:flex-row relative border border-stone-200/60" data-purpose="authentication-window">
+
+<!-- BEGIN: LeftAuthenticationPortal -->
+<!-- Left Column: Warm Light Surface Authentication Experience -->
+<section class="hidden md:flex md:w-[50%] lg:w-[52%] h-full relative overflow-hidden flex-col justify-between p-10 lg:p-14 bg-[#F8FAF9] select-none border-r border-stone-200/80" data-purpose="ambient-brand-canvas">
+  <!-- Glowing mint airy background with soft layered orbs -->
+  <div class="absolute inset-0 bg-[#e8f7f0] pointer-events-none" style="background: radial-gradient(circle at 50% 45%, rgb(189, 243, 219) 0%, rgb(212, 248, 232) 35%, rgb(230, 251, 241) 60%, rgb(244, 253, 248) 85%, rgb(255, 255, 255) 100%);"></div>
+  <div class="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[620px] h-[520px] rounded-full blur-[80px] pointer-events-none" style="background: radial-gradient(circle, rgba(167, 243, 208, 0.85) 0%, rgba(198, 246, 225, 0.5) 50%, rgba(255, 255, 255, 0) 75%);"></div>
+  <div class="absolute bottom-10 left-1/3 -translate-x-1/2 w-[480px] h-[480px] rounded-full blur-[100px] pointer-events-none" style="background: radial-gradient(circle, rgba(147, 240, 198, 0.6) 0%, rgba(209, 250, 229, 0.4) 50%, rgba(255, 255, 255, 0) 80%);"></div>
+
+  <!-- Top Window Control Icons (translucent as in mockup) -->
+  <div class="w-full flex items-center justify-end z-20 text-white/50 pr-1">
+    <div class="flex items-center gap-3.5 text-xs select-none">
+      <button type="button" class="text-white/60 hover:text-white transition-colors focus:outline-none" title="Pop out">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
+      </button>
+      <button type="button" class="text-white/60 hover:text-white transition-colors focus:outline-none" title="Minimize">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 12H5"></path></svg>
+      </button>
+      <button type="button" class="text-white/60 hover:text-white transition-colors focus:outline-none" title="Maximize">
+        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="1" stroke-width="1.8"></rect></svg>
+      </button>
+      <button type="button" class="text-white/60 hover:text-white transition-colors focus:outline-none" title="Close">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M6 18L18 6M6 6l12 12"></path></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Center Branding: ARSITA Title, Subtitle, and Pills -->
+  <div class="my-auto z-10 w-full max-w-lg mx-auto flex flex-col items-center text-center">
+    <h1 class="text-8xl lg:text-9xl font-extrabold tracking-tight text-white select-none leading-none drop-shadow-[0_12px_24px_rgba(0,80,50,0.1)]" style="text-shadow: 0 4px 28px rgba(0, 100, 60, 0.12), 0 1px 2px rgba(255, 255, 255, 0.6);">ARSITA</h1>
+    
+    <div class="mt-5 flex flex-col items-center justify-center space-y-1">
+      <p class="text-white/95 font-medium text-sm lg:text-base tracking-wide drop-shadow-[0_1px_3px_rgba(0,60,40,0.15)]">Sistem Tata Kelola Arsip &amp; Persuratan Instansi</p>
+      <p class="text-white/95 font-medium text-sm lg:text-base tracking-wide drop-shadow-[0_1px_3px_rgba(0,60,40,0.15)]">Terintegrasi Antarunit</p>
+    </div>
+    
+    <div class="mt-7 flex flex-wrap items-center justify-center gap-3">
+      <div class="bg-white/35 backdrop-blur-md text-white text-xs px-4 py-1.5 rounded-full inline-flex items-center gap-2 border border-white/50 shadow-sm">
+        <span class="w-2 h-2 rounded-full bg-emerald-300 shadow-[0_0_8px_rgba(110,231,183,0.8)]"></span>
+        <span class="font-medium tracking-wide drop-shadow-[0_1px_2px_rgba(0,0,0,0.06)]">Terhubung 12 Fakultas &amp; Lembaga</span>
+      </div>
+      <div class="bg-white/35 backdrop-blur-md text-white text-xs px-4 py-1.5 rounded-full inline-flex items-center border border-white/50 shadow-sm">
+        <span class="font-medium tracking-wide drop-shadow-[0_1px_2px_rgba(0,0,0,0.06)]">TTE BSrE Terverifikasi</span>
+      </div>
+    </div>
+
+    <!-- Tombol Akun Uji Coba (Mempertahankan Akun Uji Coba untuk Pengujian) -->
+    <div class="mt-6">
+      <button type="button" onclick="toggleDemoModal(true)" class="bg-white/50 hover:bg-white/80 backdrop-blur-md text-emerald-950 text-xs px-4 py-2 rounded-full inline-flex items-center gap-2 border border-white/70 shadow-sm transition-all hover:scale-105 cursor-pointer font-semibold">
+        <svg class="w-3.5 h-3.5 text-emerald-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+        <span>Buka Akun Uji Coba Cepat</span>
+        <svg class="w-3 h-3 text-emerald-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Bottom Footer Bar -->
+  <div class="w-full flex items-center justify-between text-xs text-white/70 z-10 pt-6">
+    <span class="font-normal tracking-wide drop-shadow-[0_1px_2px_rgba(0,0,0,0.05)]">Pusat Data dan Teknologi Informasi (PDTI) © 2025</span>
+    <div class="flex items-center gap-2 font-normal">
+      <a class="hover:text-white transition-colors drop-shadow-[0_1px_2px_rgba(0,0,0,0.05)]" href="#">Kebijakan Privasi</a>
+      <span class="">•</span>
+      <a class="hover:text-white transition-colors drop-shadow-[0_1px_2px_rgba(0,0,0,0.05)]" href="#">Panduan Operasional</a>
+    </div>
+  </div>
+</section>
+<!-- END: LeftAuthenticationPortal -->
+
+<!-- BEGIN: RightAtmosphericShowcase -->
+<!-- Right Column: Authentication Panel -->
+<section class="w-full md:w-[50%] lg:w-[48%] h-full bg-[#FAF9F5] flex flex-col justify-between overflow-y-auto px-8 sm:px-12 md:px-14 lg:px-16 py-8 md:py-10 z-10 scrollbar-none" data-purpose="auth-interaction-panel">
+  
+  <header class="w-full flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-brand-900 text-white flex items-center justify-center shadow-sm shadow-brand-900/20">
+        <svg class="w-5 h-5 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+        </svg>
+      </div>
+      <div>
+        <span class="font-bold text-lg tracking-tight text-brand-950 block leading-tight">ARSITA</span>
+        <p class="text-[11px] text-stone-500 font-medium tracking-tight">UIN Siber Syekh Nurjati Cirebon</p>
+      </div>
+    </div>
+    <!-- Tombol Akun Uji Coba untuk Mobile/Tablet -->
+    <div class="md:hidden">
+      <button type="button" onclick="toggleDemoModal(true)" class="text-xs bg-emerald-100 text-emerald-800 font-medium px-3 py-1.5 rounded-lg border border-emerald-200">
+        Akun Demo
+      </button>
+    </div>
+  </header>
+
+  <div class="my-auto py-8 max-w-[400px] w-full mx-auto">
+    <div class="mb-8">
+      <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-stone-900 mb-2">Masuk ke Akun Anda</h1>
+      <p class="text-stone-600 text-sm leading-relaxed font-normal">Silakan masukkan NIP dan kata sandi Anda untuk melanjutkan.</p>
+    </div>
+
+    @if($errors->any())
+      <div class="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-xs flex items-center gap-2">
+        <svg class="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path></svg>
+        <span>{{ $errors->first() }}</span>
+      </div>
+    @endif
+
+    @if(session('success'))
+      <div class="mb-4 p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800 text-xs flex items-center gap-2">
+        <svg class="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg>
+        <span>{{ session('success') }}</span>
+      </div>
+    @endif
+
+    <form method="POST" action="{{ route('login') }}" class="space-y-4" data-purpose="credential-form">
+      @csrf
+      <div>
+        <label class="block text-xs font-semibold uppercase tracking-wider text-stone-700 mb-1.5" for="nip">NIP / Nomor Identitas Pegawai</label>
+        <div class="relative">
+          <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-stone-400">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+          </div>
+          <input 
+            class="w-full pl-10 pr-4 py-2.5 bg-white border border-stone-200 rounded-xl text-stone-800 placeholder-stone-400 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700/20 focus:border-brand-700 transition-all shadow-sm" 
+            id="nip" 
+            name="username" 
+            value="{{ old('username', 'admin_rektorat') }}" 
+            placeholder="Contoh: 197405102000031002" 
+            type="text"
+            required
+            autofocus
+          >
+        </div>
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <label class="block text-xs font-semibold uppercase tracking-wider text-stone-700" for="password">Kata Sandi</label>
+          <a class="text-xs font-medium text-brand-700 hover:text-brand-900 transition-colors" href="#" onclick="alert('Silakan hubungi Administrator atau Layanan TI untuk reset kata sandi.'); return false;">Lupa Kata Sandi?</a>
+        </div>
+        <div class="relative">
+          <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-stone-400">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+          </div>
+          <input 
+            class="w-full pl-10 pr-10 py-2.5 bg-white border border-stone-200 rounded-xl text-stone-800 placeholder-stone-400 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700/20 focus:border-brand-700 transition-all shadow-sm" 
+            id="password" 
+            name="password" 
+            value="password123" 
+            placeholder="Masukkan kata sandi akun" 
+            type="password"
+            required
+          >
+          <button 
+            type="button" 
+            onclick="togglePassword()" 
+            class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-stone-400 hover:text-stone-600 focus:outline-none cursor-pointer"
+            aria-label="Tampilkan / Sembunyikan Kata Sandi"
+          >
+            <svg id="eyeIcon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+              <path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-1">
+        <label class="flex items-center gap-2 cursor-pointer select-none">
+          <input name="remember" class="w-4 h-4 rounded text-brand-800 border-stone-300 focus:ring-brand-700 focus:ring-offset-0 transition" type="checkbox">
+          <span class="text-xs text-stone-600">Ingat sesi login saya</span>
+        </label>
+      </div>
+
+      <button class="w-full mt-4 py-3 px-5 bg-brand-900 hover:bg-brand-950 text-white font-semibold rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-brand-900/25 transition-all duration-200 hover:translate-y-[-1px] cursor-pointer" type="submit">
+        <span>Masuk ke Sistem</span>
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M14 5l7 7m0 0l-7 7m7-7H3" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+      </button>
+    </form>
+  </div>
+
+  <footer class="pt-6 border-t border-stone-200/80 flex flex-col sm:flex-row items-center justify-between text-xs text-stone-500 gap-3">
+    <div class="flex items-center gap-1.5 text-stone-500">
+      <span>Butuh bantuan akses?</span>
+      <a class="font-medium text-brand-700 hover:text-brand-900 hover:underline transition-colors" href="mailto:it-support@uinssc.ac.id">Hubungi Layanan TI</a>
+    </div>
+    <div class="flex items-center gap-3 text-stone-400">
+      <a class="hover:text-stone-700 transition-colors" href="#">Panduan Pengguna</a>
+      <span>•</span>
+      <a class="hover:text-stone-700 transition-colors" href="#">Kebijakan Privasi</a>
+    </div>
+  </footer>
+</section>
+<!-- END: RightAtmosphericShowcase -->
+
+</main>
+<!-- END: MainContainer -->
+
+<!-- MODAL AKUN UJI COBA (Demo Accounts Modal) -->
+<div id="demoModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm hidden p-4">
+  <div class="bg-white rounded-2xl shadow-2xl border border-stone-200 max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+    <!-- Header -->
+    <div class="px-6 py-4 border-b border-stone-100 flex items-center justify-between bg-stone-50/70">
+      <div class="flex items-center gap-2">
+        <div class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+        </div>
+        <div>
+          <h3 class="text-sm font-bold text-stone-900 leading-none">Pilih Akun Uji Coba Cepat</h3>
+          <p class="text-[11px] text-stone-500 mt-1">Klik akun di bawah untuk otomatis mengisi NIP/Username & Password.</p>
+        </div>
+      </div>
+      <button type="button" onclick="toggleDemoModal(false)" class="text-stone-400 hover:text-stone-700 p-1 rounded-lg hover:bg-stone-200/50 transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+      </button>
+    </div>
+
+    <!-- Body Scrollable -->
+    <div class="p-6 overflow-y-auto custom-scrollbar space-y-4 max-h-[calc(85vh-130px)] bg-stone-50/30">
+      
+      <!-- Unit Rektorat -->
+      <div class="bg-white rounded-xl p-3.5 border border-stone-200/80 shadow-xs">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-800 mb-2 flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
+          Rektorat & Pimpinan Utama
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          <button type="button" onclick="isi('admin_rektorat')" class="text-left text-xs px-2.5 py-1.5 rounded-lg border border-stone-200 hover:border-emerald-500 hover:bg-emerald-50 text-stone-700 hover:text-emerald-900 transition-colors truncate">Admin Rektorat</button>
+          <button type="button" onclick="isi('staff_rektorat')" class="text-left text-xs px-2.5 py-1.5 rounded-lg border border-stone-200 hover:border-emerald-500 hover:bg-emerald-50 text-stone-700 hover:text-emerald-900 transition-colors truncate">Staff TU Rektorat</button>
+          <button type="button" onclick="isi('rektor')" class="text-left text-xs px-2.5 py-1.5 rounded-lg border border-stone-200 hover:border-emerald-500 hover:bg-emerald-50 text-stone-700 hover:text-emerald-900 transition-colors truncate">Rektor (R)</button>
+          <button type="button" onclick="isi('warek1')" class="text-left text-xs px-2.5 py-1.5 rounded-lg border border-stone-200 hover:border-emerald-500 hover:bg-emerald-50 text-stone-700 hover:text-emerald-900 transition-colors truncate">Warek I (R.I)</button>
+          <button type="button" onclick="isi('warek2')" class="text-left text-xs px-2.5 py-1.5 rounded-lg border border-stone-200 hover:border-emerald-500 hover:bg-emerald-50 text-stone-700 hover:text-emerald-900 transition-colors truncate">Warek II (R.II)</button>
+          <button type="button" onclick="isi('warek3')" class="text-left text-xs px-2.5 py-1.5 rounded-lg border border-stone-200 hover:border-emerald-500 hover:bg-emerald-50 text-stone-700 hover:text-emerald-900 transition-colors truncate">Warek III (R.III)</button>
+          <button type="button" onclick="isi('kabag')" class="text-left text-xs px-2.5 py-1.5 rounded-lg border border-stone-200 hover:border-emerald-500 hover:bg-emerald-50 text-stone-700 hover:text-emerald-900 transition-colors truncate">Kabag</button>
+          <button type="button" onclick="isi('kasubbag')" class="text-left text-xs px-2.5 py-1.5 rounded-lg border border-stone-200 hover:border-emerald-500 hover:bg-emerald-50 text-stone-700 hover:text-emerald-900 transition-colors truncate">Kasubbag TU</button>
+        </div>
+      </div>
+
+      <!-- Biro AUAK, Senat & Dewan Penyantun -->
+      <div class="bg-white rounded-xl p-3.5 border border-stone-200/80 shadow-xs">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-800 mb-2">Biro AUAK, Senat & Dewan</div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          <button type="button" onclick="isi('kepala_biro')" class="text-left text-xs px-2.5 py-1.5 rounded-lg border border-stone-200 hover:border-emerald-500 hover:bg-emerald-50 text-stone-700 truncate">Kepala Biro (B)</button>
+          <button type="button" onclick="isi('kabag_umum_akademik')" class="text-left text-xs px-2.5 py-1.5 rounded-lg border border-stone-200 hover:border-emerald-500 hover:bg-emerald-50 text-stone-700 truncate">Kabag Umum/Akademik</button>
+          <button type="button" onclick="isi('tu_biro')" class="text-left text-xs px-2.5 py-1.5 rounded-lg border border-stone-200 hover:border-emerald-500 hover:bg-emerald-50 text-stone-700 truncate">TU Biro (JF.B)</button>
+          <button type="button" onclick="isi('ketua_senat')" class="text-left text-xs px-2.5 py-1.5 rounded-lg border border-stone-200 hover:border-emerald-500 hover:bg-emerald-50 text-stone-700 truncate">Ketua Senat (S)</button>
+          <button type="button" onclick="isi('staff_senat')" class="text-left text-xs px-2.5 py-1.5 rounded-lg border border-stone-200 hover:border-emerald-500 hover:bg-emerald-50 text-stone-700 truncate">Staff Senat</button>
+          <button type="button" onclick="isi('ketua_dewan_penyantun')" class="text-left text-xs px-2.5 py-1.5 rounded-lg border border-stone-200 hover:border-emerald-500 hover:bg-emerald-50 text-stone-700 truncate">Ketua DP</button>
+          <button type="button" onclick="isi('staff_dp')" class="text-left text-xs px-2.5 py-1.5 rounded-lg border border-stone-200 hover:border-emerald-500 hover:bg-emerald-50 text-stone-700 truncate">Staff DP</button>
+        </div>
+      </div>
+
+      <!-- 1. FITK -->
+      <div class="bg-white rounded-xl p-3.5 border border-stone-200/80 shadow-xs">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-800 mb-2">1. Fakultas FITK</div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          <button type="button" onclick="isi('dekan')" class="text-left text-xs px-2.5 py-1.5 rounded-lg border border-stone-200 hover:border-emerald-500 hover:bg-emerald-50 text-stone-700 truncate">Dekan FITK (F.I)</button>
+          <button type="button" onclick="isi('wadek1_fitk')" class="text-left text-xs px-2.5 py-1.5 rounded-lg border border-stone-200 hover:border-emerald-500 hover:bg-emerald-50 text-stone-700 truncate">Wadek I FITK</button>
+          <button type="button" onclick="isi('staff_fakultas')" class="text-left text-xs px-2.5 py-1.5 rounded-lg border border-stone-200 hover:border-emerald-500 hover:bg-emerald-50 text-stone-700 truncate">Staff TU FITK</button>
+          <button type="button" onclick="isi('kajur')" class="text-left text-xs px-2.5 py-1.5 rounded-lg border border-stone-200 hover:border-emerald-500 hover:bg-emerald-50 text-stone-700 truncate font-medium text-emerald-700">Kaprodi Informatika</button>
+          <button type="button" onclick="isi('staff_prodi')" class="text-left text-xs px-2.5 py-1.5 rounded-lg border border-stone-200 hover:border-emerald-500 hover:bg-emerald-50 text-stone-700 truncate">TU Informatika</button>
+          <button type="button" onclick="isi('kaprodi_mat')" class="text-left text-xs px-2.5 py-1.5 rounded-lg border border-stone-200 hover:border-emerald-500 hover:bg-emerald-50 text-stone-700 truncate font-medium text-emerald-700">Kaprodi Matematika</button>
+          <button type="button" onclick="isi('tu_mat')" class="text-left text-xs px-2.5 py-1.5 rounded-lg border border-stone-200 hover:border-emerald-500 hover:bg-emerald-50 text-stone-700 truncate">TU Matematika</button>
+          <button type="button" onclick="isi('kaprodi_mpi')" class="text-left text-xs px-2.5 py-1.5 rounded-lg border border-stone-200 hover:border-emerald-500 hover:bg-emerald-50 text-stone-700 truncate">Kaprodi MPI</button>
+          <button type="button" onclick="isi('tu_mpi')" class="text-left text-xs px-2.5 py-1.5 rounded-lg border border-stone-200 hover:border-emerald-500 hover:bg-emerald-50 text-stone-700 truncate">TU MPI</button>
+        </div>
+      </div>
+
+      <!-- 2. FEBI -->
+      <div class="bg-white rounded-xl p-3.5 border border-stone-200/80 shadow-xs">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-800 mb-2">2. Fakultas FEBI</div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          <button type="button" onclick="isi('dekan_febi')" class="text-left text-xs px-2.5 py-1.5 rounded-lg border border-stone-200 hover:border-emerald-500 hover:bg-emerald-50 text-stone-700 truncate">Dekan FEBI</button>
+          <button type="button" onclick="isi('staff_febi')" class="text-left text-xs px-2.5 py-1.5 rounded-lg border border-stone-200 hover:border-emerald-500 hover:bg-emerald-50 text-stone-700 truncate">Staff TU FEBI</button>
+          <button type="button" onclick="isi('kaprodi_aks')" class="text-left text-xs px-2.5 py-1.5 rounded-lg border border-stone-200 hover:border-emerald-500 hover:bg-emerald-50 text-stone-700 truncate">Kaprodi Akuntansi</button>
+          <button type="button" onclick="isi('tu_aks')" class="text-left text-xs px-2.5 py-1.5 rounded-lg border border-stone-200 hover:border-emerald-500 hover:bg-emerald-50 text-stone-700 truncate">TU Akuntansi</button>
+        </div>
+      </div>
+
+      <!-- 3. Syariah, FDKI, FUA & Unit Lain -->
+      <div class="bg-white rounded-xl p-3.5 border border-stone-200/80 shadow-xs">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-800 mb-2">3. Fakultas Lain, Lembaga & UPT</div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          <button type="button" onclick="isi('dekan_syariah')" class="text-left text-xs px-2.5 py-1.5 rounded-lg border border-stone-200 hover:border-emerald-500 hover:bg-emerald-50 text-stone-700 truncate">Dekan Syariah</button>
+          <button type="button" onclick="isi('staff_syariah')" class="text-left text-xs px-2.5 py-1.5 rounded-lg border border-stone-200 hover:border-emerald-500 hover:bg-emerald-50 text-stone-700 truncate">Staff TU Syariah</button>
+          <button type="button" onclick="isi('dekan_fdki')" class="text-left text-xs px-2.5 py-1.5 rounded-lg border border-stone-200 hover:border-emerald-500 hover:bg-emerald-50 text-stone-700 truncate">Dekan FDKI</button>
+          <button type="button" onclick="isi('staff_fdki')" class="text-left text-xs px-2.5 py-1.5 rounded-lg border border-stone-200 hover:border-emerald-500 hover:bg-emerald-50 text-stone-700 truncate">Staff TU FDKI</button>
+          <button type="button" onclick="isi('dekan_fua')" class="text-left text-xs px-2.5 py-1.5 rounded-lg border border-stone-200 hover:border-emerald-500 hover:bg-emerald-50 text-stone-700 truncate">Dekan FUA</button>
+          <button type="button" onclick="isi('staff_fua')" class="text-left text-xs px-2.5 py-1.5 rounded-lg border border-stone-200 hover:border-emerald-500 hover:bg-emerald-50 text-stone-700 truncate">Staff TU FUA</button>
+          <button type="button" onclick="isi('ketua_lpm')" class="text-left text-xs px-2.5 py-1.5 rounded-lg border border-stone-200 hover:border-emerald-500 hover:bg-emerald-50 text-stone-700 truncate">Ketua LPM</button>
+          <button type="button" onclick="isi('ketua_lp2m')" class="text-left text-xs px-2.5 py-1.5 rounded-lg border border-stone-200 hover:border-emerald-500 hover:bg-emerald-50 text-stone-700 truncate">Ketua LP2M</button>
+          <button type="button" onclick="isi('kepala_upt_tik')" class="text-left text-xs px-2.5 py-1.5 rounded-lg border border-stone-200 hover:border-emerald-500 hover:bg-emerald-50 text-stone-700 truncate">Kepala UPT TIK</button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Footer Modal -->
+    <div class="px-6 py-3 border-t border-stone-100 bg-stone-50 flex justify-end">
+      <button type="button" onclick="toggleDemoModal(false)" class="text-xs px-4 py-2 bg-stone-200 hover:bg-stone-300 text-stone-700 rounded-lg font-medium transition-colors">
+        Tutup
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+    function toggleDemoModal(show) {
+        const modal = document.getElementById('demoModal');
+        if (show) {
+            modal.classList.remove('hidden');
+        } else {
+            modal.classList.add('hidden');
+        }
+    }
+
+    function isi(username) {
+        document.getElementById('nip').value = username;
+        document.getElementById('password').value = 'password123';
+        toggleDemoModal(false);
+        document.getElementById('nip').focus();
+    }
+
+    function togglePassword() {
+        const passwordInput = document.getElementById('password');
+        const eyeIcon = document.getElementById('eyeIcon');
+        if (passwordInput.type === 'password') {
+            passwordInput.type = 'text';
+            eyeIcon.innerHTML = '<path d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>';
+        } else {
+            passwordInput.type = 'password';
+            eyeIcon.innerHTML = '<path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>';
+        }
+    }
+</script>
+
 </body>
 </html>
