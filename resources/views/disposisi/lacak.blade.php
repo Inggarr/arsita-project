@@ -71,7 +71,7 @@
 
         <div style="position: relative; padding-left: 20px;">
             <!-- Garis Vertikal Timeline -->
-            <div style="position: absolute; left: 34px; top: 16px; bottom: 24px; width: 3px; background: #e2e8f0; z-index: 1;"></div>
+            <div class="timeline-line-track" style="position: absolute; left: 34px; top: 16px; bottom: 24px; width: 3px; background: #e2e8f0; z-index: 1;"></div>
 
             @foreach($steps as $idx => $step)
                 @php
@@ -110,7 +110,7 @@
                     }
                 @endphp
 
-                <div style="position: relative; display: flex; gap: 24px; margin-bottom: 28px; z-index: 2;">
+                <div class="timeline-step-row" style="position: relative; display: flex; gap: 24px; margin-bottom: 28px; z-index: 2;">
                     <!-- Circle Icon Point -->
                     <div style="width: 32px; height: 32px; border-radius: 50%; background: {{ $circleBg }}; color: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 14px; box-shadow: 0 0 0 5px #ffffff; flex-shrink: 0;">
                         <i class="bi {{ $iconClass }}"></i>

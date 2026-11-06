@@ -1604,3 +1604,278 @@ input[type="file"] {
     color: #b91c1c;
     border-color: var(--danger-border);
 }
+
+/* ─────────────────────────────────────────────────────────────
+   ARSITA RESPONSIVE ENGINE — Form, Card-Table, Modal, Touch Fix
+   ───────────────────────────────────────────────────────────── */
+
+/* Pencegahan kata panjang meluapkan layar */
+body, table, th, td, p, span, div, h1, h2, h3, h4, h5, h6 {
+    overflow-wrap: anywhere;
+    word-break: normal;
+}
+
+/* Gambar & media responsif */
+img, svg, iframe, canvas {
+    max-width: 100%;
+    height: auto;
+}
+
+/* ── Tablet Adaptive (max-width: 991px) ── */
+@media (max-width: 991px) {
+    .card {
+        padding: 18px;
+        margin-bottom: 18px;
+    }
+
+    .form-grid-2 {
+        grid-template-columns: 1fr;
+    }
+
+    .dashboard-hero {
+        flex-direction: column;
+        gap: 16px;
+        padding: 20px;
+    }
+
+    .dashboard-hero-content {
+        max-width: 100%;
+    }
+
+    .filter-bar {
+        gap: 8px;
+    }
+
+    .filter-bar select,
+    .filter-bar input[type="text"],
+    .filter-bar input[type="date"],
+    .filter-bar input[type="search"] {
+        max-width: 100%;
+        min-width: 100%;
+        flex: 1 1 100%;
+    }
+}
+
+/* ── Mobile Adaptive (max-width: 767px) ── */
+@media (max-width: 767px) {
+    /* Form input touch size & iOS zoom fix (min 16px) */
+    input[type="text"],
+    input[type="email"],
+    input[type="password"],
+    input[type="number"],
+    input[type="date"],
+    input[type="search"],
+    select,
+    textarea {
+        font-size: 16px !important; /* Mencegah auto-zoom di browser iOS / Safari */
+        min-height: 44px;
+        width: 100% !important;
+        box-sizing: border-box;
+    }
+
+    textarea {
+        min-height: 80px;
+    }
+
+    /* Tombol touch friendly (min 42-44px) */
+    .btn {
+        min-height: 42px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 8px 16px;
+        font-size: 14px;
+    }
+
+    .btn-sm {
+        min-height: 38px;
+        padding: 6px 12px;
+        font-size: 13px;
+    }
+
+    /* Card padding hemat di HP */
+    .card {
+        padding: 14px 14px;
+        border-radius: 12px;
+        margin-bottom: 14px;
+    }
+
+    .card-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+        margin-bottom: 14px;
+        padding-bottom: 12px;
+    }
+
+    .card-footer {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+    }
+
+    .card-footer .btn {
+        width: 100%;
+    }
+
+    /* Grid Form menjadi satu kolom */
+    .form-grid,
+    .form-grid-2,
+    .grid-2 {
+        grid-template-columns: 1fr !important;
+        gap: 12px !important;
+    }
+
+    /* ── TABEL BERUBAH MENJADI MODE KARTU (CARD TABLE) ── */
+    .table-responsive {
+        overflow-x: visible !important;
+        border: none;
+    }
+
+    table:not(.table-no-card) {
+        display: block !important;
+        width: 100% !important;
+        border: none !important;
+    }
+
+    table:not(.table-no-card) thead {
+        display: none !important; /* Sembunyikan header kolom tabel biasa */
+    }
+
+    table:not(.table-no-card) tbody {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 12px !important;
+        width: 100% !important;
+    }
+
+    table:not(.table-no-card) tbody tr {
+        display: flex !important;
+        flex-direction: column !important;
+        background: #ffffff !important;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 12px !important;
+        padding: 12px 14px !important;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04) !important;
+        margin-bottom: 0 !important;
+        position: relative !important;
+        transition: transform 0.15s ease, box-shadow 0.15s ease !important;
+    }
+
+    table:not(.table-no-card) tbody tr:hover {
+        background: #ffffff !important;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(4, 120, 87, 0.08) !important;
+    }
+
+    table:not(.table-no-card) tbody td {
+        display: flex !important;
+        align-items: flex-start !important;
+        justify-content: space-between !important;
+        padding: 6px 0 !important;
+        border: none !important;
+        border-bottom: 1px dashed #f1f5f9 !important;
+        font-size: 13.5px !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
+        text-align: left !important;
+    }
+
+    table:not(.table-no-card) tbody td:last-child {
+        border-bottom: none !important;
+        padding-top: 10px !important;
+        margin-top: 4px !important;
+        justify-content: flex-end !important;
+        gap: 8px !important;
+        flex-wrap: wrap !important;
+    }
+
+    /* Baris Aksi di Card Table */
+    table:not(.table-no-card) tbody td:last-child > div {
+        width: 100% !important;
+        justify-content: flex-end !important;
+        flex-wrap: wrap !important;
+    }
+
+    /* MODAL RESPONSIF (Bottom-sheet di HP) */
+    .arsita-modal-overlay {
+        padding: 10px !important;
+        align-items: flex-end !important;
+    }
+
+    .arsita-modal-overlay > div {
+        max-height: 90vh !important;
+        margin: 0 !important;
+        width: 100% !important;
+        border-radius: 16px 16px 0 0 !important;
+        display: flex !important;
+        flex-direction: column !important;
+    }
+
+    .arsita-modal-overlay form {
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+        padding: 16px !important;
+    }
+
+    /* Tab Filter Navigasi di HP */
+    .tab-nav-wrapper {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        white-space: nowrap;
+        padding-bottom: 6px;
+    }
+
+    /* Stat Cards Dashboard di HP */
+    .stat-cards-grid {
+        grid-template-columns: 1fr 1fr !important;
+        gap: 10px !important;
+    }
+
+    .stat-card-modern {
+        padding: 12px 14px !important;
+    }
+
+    .stat-card-modern .stat-value {
+        font-size: 22px !important;
+    }
+}
+
+/* ── Layar HP Sangat Kecil (max-width: 480px) ── */
+@media (max-width: 480px) {
+    .stat-cards-grid {
+        grid-template-columns: 1fr !important;
+    }
+
+    .dashboard-hero-title {
+        font-size: 18px !important;
+    }
+
+    .btn {
+        width: 100%;
+        margin-bottom: 4px;
+    }
+}
+
+/* ── Timeline Disposisi Mobile Adaptive ── */
+@media (max-width: 640px) {
+    .timeline-line-track {
+        left: 20px !important;
+    }
+
+    .timeline-step-row {
+        gap: 12px !important;
+        margin-bottom: 20px !important;
+    }
+
+    .timeline-step-row > div:first-child {
+        width: 28px !important;
+        height: 28px !important;
+        font-size: 12px !important;
+        box-shadow: 0 0 0 3px #ffffff !important;
+    }
+
+    .timeline-step-row > div:last-child {
+        padding: 14px 14px !important;
+    }
+}

@@ -312,9 +312,17 @@
     </div>
 </aside>
 
+<!-- Backdrop overlay untuk Drawer Sidebar di Mobile -->
+<div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+
 <div class="main-wrapper">
     <header class="topbar">
         <div class="topbar-left">
+            <!-- Tombol Hamburger Menu Khusus Layar Mobile / Tablet Kecil -->
+            <button type="button" class="mobile-nav-toggle" id="mobile-nav-toggle" aria-label="Buka Menu Navigasi" title="Menu Navigasi">
+                <i class="bi bi-list"></i>
+            </button>
+
             <div class="topbar-breadcrumb">
                 <span>UINSSC</span>
                 <span>/</span>

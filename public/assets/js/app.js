@@ -9,35 +9,75 @@
 (function () {
     var STORAGE_KEY = 'arsita_sidebar_collapsed';
     var sidebarToggleBtn = document.getElementById('sidebar-toggle-btn');
-    if (!sidebarToggleBtn) return;
+    var mobileNavToggle = document.getElementById('mobile-nav-toggle');
+    var sidebarBackdrop = document.getElementById('sidebar-backdrop');
 
     // Sinkronkan class dari html (yang sudah diset before-render)
     if (document.documentElement.classList.contains('sidebar-collapsed')) {
         document.body.classList.add('sidebar-collapsed');
     }
 
-    sidebarToggleBtn.addEventListener('click', function () {
-        var isNowCollapsed = !document.body.classList.contains('sidebar-collapsed');
+    // Toggle Desktop Sidebar Collapse
+    if (sidebarToggleBtn) {
+        sidebarToggleBtn.addEventListener('click', function () {
+            // Jika di mobile screen, tombol toggle di dalam sidebar menutup drawer
+            if (window.innerWidth < 768) {
+                document.body.classList.remove('mobile-nav-open');
+                return;
+            }
 
-        // Tambahkan class transitioning agar sidebar tidak flicker
-        document.body.classList.add('sidebar-transitioning');
-        document.documentElement.classList.add('sidebar-transitioning');
+            var isNowCollapsed = !document.body.classList.contains('sidebar-collapsed');
 
-        if (isNowCollapsed) {
-            document.body.classList.add('sidebar-collapsed');
-            document.documentElement.classList.add('sidebar-collapsed');
-            localStorage.setItem(STORAGE_KEY, 'true');
-        } else {
-            document.body.classList.remove('sidebar-collapsed');
-            document.documentElement.classList.remove('sidebar-collapsed');
-            localStorage.setItem(STORAGE_KEY, 'false');
+            document.body.classList.add('sidebar-transitioning');
+            document.documentElement.classList.add('sidebar-transitioning');
+
+            if (isNowCollapsed) {
+                document.body.classList.add('sidebar-collapsed');
+                document.documentElement.classList.add('sidebar-collapsed');
+                localStorage.setItem(STORAGE_KEY, 'true');
+            } else {
+                document.body.classList.remove('sidebar-collapsed');
+                document.documentElement.classList.remove('sidebar-collapsed');
+                localStorage.setItem(STORAGE_KEY, 'false');
+            }
+
+            setTimeout(function () {
+                document.body.classList.remove('sidebar-transitioning');
+                document.documentElement.classList.remove('sidebar-transitioning');
+            }, 300);
+        });
+    }
+
+    // Toggle Mobile Drawer Sidebar
+    if (mobileNavToggle) {
+        mobileNavToggle.addEventListener('click', function (e) {
+            e.stopPropagation();
+            document.body.classList.toggle('mobile-nav-open');
+        });
+    }
+
+    // Klik Backdrop Menutup Mobile Drawer
+    if (sidebarBackdrop) {
+        sidebarBackdrop.addEventListener('click', function () {
+            document.body.classList.remove('mobile-nav-open');
+        });
+    }
+
+    // Menutup drawer saat klik menu link di mobile
+    var sidebarLinks = document.querySelectorAll('.sidebar-menu a');
+    sidebarLinks.forEach(function (link) {
+        link.addEventListener('click', function () {
+            if (window.innerWidth < 768) {
+                document.body.classList.remove('mobile-nav-open');
+            }
+        });
+    });
+
+    // Menutup drawer dengan tombol Esc
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && document.body.classList.contains('mobile-nav-open')) {
+            document.body.classList.remove('mobile-nav-open');
         }
-
-        // Hapus class transitioning setelah animasi selesai
-        setTimeout(function () {
-            document.body.classList.remove('sidebar-transitioning');
-            document.documentElement.classList.remove('sidebar-transitioning');
-        }, 300);
     });
 })();
 

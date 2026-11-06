@@ -21,16 +21,16 @@
 
 <div style="margin-bottom: 24px;">
     <h1 style="font-size: 22px; font-weight: 700; color: #0f172a; margin: 0 0 4px 0; display: flex; align-items: center; gap: 10px;">
-        <span style="width: 36px; height: 36px; background: linear-gradient(135deg, #2563eb, #7c3aed); border-radius: 10px; display: inline-flex; align-items: center; justify-content: center;">
+        <span style="width: 36px; height: 36px; background: linear-gradient(135deg, #2563eb, #7c3aed); border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
             <i class="bi bi-gear-fill" style="color: #fff; font-size: 17px;"></i>
         </span>
         Pengaturan Sistem
     </h1>
-    <p style="color: #64748b; font-size: 13px; margin: 0 0 0 46px;">Kelola pola penomoran dinas, kategori &amp; jenis surat, kode unit kampus, kop surat, dan format dokumen ARSITA.</p>
+    <p style="color: #64748b; font-size: 13px; margin: 0;">Kelola pola penomoran dinas, kategori &amp; jenis surat, kode unit kampus, kop surat, dan format dokumen ARSITA.</p>
 </div>
 
 {{-- Tab Navigation --}}
-<div style="display: flex; border-bottom: 2px solid #e2e8f0; margin-bottom: 28px; gap: 0; overflow-x: auto;">
+<div style="display: flex; border-bottom: 2px solid #e2e8f0; margin-bottom: 24px; gap: 0; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 2px;">
     @foreach($tabs as $key => $tab)
     <a href="{{ route('pengaturan.index', ['tab' => $key]) }}"
        id="tab-btn-{{ $key }}"
