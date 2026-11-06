@@ -81,14 +81,14 @@
         }
     </style>
 </head>
-<body class="font-sans antialiased text-stone-800 bg-[#E8E6E1] flex items-center justify-center min-h-screen p-4 sm:p-6 lg:p-10">
+<body class="font-sans antialiased text-stone-800 bg-[#E8E6E1] flex items-center justify-center min-h-screen p-4 sm:p-6 lg:p-8">
 <!-- BEGIN: MainContainer -->
-<!-- Outer Window Shell inspired by modern executive desktop app window: proporsional, elegan, dan ramping -->
-<main class="w-full max-w-[1080px] min-h-[580px] lg:min-h-[620px] bg-white rounded-2xl md:rounded-3xl shadow-[0_25px_60px_-15px_rgba(0,0,0,0.12),0_0_0_1px_rgba(0,0,0,0.04)] overflow-hidden flex flex-col md:flex-row relative border border-stone-200/80 my-auto" data-purpose="authentication-window">
+<!-- Outer Window Shell: ukuran lebih ramping/compact, proporsi tinggi (panjang kebawah) melebihi lebar -->
+<main class="w-full max-w-[840px] min-h-[580px] md:min-h-[640px] bg-white rounded-2xl md:rounded-3xl shadow-[0_20px_50px_-10px_rgba(0,0,0,0.14),0_0_0_1px_rgba(0,0,0,0.05)] overflow-hidden flex flex-col md:flex-row relative border border-stone-200/80 my-auto" data-purpose="authentication-window">
 
 <!-- BEGIN: LeftAuthenticationPortal -->
 <!-- Left Column: Warm Light Surface Authentication Experience -->
-<section class="hidden md:flex md:w-[50%] lg:w-[52%] relative overflow-hidden flex-col justify-between p-8 lg:p-10 bg-[#F8FAF9] select-none border-r border-stone-200/80" data-purpose="ambient-brand-canvas">
+<section class="hidden md:flex md:w-[48%] relative overflow-hidden flex-col justify-between p-6 lg:p-8 bg-[#F8FAF9] select-none border-r border-stone-200/80" data-purpose="ambient-brand-canvas">
   <!-- Glowing mint airy background with soft layered orbs -->
   <div class="absolute inset-0 bg-[#e8f7f0] pointer-events-none" style="background: radial-gradient(circle at 50% 45%, rgb(189, 243, 219) 0%, rgb(212, 248, 232) 35%, rgb(230, 251, 241) 60%, rgb(244, 253, 248) 85%, rgb(255, 255, 255) 100%);"></div>
   <div class="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[620px] h-[520px] rounded-full blur-[80px] pointer-events-none" style="background: radial-gradient(circle, rgba(167, 243, 208, 0.85) 0%, rgba(198, 246, 225, 0.5) 50%, rgba(255, 255, 255, 0) 75%);"></div>
@@ -113,20 +113,20 @@
   </div>
 
   <!-- Center Branding: ARSITA Title, Subtitle, and Pills -->
-  <div class="my-auto z-10 w-full max-w-sm mx-auto flex flex-col items-center text-center py-6">
-    <h1 class="text-7xl lg:text-8xl font-extrabold tracking-tight text-white select-none leading-none drop-shadow-[0_10px_20px_rgba(0,80,50,0.1)]" style="text-shadow: 0 4px 28px rgba(0, 100, 60, 0.12), 0 1px 2px rgba(255, 255, 255, 0.6);">ARSITA</h1>
+  <div class="my-auto z-10 w-full max-w-[320px] mx-auto flex flex-col items-center text-center py-4">
+    <h1 class="text-6xl lg:text-7xl font-extrabold tracking-tight text-white select-none leading-none drop-shadow-[0_8px_16px_rgba(0,80,50,0.12)]" style="text-shadow: 0 4px 24px rgba(0, 100, 60, 0.14), 0 1px 2px rgba(255, 255, 255, 0.6);">ARSITA</h1>
     
     <div class="mt-4 flex flex-col items-center justify-center space-y-1">
-      <p class="text-white/95 font-medium text-xs lg:text-sm tracking-wide drop-shadow-[0_1px_3px_rgba(0,60,40,0.15)]">Sistem Tata Kelola Arsip &amp; Persuratan Instansi</p>
-      <p class="text-white/95 font-medium text-xs lg:text-sm tracking-wide drop-shadow-[0_1px_3px_rgba(0,60,40,0.15)]">Terintegrasi Antarunit</p>
+      <p class="text-white/95 font-medium text-xs lg:text-[13px] tracking-wide drop-shadow-[0_1px_3px_rgba(0,60,40,0.15)] leading-snug">Sistem Tata Kelola Arsip &amp; Persuratan Instansi</p>
+      <p class="text-white/95 font-medium text-xs lg:text-[13px] tracking-wide drop-shadow-[0_1px_3px_rgba(0,60,40,0.15)] leading-snug">Terintegrasi Antarunit</p>
     </div>
     
-    <div class="mt-5 flex flex-wrap items-center justify-center gap-2">
-      <div class="bg-white/35 backdrop-blur-md text-white text-[11px] px-3.5 py-1.5 rounded-full inline-flex items-center gap-1.5 border border-white/50 shadow-sm">
+    <div class="mt-5 flex flex-col items-center justify-center gap-2 w-full max-w-[240px]">
+      <div class="bg-white/35 backdrop-blur-md text-white text-[11px] px-3 py-1.5 rounded-full inline-flex items-center justify-center gap-1.5 border border-white/50 shadow-sm w-full">
         <span class="w-1.5 h-1.5 rounded-full bg-emerald-300 shadow-[0_0_8px_rgba(110,231,183,0.8)]"></span>
-        <span class="font-medium tracking-wide drop-shadow-[0_1px_2px_rgba(0,0,0,0.06)]">Terhubung 12 Fakultas &amp; Lembaga</span>
+        <span class="font-medium tracking-wide drop-shadow-[0_1px_2px_rgba(0,0,0,0.06)]">12 Fakultas &amp; Lembaga</span>
       </div>
-      <div class="bg-white/35 backdrop-blur-md text-white text-[11px] px-3.5 py-1.5 rounded-full inline-flex items-center border border-white/50 shadow-sm">
+      <div class="bg-white/35 backdrop-blur-md text-white text-[11px] px-3 py-1.5 rounded-full inline-flex items-center justify-center border border-white/50 shadow-sm w-full">
         <span class="font-medium tracking-wide drop-shadow-[0_1px_2px_rgba(0,0,0,0.06)]">TTE BSrE Terverifikasi</span>
       </div>
     </div>
@@ -155,7 +155,7 @@
 
 <!-- BEGIN: RightAtmosphericShowcase -->
 <!-- Right Column: Authentication Panel -->
-<section class="w-full md:w-[50%] lg:w-[48%] bg-[#FAF9F5] flex flex-col justify-between overflow-y-auto px-7 sm:px-10 md:px-11 lg:px-12 py-8 md:py-9 z-10 scrollbar-none" data-purpose="auth-interaction-panel">
+<section class="w-full md:w-[52%] bg-[#FAF9F5] flex flex-col justify-between overflow-y-auto px-6 sm:px-8 md:px-9 lg:px-10 py-7 md:py-8 z-10 scrollbar-none" data-purpose="auth-interaction-panel">
   
   <header class="w-full flex items-center justify-between">
     <div class="flex items-center gap-3">
