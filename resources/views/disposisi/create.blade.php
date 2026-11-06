@@ -11,6 +11,21 @@
     <strong>Surat yang didisposisikan:</strong> {{ $surat->perihal }} ({{ $surat->no_surat_asal }}) — dari {{ $surat->asal_surat }}
 </div>
 
+@if(!empty($disposisiAsal))
+<div style="background: #f0fdf4; border: 1.5px solid #86efac; border-left: 4px solid #16a34a; border-radius: 8px; padding: 14px 16px; margin-bottom: 20px;">
+    <div style="display: flex; align-items: flex-start; gap: 10px;">
+        <i class="bi bi-magic" style="font-size: 18px; color: #16a34a; margin-top: 1px;"></i>
+        <div style="flex: 1;">
+            <div style="font-size: 13px; font-weight: 700; color: #14532d;">Data Otomatis dari Pengajuan Disposisi Sebelumnya</div>
+            <div style="font-size: 12.5px; color: #166534; margin-top: 3px; line-height: 1.5;">
+                Surat ini merupakan pengajuan disposisi dari <strong>{{ $disposisiAsal->pengirim?->nama ?? $disposisiAsal->pengirim?->name }} ({{ $disposisiAsal->pengirim?->unit?->nama_unit ?? 'Unit Pengaju' }})</strong>.
+                Instruksi, sifat, tenggat waktu, dan tujuan unit bawahan telah otomatis terisi di bawah. Anda dapat langsung mengirimkannya atau menyesuaikannya bila diperlukan.
+            </div>
+        </div>
+    </div>
+</div>
+@endif
+
 @if(!empty($catatanAlur))
 <div style="background: #f8fafc; border: 1.5px solid #cbd5e1; border-left: 4px solid #7c3aed; border-radius: 8px; padding: 14px 16px; margin-bottom: 20px;">
     <div style="display: flex; align-items: flex-start; gap: 10px;">
@@ -25,6 +40,14 @@
 </div>
 @endif
 
+@php
+    $defaultInstruksi = old('instruksi', $disposisiAsal?->instruksi ?? '');
+    $defaultSifat = old('sifat', $disposisiAsal?->sifat ?? 'biasa');
+    $defaultTenggat = old('tenggat_waktu', $disposisiAsal?->tenggat_waktu ? \Carbon\Carbon::parse($disposisiAsal->tenggat_waktu)->format('Y-m-d') : '');
+    $defaultCatatan = old('catatan', $disposisiAsal?->catatan ?? '');
+    $defaultTipeTujuan = old('tujuan_tipe', (!empty($matchedUnitIds) || ($disposisiAsal && $unitList->isNotEmpty())) ? 'unit' : 'individu');
+@endphp
+
 <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 28px;">
 <form action="{{ route('disposisi.store') }}" method="POST">
 @csrf
@@ -37,21 +60,21 @@
 
 <div style="margin-bottom: 18px;">
     <label style="display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 6px;">Instruksi Disposisi *</label>
-    <textarea name="instruksi" rows="4" required placeholder="Mohon ditindaklanjuti sesuai prosedur atau dikoordinasikan..." style="width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; box-sizing: border-box; resize: vertical;">{{ old('instruksi') }}</textarea>
+    <textarea name="instruksi" rows="4" required placeholder="Mohon ditindaklanjuti sesuai prosedur atau dikoordinasikan..." style="width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; box-sizing: border-box; resize: vertical;">{{ $defaultInstruksi }}</textarea>
 </div>
 
 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 18px;">
     <div>
         <label style="display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 6px;">Sifat Disposisi *</label>
         <select name="sifat" required style="width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; box-sizing: border-box; background: #fff;">
-            <option value="biasa" {{ old('sifat') === 'biasa' ? 'selected' : '' }}>Biasa</option>
-            <option value="segera" {{ old('sifat') === 'segera' ? 'selected' : '' }}>Segera</option>
-            <option value="sangat_segera" {{ old('sifat') === 'sangat_segera' ? 'selected' : '' }}>Sangat Segera</option>
+            <option value="biasa" {{ $defaultSifat === 'biasa' ? 'selected' : '' }}>Biasa</option>
+            <option value="segera" {{ $defaultSifat === 'segera' ? 'selected' : '' }}>Segera</option>
+            <option value="sangat_segera" {{ $defaultSifat === 'sangat_segera' ? 'selected' : '' }}>Sangat Segera</option>
         </select>
     </div>
     <div>
         <label style="display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 6px;">Tenggat Waktu</label>
-        <input type="date" name="tenggat_waktu" value="{{ old('tenggat_waktu') }}" style="width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; box-sizing: border-box;">
+        <input type="date" name="tenggat_waktu" value="{{ $defaultTenggat }}" style="width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; box-sizing: border-box;">
     </div>
 </div>
 
@@ -66,10 +89,10 @@
         <label style="display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 8px;">Pilih Jenis Penerima Disposisi *</label>
         <div style="display: flex; gap: 16px; margin-bottom: 12px;">
             <label style="display: flex; align-items: center; gap: 6px; font-size: 14px; cursor: pointer;">
-                <input type="radio" name="tujuan_tipe" value="individu" {{ old('tujuan_tipe', 'individu') === 'individu' ? 'checked' : '' }} onchange="toggleTujuan(this.value)"> Individu / Pegawai
+                <input type="radio" name="tujuan_tipe" value="individu" {{ $defaultTipeTujuan === 'individu' ? 'checked' : '' }} onchange="toggleTujuan(this.value)"> Individu / Pegawai
             </label>
             <label style="display: flex; align-items: center; gap: 6px; font-size: 14px; cursor: pointer;">
-                <input type="radio" name="tujuan_tipe" value="unit" {{ old('tujuan_tipe') === 'unit' ? 'checked' : '' }} onchange="toggleTujuan(this.value)"> Unit / Lembaga
+                <input type="radio" name="tujuan_tipe" value="unit" {{ $defaultTipeTujuan === 'unit' ? 'checked' : '' }} onchange="toggleTujuan(this.value)"> Unit / Lembaga
             </label>
         </div>
     @endif
@@ -134,13 +157,21 @@
 
         <div style="display: flex; flex-direction: column; gap: 8px; max-height: 240px; overflow-y: auto; padding: 10px; border: 1.5px solid #cbd5e1; border-radius: 8px; background: #f8fafc;">
             @php
-                $oldUnits = old('ke_unit_ids', old('ke_unit_id') ? [old('ke_unit_id')] : []);
+                $oldUnits = old('ke_unit_ids', old('ke_unit_id') ? [old('ke_unit_id')] : (!empty($matchedUnitIds) ? $matchedUnitIds : []));
             @endphp
             @forelse($unitList as $u)
-                <label style="display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; cursor: pointer; transition: all 0.15s ease;" onmouseover="this.style.borderColor='#a78bfa'; this.style.background='#faf5ff';" onmouseout="if(!this.querySelector('input').checked){ this.style.borderColor='#e2e8f0'; this.style.background='#ffffff'; }">
-                    <input type="checkbox" name="ke_unit_ids[]" value="{{ $u->id_unit }}" class="unit-checkbox" {{ in_array($u->id_unit, (array)$oldUnits) ? 'checked' : '' }} style="width: 16px; height: 16px; cursor: pointer; accent-color: #7c3aed;">
+                @php
+                    $isAutoMatched = in_array($u->id_unit, (array)$oldUnits);
+                @endphp
+                <label style="display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: {{ $isAutoMatched ? '#f5f3ff' : '#ffffff' }}; border: 1px solid {{ $isAutoMatched ? '#7c3aed' : '#e2e8f0' }}; border-radius: 6px; cursor: pointer; transition: all 0.15s ease;" onmouseover="this.style.borderColor='#a78bfa'; this.style.background='#faf5ff';" onmouseout="if(!this.querySelector('input').checked){ this.style.borderColor='#e2e8f0'; this.style.background='#ffffff'; }">
+                    <input type="checkbox" name="ke_unit_ids[]" value="{{ $u->id_unit }}" class="unit-checkbox" {{ $isAutoMatched ? 'checked' : '' }} style="width: 16px; height: 16px; cursor: pointer; accent-color: #7c3aed;">
                     <div style="flex: 1;">
                         <span style="font-size: 13.5px; font-weight: 600; color: #0f172a;">{{ $u->nama_unit }}</span>
+                        @if(!empty($matchedUnitIds) && in_array($u->id_unit, $matchedUnitIds))
+                            <span style="font-size: 11px; color: #166534; margin-left: 6px; background: #dcfce7; border: 1px solid #86efac; padding: 2px 6px; border-radius: 4px; font-weight: 600;">
+                                <i class="bi bi-magic"></i> Sesuai Pengajuan
+                            </span>
+                        @endif
                         <span style="font-size: 11px; color: #64748b; margin-left: 6px; background: #f1f5f9; padding: 2px 6px; border-radius: 4px;">{{ ucfirst($u->level) }}</span>
                     </div>
                 </label>
@@ -180,10 +211,12 @@
 @push('scripts')
 <script>
 function toggleTujuan(tipe) {
-    document.getElementById('field-individu').style.display = tipe === 'individu' ? 'block' : 'none';
-    document.getElementById('field-unit').style.display = tipe === 'unit' ? 'block' : 'none';
+    var fieldIndividu = document.getElementById('field-individu');
+    var fieldUnit = document.getElementById('field-unit');
+    if (fieldIndividu) fieldIndividu.style.display = tipe === 'individu' ? 'block' : 'none';
+    if (fieldUnit) fieldUnit.style.display = tipe === 'unit' ? 'block' : 'none';
 }
-toggleTujuan('{{ old('tujuan_tipe', 'individu') }}');
+toggleTujuan('{{ $defaultTipeTujuan }}');
 
 function toggleAllUnits() {
     var cbs = document.querySelectorAll('.unit-checkbox');

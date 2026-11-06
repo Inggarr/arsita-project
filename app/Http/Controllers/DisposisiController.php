@@ -115,7 +115,31 @@ class DisposisiController extends Controller
         $catatanAlur = $tujuanData['catatan_alur'];
         $levelPengirim = $tujuanData['level_pengirim'];
 
-        return view('disposisi.create', compact('surat', 'unitList', 'userList', 'catatanAlur', 'levelPengirim'));
+        // Jika surat masuk berasal dari disposisi/pengajuan unit sebelumnya (misal prodi mengajukan ke fakultas untuk disposisi ke prodi lain)
+        $disposisiAsal = null;
+        $matchedUnitIds = [];
+        if ($surat->asal_disposisi_id) {
+            $dtAsal = DisposisiTujuan::with(['disposisi.pengirim.unit'])->find($surat->asal_disposisi_id);
+            if ($dtAsal && $dtAsal->disposisi) {
+                $disposisiAsal = $dtAsal->disposisi;
+
+                // Deteksi otomatis unit tujuan jika nama prodi/unit tertulis di instruksi atau catatan
+                $teksPencarian = strtolower(($disposisiAsal->instruksi ?? '').' '.($disposisiAsal->catatan ?? ''));
+                foreach ($unitList as $u) {
+                    $namaClean = strtolower(str_replace(['prodi', 'program studi', '(s1)', '(s2)', '(s3)', 'fakultas', 'bagian', 'unit'], '', $u->nama_unit));
+                    $keywords = array_filter(array_map('trim', explode(' ', $namaClean)));
+                    foreach ($keywords as $kw) {
+                        if (strlen($kw) >= 4 && str_contains($teksPencarian, $kw)) {
+                            $matchedUnitIds[] = $u->id_unit;
+                            break;
+                        }
+                    }
+                }
+                $matchedUnitIds = array_unique($matchedUnitIds);
+            }
+        }
+
+        return view('disposisi.create', compact('surat', 'unitList', 'userList', 'catatanAlur', 'levelPengirim', 'disposisiAsal', 'matchedUnitIds'));
     }
 
     public function store(Request $request)
