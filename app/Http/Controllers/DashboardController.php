@@ -30,8 +30,10 @@ class DashboardController extends Controller
             ? User::where('id_unit', $user->id_unit)->where('id_role', 3)->exists()
             : false;
 
+        // Disposisi masuk tidak ditampilkan di menu Surat Masuk
+        $queryMasuk->whereNull('asal_disposisi_id');
+
         if ($user->isPimpinan()) {
-            $queryMasuk->whereNull('asal_disposisi_id');
             if ($unitPunyaStaffTu) {
                 $queryMasuk->where('sudah_diteruskan_ke_pimpinan', true)
                     ->where(function ($q) use ($user) {
@@ -49,9 +51,15 @@ class DashboardController extends Controller
         $disposisiScope = function ($q) use ($user, $unitPunyaStaffTu) {
             $q->where('ke_user_id', $user->id_user);
             if ($user->id_unit) {
-                if ($user->isStaffTu() || ! $unitPunyaStaffTu) {
+                if ($user->isStaffTu()) {
+                    // Staff TU hanya memantau disposisi unit yang belum diteruskan
                     $q->orWhere(function ($sub) use ($user) {
-                        $sub->where('tujuan_tipe', 'unit')->where('ke_unit_id', $user->id_unit);
+                        $sub->where('tujuan_tipe', 'unit')
+                            ->where('ke_unit_id', $user->id_unit)
+                            ->whereHas('suratMasukUnit', function ($sm) use ($user) {
+                                $sm->where('id_unit', $user->id_unit)
+                                    ->where('sudah_diteruskan_ke_pimpinan', false);
+                            });
                     });
                 } elseif ($user->isPimpinan() && $unitPunyaStaffTu) {
                     $q->orWhere(function ($sub) use ($user) {
@@ -63,6 +71,20 @@ class DashboardController extends Controller
                                     ->where(function ($filterPim) use ($user) {
                                         $filterPim->whereNull('diteruskan_ke_user_id')
                                             ->orWhere('diteruskan_ke_user_id', $user->id_user);
+                                    })
+                                    ->whereDoesntHave('disposisi', function ($disp) use ($user) {
+                                        $disp->where('dari_user_id', $user->id_user);
+                                    });
+                            });
+                    });
+                } elseif ($user->isPimpinan() && ! $unitPunyaStaffTu) {
+                    $q->orWhere(function ($sub) use ($user) {
+                        $sub->where('tujuan_tipe', 'unit')
+                            ->where('ke_unit_id', $user->id_unit)
+                            ->whereHas('suratMasukUnit', function ($sm) use ($user) {
+                                $sm->where('id_unit', $user->id_unit)
+                                    ->whereDoesntHave('disposisi', function ($disp) use ($user) {
+                                        $disp->where('dari_user_id', $user->id_user);
                                     });
                             });
                     });

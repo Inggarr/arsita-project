@@ -73,6 +73,10 @@
     @endphp
 
     <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 16px;">
+        <a href="{{ route('disposisi.lacak', $dt->id_disposisi_tujuan) }}" style="display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; border-radius: 6px; font-size: 12.5px; font-weight: 600; text-decoration: none;">
+            <i class="bi bi-geo-alt-fill"></i> Lacak Alur Disposisi
+        </a>
+
         @if($targetSuratMasukId && (!Auth::user()->isPimpinan() || !$suratMasukUnitIni?->asal_disposisi_id))
         <a href="{{ route('surat-masuk.show', $targetSuratMasukId) }}" style="font-size: 13px; color: #2563eb; text-decoration: none; font-weight: 600;">
             <i class="bi bi-file-earmark-text-fill"></i> Lihat Detail Surat Masuk →

@@ -60,11 +60,16 @@
                                 @endif
                             </td>
                             <td>
-                                @if($sm)
-                                    <a href="{{ route('surat-masuk.show', $sm->id_surat_masuk) }}" class="btn btn-secondary btn-sm">
-                                        Detail Surat
+                                <div class="d-flex gap-1 flex-wrap">
+                                    <a href="{{ route('disposisi.lacak', $d->id_disposisi) }}" class="btn btn-primary btn-sm" style="display: inline-flex; align-items: center; gap: 4px;" title="Lacak alur timeline disposisi">
+                                        <i class="bi bi-geo-alt-fill"></i> Lacak
                                     </a>
-                                @endif
+                                    @if($sm)
+                                        <a href="{{ route('disposisi.show', $dt->id_disposisi_tujuan) }}" class="btn btn-secondary btn-sm" title="Lihat detail lembar disposisi">
+                                            Detail
+                                        </a>
+                                    @endif
+                                </div>
                             </td>
                         </tr>
                     @endforeach

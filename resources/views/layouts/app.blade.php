@@ -64,9 +64,14 @@
             $q->where('ke_user_id', $id_user);
 
             if ($id_unit) {
-                if ($role === 'staff_tu' || ! $unitPunyaStaffTu) {
+                if ($role === 'staff_tu') {
                     $q->orWhere(function($sub) use ($id_unit) {
-                        $sub->where('tujuan_tipe', 'unit')->where('ke_unit_id', $id_unit);
+                        $sub->where('tujuan_tipe', 'unit')
+                            ->where('ke_unit_id', $id_unit)
+                            ->whereHas('suratMasukUnit', function ($sm) use ($id_unit) {
+                                $sm->where('id_unit', $id_unit)
+                                    ->where('sudah_diteruskan_ke_pimpinan', false);
+                            });
                     });
                 } elseif ($role === 'pimpinan' && $unitPunyaStaffTu) {
                     $q->orWhere(function($sub) use ($id_user, $id_unit) {
@@ -78,6 +83,20 @@
                                     ->where(function ($filterPim) use ($id_user) {
                                         $filterPim->whereNull('diteruskan_ke_user_id')
                                             ->orWhere('diteruskan_ke_user_id', $id_user);
+                                    })
+                                    ->whereDoesntHave('disposisi', function ($disp) use ($id_user) {
+                                        $disp->where('dari_user_id', $id_user);
+                                    });
+                            });
+                    });
+                } elseif ($role === 'pimpinan' && ! $unitPunyaStaffTu) {
+                    $q->orWhere(function($sub) use ($id_user, $id_unit) {
+                        $sub->where('tujuan_tipe', 'unit')
+                            ->where('ke_unit_id', $id_unit)
+                            ->whereHas('suratMasukUnit', function ($sm) use ($id_user, $id_unit) {
+                                $sm->where('id_unit', $id_unit)
+                                    ->whereDoesntHave('disposisi', function ($disp) use ($id_user) {
+                                        $disp->where('dari_user_id', $id_user);
                                     });
                             });
                     });
@@ -113,7 +132,10 @@
 
             $badge_sm_baru = $badgeQuery->count();
         } else {
-            $badge_sm_baru = \App\Models\SuratMasuk::where('id_unit', $id_unit)->where('status_arsip', 'belum_ditinjau')->count();
+            $badge_sm_baru = \App\Models\SuratMasuk::where('id_unit', $id_unit)
+                ->whereNull('asal_disposisi_id')
+                ->where('status_arsip', 'belum_ditinjau')
+                ->count();
         }
     }
 

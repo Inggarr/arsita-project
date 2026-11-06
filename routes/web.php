@@ -76,6 +76,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/buat/{surat_masuk_id}', [DisposisiController::class, 'create'])->name('create');
         Route::post('/', [DisposisiController::class, 'store'])->name('store');
         Route::get('/{id}', [DisposisiController::class, 'show'])->name('show');
+        Route::get('/{id}/lacak', [DisposisiController::class, 'lacak'])->name('lacak');
         Route::post('/{id}/tindak-lanjut', [DisposisiController::class, 'tindakLanjut'])->name('tindak-lanjut');
         Route::post('/{id}/arsipkan', [DisposisiController::class, 'arsipkan'])->name('arsipkan');
     });

@@ -30,14 +30,15 @@ class SuratMasukController extends Controller
             $query->where('id_unit', $user->id_unit);
         }
 
+        // Semua surat masuk yang merupakan hasil disposisi antar-unit dikelola di menu Disposisi Masuk,
+        // BUKAN di menu Surat Masuk (berlaku untuk seluruh pihak, baik Staff TU maupun Pimpinan).
+        $query->whereNull('asal_disposisi_id');
+
         // Pimpinan hanya boleh melihat surat masuk jika:
-        // 1. Bukan berasal dari disposisi unit lain (disposisi masuk dikelola di menu Disposisi Masuk)
-        // 2. Unit tidak memiliki staff TU (pimpinan langsung menerima semua surat masuk unitnya)
-        // 3. Unit memiliki staff TU, dan surat SUDAH diteruskan ke pimpinan (sudah_diteruskan_ke_pimpinan = true)
+        // 1. Unit tidak memiliki staff TU (pimpinan langsung menerima semua surat masuk unitnya)
+        // 2. Unit memiliki staff TU, dan surat SUDAH diteruskan ke pimpinan (sudah_diteruskan_ke_pimpinan = true)
         //    serta (diteruskan_ke_user_id IS NULL atau diteruskan_ke_user_id = user ini)
         if ($user->isPimpinan()) {
-            $query->whereNull('asal_disposisi_id');
-
             $unitPunyaStaffTu = User::where('id_unit', $user->id_unit)
                 ->where('id_role', 3) // staff_tu
                 ->exists();
