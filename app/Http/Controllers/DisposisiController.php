@@ -34,7 +34,7 @@ class DisposisiController extends Controller
             ? User::where('id_unit', $user->id_unit)->where('id_role', 3)->exists()
             : false;
 
-        $disposisiMasuk = DisposisiTujuan::with(['disposisi.suratMasuk', 'disposisi.pengirim', 'tindakLanjut'])
+        $disposisiMasuk = DisposisiTujuan::with(['disposisi.suratMasuk', 'disposisi.pengirim', 'tindakLanjut', 'suratMasukUnit'])
             ->where('status', '!=', 'diarsipkan')
             ->where(function ($q) use ($user, $unitPunyaStaffTu) {
                 // Disposisi individu langsung ke user

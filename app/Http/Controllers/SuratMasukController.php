@@ -440,6 +440,14 @@ class SuratMasukController extends Controller
 
         $isDisposisi = ! empty($surat->asal_disposisi_id);
 
+        // Jika surat masuk ini berasal dari disposisi, reset status DisposisiTujuan-nya ke belum_diproses
+        // supaya pimpinan melihatnya sebagai tugas baru yang perlu ditindaklanjuti
+        if ($isDisposisi) {
+            DisposisiTujuan::where('id_disposisi_tujuan', $surat->asal_disposisi_id)
+                ->whereIn('status', ['selesai', 'diarsipkan', 'diproses'])
+                ->update(['status' => 'belum_diproses']);
+        }
+
         foreach ($targetPimpinan as $pim) {
             Notifikasi::create([
                 'user_id' => $pim->id_user,
