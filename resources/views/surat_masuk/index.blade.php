@@ -37,7 +37,6 @@
         <select name="status" style="flex:1;min-width:150px">
             <option value="">Semua Status</option>
             <option value="belum_ditinjau" {{ (request('status') == 'belum_ditinjau' || request('status_arsip') == 'belum_ditinjau') ? 'selected' : '' }}>Belum Ditinjau</option>
-            <option value="ditinjau" {{ (request('status') == 'ditinjau' || request('status_arsip') == 'ditinjau') ? 'selected' : '' }}>Ditinjau</option>
             <option value="didisposisikan" {{ (request('status') == 'didisposisikan' || request('status_arsip') == 'didisposisikan') ? 'selected' : '' }}>Didisposisikan</option>
             <option value="diarsipkan" {{ (request('status') == 'diarsipkan' || request('status_arsip') == 'diarsipkan') ? 'selected' : '' }}>Diarsipkan</option>
         </select>

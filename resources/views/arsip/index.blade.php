@@ -93,141 +93,185 @@
     </form>
     @endif
 
-    <!-- Tabel Arsip Terpadu Fit Layar (Tanpa Perlu Digeser Horizontal) -->
-    <div style="width: 100%;">
-        <table style="width: 100%; table-layout: fixed; border-collapse: collapse;">
-            <thead>
-                <tr>
-                    @if($adaDisposisi)
-                    <th style="width: 36px; text-align: center;"></th>
-                    @endif
-                    <th style="width: 42px; text-align: center;">No</th>
-                    <th style="width: 95px;">Tipe</th>
-                    <th style="width: 22%;">Nomor & Tanggal</th>
-                    <th>Perihal & Pihak Terkait</th>
-                    <th style="width: 14%;">Kategori</th>
-                    <th style="width: 130px;">Status</th>
-                    <th style="width: {{ $adaDisposisi ? '160px' : '130px' }}; text-align: center;">Aksi</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse($results as $index => $r)
-                    @php
-                        if ($r['tipe_surat'] === 'masuk') {
-                            $targetUrl = route('surat-masuk.show', $r['id_ref']);
-                        } elseif ($r['tipe_surat'] === 'keluar') {
-                            $targetUrl = route('surat-keluar.show', $r['id_ref']);
-                        } else {
-                            if (($r['asal_arsip'] ?? '') === 'disposisi_keluar') {
-                                $targetUrl = route('disposisi.riwayat');
-                            } else {
-                                $targetUrl = route('disposisi.show', $r['id_ref']);
-                            }
-                        }
-                    @endphp
-                    <tr data-href="{{ $targetUrl }}" title="Klik untuk membuka detail">
-                        @if($adaDisposisi)
-                        <td style="text-align: center;">
-                            @if($r['tipe_surat'] === 'disposisi' && isset($r['id_arsip']))
-                                <input type="checkbox"
-                                    name="ids[]"
-                                    value="{{ $r['id_arsip'] }}"
-                                    class="checkbox-arsip-disposisi"
-                                    form="formBulkHapus"
-                                    style="width: 15px; height: 15px; cursor: pointer;">
-                            @endif
-                        </td>
+    <!-- Tabel Arsip Terpadu Dikelompokkan Per Tahun & Bulan -->
+    <div style="width: 100%; display: flex; flex-direction: column; gap: 12px;">
+        @forelse($groupedResults as $yearIdx => $yearGroup)
+            <details {{ ($hasFilter || $yearIdx === 0) ? 'open' : '' }} style="border: 1px solid #e2e8f0; border-radius: 10px; background: #ffffff; overflow: hidden;">
+                <summary style="padding: 12px 16px; background: #f8fafc; cursor: pointer; font-weight: 700; font-size: 14px; color: #0f172a; display: flex; align-items: center; justify-content: space-between; user-select: none; border-bottom: 1px solid #e2e8f0;">
+                    <span style="display: inline-flex; align-items: center; gap: 8px;">
+                        <i class="bi bi-calendar-event" style="color: #2563eb;"></i>
+                        {{ $yearGroup['label'] }} ({{ $yearGroup['count'] }} surat)
+                    </span>
+                </summary>
+                <div style="padding: 12px; display: flex; flex-direction: column; gap: 10px;">
+                    @foreach($yearGroup['months'] as $monthIdx => $monthGroup)
+                        @if($yearGroup['is_tanpa_tanggal'])
+                            <div style="overflow-x: auto;">
+                                <table style="width: 100%; table-layout: fixed; border-collapse: collapse;">
+                                    <thead>
+                                        <tr>
+                                            @if($adaDisposisi)
+                                            <th style="width: 36px; text-align: center;"></th>
+                                            @endif
+                                            <th style="width: 42px; text-align: center;">No</th>
+                                            <th style="width: 95px;">Tipe</th>
+                                            <th style="width: 22%;">Nomor & Tanggal</th>
+                                            <th>Perihal & Pihak Terkait</th>
+                                            <th style="width: 14%;">Kategori</th>
+                                            <th style="width: 130px;">Status</th>
+                                            <th style="width: {{ $adaDisposisi ? '160px' : '130px' }}; text-align: center;">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach($monthGroup['items'] as $index => $r)
+                                            @php
+                                                if ($r['tipe_surat'] === 'masuk') {
+                                                    $targetUrl = route('surat-masuk.show', $r['id_ref']);
+                                                } elseif ($r['tipe_surat'] === 'keluar') {
+                                                    $targetUrl = route('surat-keluar.show', $r['id_ref']);
+                                                } else {
+                                                    if (($r['asal_arsip'] ?? '') === 'disposisi_keluar') {
+                                                        $targetUrl = route('disposisi.riwayat');
+                                                    } else {
+                                                        $targetUrl = route('disposisi.show', $r['id_ref']);
+                                                    }
+                                                }
+                                            @endphp
+                                            <tr data-href="{{ $targetUrl }}" title="Klik untuk membuka detail">
+                                                @if($adaDisposisi)
+                                                <td style="text-align: center;">
+                                                    @if($r['tipe_surat'] === 'disposisi' && isset($r['id_arsip']))
+                                                        <input type="checkbox" name="ids[]" value="{{ $r['id_arsip'] }}" class="checkbox-arsip-disposisi" form="formBulkHapus" style="width: 15px; height: 15px; cursor: pointer;">
+                                                    @endif
+                                                </td>
+                                                @endif
+                                                <td style="text-align: center; color: var(--text-light); font-weight: 600;">{{ $index + 1 }}</td>
+                                                <td>
+                                                    @if($r['tipe_surat'] === 'masuk')
+                                                        <span style="background: #dbeafe; color: #1e40af; font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 4px; display: inline-flex; align-items: center; gap: 4px;"><i class="bi bi-inbox-fill"></i> MASUK</span>
+                                                    @elseif($r['tipe_surat'] === 'keluar')
+                                                        <span style="background: #dcfce7; color: #15803d; font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 4px; display: inline-flex; align-items: center; gap: 4px;"><i class="bi bi-send-fill"></i> KELUAR</span>
+                                                    @else
+                                                        <span style="background: #ede9fe; color: #6d28d9; font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 4px; display: inline-flex; align-items: center; gap: 4px;"><i class="bi bi-arrow-left-right"></i> {{ ($r['asal_arsip'] ?? '') === 'disposisi_keluar' ? 'DISPOSISI KELUAR' : 'DISPOSISI MASUK' }}</span>
+                                                    @endif
+                                                </td>
+                                                <td style="word-break: break-word;">
+                                                    <a href="{{ $targetUrl }}" style="color: #2563eb; text-decoration: none; font-weight: 700; display: block; line-height: 1.35; margin-bottom: 2px;">{{ $r['nomor_tampil'] }}</a>
+                                                    <small style="color: var(--text-light); font-size: 11.5px; display: flex; align-items: center; gap: 4px;"><i class="bi bi-calendar3"></i> {{ \App\Services\ArsitaService::tglIndo($r['tanggal_dokumen']) }}</small>
+                                                </td>
+                                                <td style="word-break: break-word;">
+                                                    <a href="{{ $targetUrl }}" style="color: var(--text-dark); text-decoration: none; font-weight: 600; display: block; line-height: 1.35; margin-bottom: 3px;">{{ $r['perihal'] }}</a>
+                                                    <div style="font-size: 12px; color: var(--text-medium); display: flex; align-items: center; gap: 5px;"><i class="bi {{ $r['tipe_surat'] === 'masuk' ? 'bi-geo-alt' : 'bi-send' }}" style="font-size: 11px; color: var(--text-light);"></i><span>{{ $r['pihak_terkait'] ?: '-' }}</span></div>
+                                                </td>
+                                                <td style="word-break: break-word; font-size: 12.5px; color: var(--text-medium);">{{ $r['nama_kategori'] ?: 'Umum' }}@if(isset($r['asal_arsip']))<br><small class="text-muted" style="font-size: 11px;">(Asal: {{ $r['asal_arsip'] === 'disposisi_keluar' ? 'Disposisi Keluar' : 'Disposisi Masuk' }})</small>@endif</td>
+                                                <td>{!! \App\Services\ArsitaService::badgeStatus($r['status_tampil']) !!}</td>
+                                                <td style="text-align: center;">
+                                                    <div style="display: flex; gap: 4px; justify-content: center; align-items: center; flex-wrap: wrap;" onclick="event.stopPropagation();">
+                                                        <a href="{{ $targetUrl }}" class="btn btn-secondary btn-sm" style="padding: 4px 8px; font-size: 11.5px;" title="Buka Detail"><i class="bi bi-eye"></i> Buka</a>
+                                                        @if($r['tipe_surat'] === 'disposisi' && !Auth::user()->isAdminRektorat())
+                                                            <form action="{{ route('disposisi.kembalikan-arsip', $r['id_ref']) }}" method="POST" style="display: inline;">@csrf<input type="hidden" name="asal_arsip" value="{{ $r['asal_arsip'] ?? '' }}"><button type="submit" class="btn btn-secondary btn-sm" style="padding: 4px 8px; font-size: 11.5px; color: #b45309; background: #fffbeb; border-color: #fde68a;" data-confirm="Kembalikan surat disposisi ini dari Arsip ke lokasi asalnya ({{ ($r['asal_arsip'] ?? '') === 'disposisi_keluar' ? 'Disposisi Keluar' : 'Disposisi Masuk' }})?" data-confirm-title="Kembalikan dari Arsip" data-confirm-type="warning" data-confirm-btn="Ya, Kembalikan" title="Kembalikan dari Arsip"><i class="bi bi-arrow-counterclockwise"></i> Pulihkan</button></form>
+                                                            @if(isset($r['id_arsip']))
+                                                            <form action="{{ route('arsip.disposisi.hapus', $r['id_arsip']) }}" method="POST" style="display: inline;">@csrf @method('DELETE')<button type="submit" class="btn btn-sm" style="padding: 4px 8px; font-size: 11.5px; color: #b91c1c; background: #fee2e2; border: 1px solid #fca5a5;" data-confirm="Surat disposisi ini akan dihapus permanen dari arsip Anda. Tindakan ini tidak dapat dibatalkan. Lanjutkan?" data-confirm-title="Hapus dari Arsip" data-confirm-type="danger" data-confirm-btn="Ya, Hapus Permanen" title="Hapus dari Arsip"><i class="bi bi-trash3-fill"></i> Hapus</button></form>
+                                                            @endif
+                                                        @endif
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        @else
+                            <details {{ ($hasFilter || ($yearIdx === 0 && $monthIdx === 0)) ? 'open' : '' }} style="border: 1px solid #e2e8f0; border-radius: 8px; background: #ffffff; overflow: hidden;">
+                                <summary style="padding: 10px 14px; background: #f1f5f9; cursor: pointer; font-weight: 600; font-size: 13px; color: #1e293b; display: flex; align-items: center; justify-content: space-between; user-select: none;">
+                                    <span>{{ $monthGroup['label'] }} ({{ $monthGroup['count'] }} surat)</span>
+                                </summary>
+                                <div style="overflow-x: auto;">
+                                    <table style="width: 100%; table-layout: fixed; border-collapse: collapse;">
+                                        <thead>
+                                            <tr>
+                                                @if($adaDisposisi)
+                                                <th style="width: 36px; text-align: center;"></th>
+                                                @endif
+                                                <th style="width: 42px; text-align: center;">No</th>
+                                                <th style="width: 95px;">Tipe</th>
+                                                <th style="width: 22%;">Nomor & Tanggal</th>
+                                                <th>Perihal & Pihak Terkait</th>
+                                                <th style="width: 14%;">Kategori</th>
+                                                <th style="width: 130px;">Status</th>
+                                                <th style="width: {{ $adaDisposisi ? '160px' : '130px' }}; text-align: center;">Aksi</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach($monthGroup['items'] as $index => $r)
+                                                @php
+                                                    if ($r['tipe_surat'] === 'masuk') {
+                                                        $targetUrl = route('surat-masuk.show', $r['id_ref']);
+                                                    } elseif ($r['tipe_surat'] === 'keluar') {
+                                                        $targetUrl = route('surat-keluar.show', $r['id_ref']);
+                                                    } else {
+                                                        if (($r['asal_arsip'] ?? '') === 'disposisi_keluar') {
+                                                            $targetUrl = route('disposisi.riwayat');
+                                                        } else {
+                                                            $targetUrl = route('disposisi.show', $r['id_ref']);
+                                                        }
+                                                    }
+                                                @endphp
+                                                <tr data-href="{{ $targetUrl }}" title="Klik untuk membuka detail">
+                                                    @if($adaDisposisi)
+                                                    <td style="text-align: center;">
+                                                        @if($r['tipe_surat'] === 'disposisi' && isset($r['id_arsip']))
+                                                            <input type="checkbox" name="ids[]" value="{{ $r['id_arsip'] }}" class="checkbox-arsip-disposisi" form="formBulkHapus" style="width: 15px; height: 15px; cursor: pointer;">
+                                                        @endif
+                                                    </td>
+                                                    @endif
+                                                    <td style="text-align: center; color: var(--text-light); font-weight: 600;">{{ $index + 1 }}</td>
+                                                    <td>
+                                                        @if($r['tipe_surat'] === 'masuk')
+                                                            <span style="background: #dbeafe; color: #1e40af; font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 4px; display: inline-flex; align-items: center; gap: 4px;"><i class="bi bi-inbox-fill"></i> MASUK</span>
+                                                        @elseif($r['tipe_surat'] === 'keluar')
+                                                            <span style="background: #dcfce7; color: #15803d; font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 4px; display: inline-flex; align-items: center; gap: 4px;"><i class="bi bi-send-fill"></i> KELUAR</span>
+                                                        @else
+                                                            <span style="background: #ede9fe; color: #6d28d9; font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 4px; display: inline-flex; align-items: center; gap: 4px;"><i class="bi bi-arrow-left-right"></i> {{ ($r['asal_arsip'] ?? '') === 'disposisi_keluar' ? 'DISPOSISI KELUAR' : 'DISPOSISI MASUK' }}</span>
+                                                        @endif
+                                                    </td>
+                                                    <td style="word-break: break-word;">
+                                                        <a href="{{ $targetUrl }}" style="color: #2563eb; text-decoration: none; font-weight: 700; display: block; line-height: 1.35; margin-bottom: 2px;">{{ $r['nomor_tampil'] }}</a>
+                                                        <small style="color: var(--text-light); font-size: 11.5px; display: flex; align-items: center; gap: 4px;"><i class="bi bi-calendar3"></i> {{ \App\Services\ArsitaService::tglIndo($r['tanggal_dokumen']) }}</small>
+                                                    </td>
+                                                    <td style="word-break: break-word;">
+                                                        <a href="{{ $targetUrl }}" style="color: var(--text-dark); text-decoration: none; font-weight: 600; display: block; line-height: 1.35; margin-bottom: 3px;">{{ $r['perihal'] }}</a>
+                                                        <div style="font-size: 12px; color: var(--text-medium); display: flex; align-items: center; gap: 5px;"><i class="bi {{ $r['tipe_surat'] === 'masuk' ? 'bi-geo-alt' : 'bi-send' }}" style="font-size: 11px; color: var(--text-light);"></i><span>{{ $r['pihak_terkait'] ?: '-' }}</span></div>
+                                                    </td>
+                                                    <td style="word-break: break-word; font-size: 12.5px; color: var(--text-medium);">{{ $r['nama_kategori'] ?: 'Umum' }}@if(isset($r['asal_arsip']))<br><small class="text-muted" style="font-size: 11px;">(Asal: {{ $r['asal_arsip'] === 'disposisi_keluar' ? 'Disposisi Keluar' : 'Disposisi Masuk' }})</small>@endif</td>
+                                                    <td>{!! \App\Services\ArsitaService::badgeStatus($r['status_tampil']) !!}</td>
+                                                    <td style="text-align: center;">
+                                                        <div style="display: flex; gap: 4px; justify-content: center; align-items: center; flex-wrap: wrap;" onclick="event.stopPropagation();">
+                                                            <a href="{{ $targetUrl }}" class="btn btn-secondary btn-sm" style="padding: 4px 8px; font-size: 11.5px;" title="Buka Detail"><i class="bi bi-eye"></i> Buka</a>
+                                                            @if($r['tipe_surat'] === 'disposisi' && !Auth::user()->isAdminRektorat())
+                                                                <form action="{{ route('disposisi.kembalikan-arsip', $r['id_ref']) }}" method="POST" style="display: inline;">@csrf<input type="hidden" name="asal_arsip" value="{{ $r['asal_arsip'] ?? '' }}"><button type="submit" class="btn btn-secondary btn-sm" style="padding: 4px 8px; font-size: 11.5px; color: #b45309; background: #fffbeb; border-color: #fde68a;" data-confirm="Kembalikan surat disposisi ini dari Arsip ke lokasi asalnya ({{ ($r['asal_arsip'] ?? '') === 'disposisi_keluar' ? 'Disposisi Keluar' : 'Disposisi Masuk' }})?" data-confirm-title="Kembalikan dari Arsip" data-confirm-type="warning" data-confirm-btn="Ya, Kembalikan" title="Kembalikan dari Arsip"><i class="bi bi-arrow-counterclockwise"></i> Pulihkan</button></form>
+                                                                @if(isset($r['id_arsip']))
+                                                                <form action="{{ route('arsip.disposisi.hapus', $r['id_arsip']) }}" method="POST" style="display: inline;">@csrf @method('DELETE')<button type="submit" class="btn btn-sm" style="padding: 4px 8px; font-size: 11.5px; color: #b91c1c; background: #fee2e2; border: 1px solid #fca5a5;" data-confirm="Surat disposisi ini akan dihapus permanen dari arsip Anda. Tindakan ini tidak dapat dibatalkan. Lanjutkan?" data-confirm-title="Hapus dari Arsip" data-confirm-type="danger" data-confirm-btn="Ya, Hapus Permanen" title="Hapus dari Arsip"><i class="bi bi-trash3-fill"></i> Hapus</button></form>
+                                                                @endif
+                                                            @endif
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </details>
                         @endif
-                        <td style="text-align: center; color: var(--text-light); font-weight: 600;">{{ $index + 1 }}</td>
-                        <td>
-                            @if($r['tipe_surat'] === 'masuk')
-                                <span style="background: #dbeafe; color: #1e40af; font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 4px; display: inline-flex; align-items: center; gap: 4px;">
-                                    <i class="bi bi-inbox-fill"></i> MASUK
-                                </span>
-                            @elseif($r['tipe_surat'] === 'keluar')
-                                <span style="background: #dcfce7; color: #15803d; font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 4px; display: inline-flex; align-items: center; gap: 4px;">
-                                    <i class="bi bi-send-fill"></i> KELUAR
-                                </span>
-                            @else
-                                <span style="background: #ede9fe; color: #6d28d9; font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 4px; display: inline-flex; align-items: center; gap: 4px;">
-                                    <i class="bi bi-arrow-left-right"></i> {{ ($r['asal_arsip'] ?? '') === 'disposisi_keluar' ? 'DISPOSISI KELUAR' : 'DISPOSISI MASUK' }}
-                                </span>
-                            @endif
-                        </td>
-                        <td style="word-break: break-word;">
-                            <a href="{{ $targetUrl }}" style="color: #2563eb; text-decoration: none; font-weight: 700; display: block; line-height: 1.35; margin-bottom: 2px;">
-                                {{ $r['nomor_tampil'] }}
-                            </a>
-                            <small style="color: var(--text-light); font-size: 11.5px; display: flex; align-items: center; gap: 4px;">
-                                <i class="bi bi-calendar3"></i> {{ \App\Services\ArsitaService::tglIndo($r['tanggal_dokumen']) }}
-                            </small>
-                        </td>
-                        <td style="word-break: break-word;">
-                            <a href="{{ $targetUrl }}" style="color: var(--text-dark); text-decoration: none; font-weight: 600; display: block; line-height: 1.35; margin-bottom: 3px;">
-                                {{ $r['perihal'] }}
-                            </a>
-                            <div style="font-size: 12px; color: var(--text-medium); display: flex; align-items: center; gap: 5px;">
-                                <i class="bi {{ $r['tipe_surat'] === 'masuk' ? 'bi-geo-alt' : 'bi-send' }}" style="font-size: 11px; color: var(--text-light);"></i>
-                                <span>{{ $r['pihak_terkait'] ?: '-' }}</span>
-                            </div>
-                        </td>
-                        <td style="word-break: break-word; font-size: 12.5px; color: var(--text-medium);">
-                            {{ $r['nama_kategori'] ?: 'Umum' }}
-                            @if(isset($r['asal_arsip']))
-                                <br><small class="text-muted" style="font-size: 11px;">(Asal: {{ $r['asal_arsip'] === 'disposisi_keluar' ? 'Disposisi Keluar' : 'Disposisi Masuk' }})</small>
-                            @endif
-                        </td>
-                        <td>
-                            {!! \App\Services\ArsitaService::badgeStatus($r['status_tampil']) !!}
-                        </td>
-                        <td style="text-align: center;">
-                            <div style="display: flex; gap: 4px; justify-content: center; align-items: center; flex-wrap: wrap;" onclick="event.stopPropagation();">
-                                <a href="{{ $targetUrl }}" class="btn btn-secondary btn-sm" style="padding: 4px 8px; font-size: 11.5px;" title="Buka Detail">
-                                    <i class="bi bi-eye"></i> Buka
-                                </a>
-                                @if($r['tipe_surat'] === 'disposisi' && !Auth::user()->isAdminRektorat())
-                                    <!-- Tombol Pulihkan -->
-                                    <form action="{{ route('disposisi.kembalikan-arsip', $r['id_ref']) }}" method="POST" style="display: inline;">
-                                        @csrf
-                                        <input type="hidden" name="asal_arsip" value="{{ $r['asal_arsip'] ?? '' }}">
-                                        <button type="submit" class="btn btn-secondary btn-sm" style="padding: 4px 8px; font-size: 11.5px; color: #b45309; background: #fffbeb; border-color: #fde68a;"
-                                            data-confirm="Kembalikan surat disposisi ini dari Arsip ke lokasi asalnya ({{ ($r['asal_arsip'] ?? '') === 'disposisi_keluar' ? 'Disposisi Keluar' : 'Disposisi Masuk' }})?"
-                                            data-confirm-title="Kembalikan dari Arsip"
-                                            data-confirm-type="warning"
-                                            data-confirm-btn="Ya, Kembalikan"
-                                            title="Kembalikan dari Arsip ke {{ ($r['asal_arsip'] ?? '') === 'disposisi_keluar' ? 'Disposisi Keluar' : 'Disposisi Masuk' }}">
-                                            <i class="bi bi-arrow-counterclockwise"></i> Pulihkan
-                                        </button>
-                                    </form>
-                                    <!-- Tombol Hapus Permanen -->
-                                    @if(isset($r['id_arsip']))
-                                    <form action="{{ route('arsip.disposisi.hapus', $r['id_arsip']) }}" method="POST" style="display: inline;">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="btn btn-sm" style="padding: 4px 8px; font-size: 11.5px; color: #b91c1c; background: #fee2e2; border: 1px solid #fca5a5;"
-                                            data-confirm="Surat disposisi ini akan dihapus permanen dari arsip Anda. Tindakan ini tidak dapat dibatalkan. Lanjutkan?"
-                                            data-confirm-title="Hapus dari Arsip"
-                                            data-confirm-type="danger"
-                                            data-confirm-btn="Ya, Hapus Permanen"
-                                            title="Hapus dari Arsip">
-                                            <i class="bi bi-trash3-fill"></i> Hapus
-                                        </button>
-                                    </form>
-                                    @endif
-                                @endif
-                            </div>
-                        </td>
-                    </tr>
-                @empty
-                    <tr>
-                        <td colspan="{{ $adaDisposisi ? '8' : '7' }}" class="text-center text-muted" style="padding: 40px 16px;">
-                            <i class="bi bi-search" style="font-size: 32px; display: block; margin-bottom: 10px; color: var(--text-light);"></i>
-                            Tidak ditemukan arsip surat yang sesuai kriteria pencarian Anda.
-                        </td>
-                    </tr>
-                @endforelse
-            </tbody>
-        </table>
+                    @endforeach
+                </div>
+            </details>
+        @empty
+            <div class="text-center text-muted" style="padding: 40px 16px; border: 1px solid #e2e8f0; border-radius: 10px;">
+                <i class="bi bi-search" style="font-size: 32px; display: block; margin-bottom: 10px; color: var(--text-light);"></i>
+                Tidak ditemukan arsip surat yang sesuai kriteria pencarian Anda.
+            </div>
+        @endforelse
     </div>
 </div>
 

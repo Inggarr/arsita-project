@@ -67,6 +67,7 @@ class ArsipLaporanController extends Controller
                     'perihal' => $sm->perihal,
                     'pihak_terkait' => $sm->asal_surat,
                     'tanggal_dokumen' => $sm->tanggal_terima,
+                    'tanggal_kelompok' => $sm->tanggal_surat ? date('Y-m-d', strtotime((string) $sm->tanggal_surat)) : null,
                     'nama_kategori' => $sm->kategori?->nama_kategori ?? 'Umum',
                     'status_tampil' => $sm->status_arsip,
                     'nama_unit' => $sm->unit?->nama_unit ?? '-',
@@ -114,6 +115,7 @@ class ArsipLaporanController extends Controller
                     'perihal' => $sk->perihal,
                     'pihak_terkait' => $sk->tujuan,
                     'tanggal_dokumen' => $sk->tanggal_draft,
+                    'tanggal_kelompok' => ($sk->tanggal_surat ?? $sk->tanggal_draft) ? date('Y-m-d', strtotime((string) ($sk->tanggal_surat ?? $sk->tanggal_draft))) : null,
                     'nama_kategori' => $sk->kategori?->nama_kategori ?? 'Umum',
                     'status_tampil' => $sk->status_surat,
                     'nama_unit' => $sk->unit?->nama_unit ?? '-',
@@ -180,6 +182,8 @@ class ArsipLaporanController extends Controller
                         'perihal' => ($sm?->perihal ? $sm->perihal.' — ' : '').'Instruksi: '.$d->instruksi,
                         'pihak_terkait' => 'Tujuan: '.$targetDesc,
                         'tanggal_dokumen' => $tglDok,
+                        'tanggal_kelompok' => ($d && $d->tanggal_kirim) ? date('Y-m-d', strtotime($d->tanggal_kirim)) : null,
+                        'tanggal_kelompok' => $d->tanggal_kirim ? date('Y-m-d', strtotime($d->tanggal_kirim)) : null,
                         'nama_kategori' => $sm?->kategori?->nama_kategori ?? 'Disposisi Keluar',
                         'status_tampil' => 'Selesai (Diarsipkan)',
                         'nama_unit' => $sm?->unit?->nama_unit ?? ($user->unit?->nama_unit ?? '-'),
@@ -224,6 +228,8 @@ class ArsipLaporanController extends Controller
                         'perihal' => ($sm?->perihal ? $sm->perihal.' — ' : '').'Instruksi: '.$d?->instruksi,
                         'pihak_terkait' => 'Dari: '.$pengirimNama,
                         'tanggal_dokumen' => $tglDok,
+                        'tanggal_kelompok' => ($d && $d->tanggal_kirim) ? date('Y-m-d', strtotime($d->tanggal_kirim)) : null,
+                        'tanggal_kelompok' => $d->tanggal_kirim ? date('Y-m-d', strtotime($d->tanggal_kirim)) : null,
                         'nama_kategori' => $sm?->kategori?->nama_kategori ?? 'Disposisi Masuk',
                         'status_tampil' => 'Selesai (Diarsipkan)',
                         'nama_unit' => $sm?->unit?->nama_unit ?? ($user->unit?->nama_unit ?? '-'),
@@ -234,14 +240,81 @@ class ArsipLaporanController extends Controller
             }
         }
 
-        // Urutkan gabungan berdasarkan tanggal dokumen terbaru
+        // Urutkan gabungan berdasarkan tanggal_kelompok terbaru ke terlama (tanpa tanggal di paling bawah)
         usort($results, function ($a, $b) {
-            return strtotime($b['tanggal_dokumen']) - strtotime($a['tanggal_dokumen']);
+            $ta = ! empty($a['tanggal_kelompok']) ? strtotime($a['tanggal_kelompok']) : PHP_INT_MIN;
+            $tb = ! empty($b['tanggal_kelompok']) ? strtotime($b['tanggal_kelompok']) : PHP_INT_MIN;
+
+            return $tb <=> $ta;
         });
 
+        // Kelompokkan per Tahun -> Bulan (Bahasa Indonesia), Tanpa Tanggal di paling bawah
+        $namaBulan = [
+            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+            5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+            9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+        ];
+
+        $tahunGroups = [];
+        $tanpaTanggal = [];
+
+        foreach ($results as $item) {
+            if (empty($item['tanggal_kelompok'])) {
+                $tanpaTanggal[] = $item;
+                continue;
+            }
+            $ts = strtotime($item['tanggal_kelompok']);
+            $tahun = (int) date('Y', $ts);
+            $bulan = (int) date('n', $ts);
+            $tahunGroups[$tahun][$bulan][] = $item;
+        }
+
+        krsort($tahunGroups);
+        $groupedResults = [];
+        foreach ($tahunGroups as $tahun => $bulanMap) {
+            krsort($bulanMap);
+            $months = [];
+            $yearTotal = 0;
+            foreach ($bulanMap as $bulan => $items) {
+                $count = count($items);
+                $yearTotal += $count;
+                $months[] = [
+                    'bulan_num' => $bulan,
+                    'label' => $namaBulan[$bulan] ?? (string) $bulan,
+                    'count' => $count,
+                    'items' => $items,
+                ];
+            }
+            $groupedResults[] = [
+                'key' => (string) $tahun,
+                'label' => (string) $tahun,
+                'count' => $yearTotal,
+                'is_tanpa_tanggal' => false,
+                'months' => $months,
+            ];
+        }
+
+        if (! empty($tanpaTanggal)) {
+            $groupedResults[] = [
+                'key' => 'tanpa_tanggal',
+                'label' => 'Tanpa Tanggal',
+                'count' => count($tanpaTanggal),
+                'is_tanpa_tanggal' => true,
+                'months' => [
+                    [
+                        'bulan_num' => 0,
+                        'label' => 'Tanpa Tanggal',
+                        'count' => count($tanpaTanggal),
+                        'items' => $tanpaTanggal,
+                    ],
+                ],
+            ];
+        }
+
+        $hasFilter = ! empty($q) || ! empty($kategori_id) || ! empty($tgl_mulai) || ! empty($tgl_selesai);
         $kategoriList = KategoriSurat::orderBy('nama_kategori', 'asc')->get();
 
-        return view('arsip.index', compact('results', 'kategoriList', 'q', 'tipe', 'kategori_id', 'tgl_mulai', 'tgl_selesai'));
+        return view('arsip.index', compact('results', 'groupedResults', 'hasFilter', 'kategoriList', 'q', 'tipe', 'kategori_id', 'tgl_mulai', 'tgl_selesai'));
     }
 
     public function laporan(Request $request)

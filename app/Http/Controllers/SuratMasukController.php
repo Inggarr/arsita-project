@@ -102,7 +102,7 @@ class SuratMasukController extends Controller
     public function create()
     {
         $user = Auth::user();
-        if ($user->isAdminRektorat()) {
+        if ($user->isAdminRektorat() || $user->isPimpinan()) {
             abort(403, 'Akses ditolak.');
         }
         $kategoriList = KategoriSurat::all();
@@ -123,7 +123,7 @@ class SuratMasukController extends Controller
     public function store(Request $request)
     {
         $user = Auth::user();
-        if ($user->isAdminRektorat()) {
+        if ($user->isAdminRektorat() || $user->isPimpinan()) {
             abort(403, 'Akses ditolak.');
         }
 
@@ -639,18 +639,23 @@ class SuratMasukController extends Controller
                 return;
             }
 
-            // Cari pimpinan unit (role id 4 = pimpinan)
-            $pimpinan = User::where('id_unit', $suratMasuk->id_unit)
+            // Cari semua pimpinan aktif di unit penerima yang memiliki alamat email
+            $pimpinanList = User::where('id_unit', $suratMasuk->id_unit)
                 ->where('id_role', 4)
-                ->first();
+                ->where('status', 'aktif')
+                ->whereNotNull('email')
+                ->where('email', '!=', '')
+                ->get();
 
-            if (! $pimpinan || ! $pimpinan->email) {
-                return;
+            foreach ($pimpinanList as $pimpinan) {
+                try {
+                    Mail::to($pimpinan->email)->send(new SuratMasukBaruMail($suratMasuk, $pimpinan));
+                } catch (\Throwable $e) {
+                    Log::error('Gagal mengirim email surat masuk baru ke '.$pimpinan->email.': '.$e->getMessage());
+                }
             }
-
-            Mail::to($pimpinan->email)->send(new SuratMasukBaruMail($suratMasuk, $pimpinan));
         } catch (\Throwable $e) {
-            Log::error('Gagal mengirim email surat masuk baru: '.$e->getMessage());
+            Log::error('Gagal memproses pengiriman email surat masuk baru: '.$e->getMessage());
         }
     }
 }

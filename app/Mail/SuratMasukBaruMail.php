@@ -29,7 +29,7 @@ class SuratMasukBaruMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: '[ARSITA UINSSC] Surat Masuk Baru: '.$this->suratMasuk->perihal,
+            subject: 'Surat Masuk Baru - '.$this->suratMasuk->perihal,
         );
     }
 
