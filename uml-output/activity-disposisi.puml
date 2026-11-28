@@ -1,0 +1,66 @@
+@startuml
+' ==============================================================================
+' ARSITA - Activity Diagram Alur Disposisi & Tindak Lanjut
+' Sumber Kode: 
+'   - app/Http/Controllers/DisposisiController.php (baris 125-410, 598-728, 733-836, 841-980)
+'   - app/Services/ArsitaService.php (baris 574-680)
+' ==============================================================================
+
+skinparam roundcorner 8
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+
+|#F1F5F9|Pimpinan Pengirim|
+|#EFF6FF|Sistem ARSITA|
+|#F0FDF4|Penerima Tugas / Pelaksana|
+
+|Pimpinan Pengirim|
+start
+:<b>ADP-01</b>: Buka naskah masuk & klik "Buat Disposisi";
+
+if (<b>ADP-02</b>: Posisi Unit Pembuat?) then (Prodi)
+    :<b>ADP-03 (Eskalasi ke Atas)</b>: Pilih target Fakultas induknya;
+else (Rektorat / Fakultas)
+    :<b>ADP-04 (Top-Down)</b>: Pilih multi-target unit bawahan dan/atau individu;
+endif
+
+:<b>ADP-05</b>: Isi instruksi, sifat surat, tenggat waktu, dan catatan;
+:<b>ADP-06</b>: Klik "Kirim Disposisi";
+
+|Sistem ARSITA|
+:<b>ADP-07</b>: Simpan tabel disposisi & cabang disposisi_tujuan\n(status = 'belum_diproses');
+
+fork
+    :<b>ADP-08A</b>: Target Unit: Generate surat_masuk baru di unit tujuan;
+fork again
+    :<b>ADP-08B</b>: Target Individu: Kirim notifikasi tugas ke pegawai;
+end fork
+
+|Penerima Tugas / Pelaksana|
+:<b>ADP-09</b>: Terima notifikasi tugas & laksanakan instruksi;
+:<b>ADP-10</b>: Buka form Tindak Lanjut, isi catatan hasil & unggah file bukti;
+
+|Sistem ARSITA|
+:<b>ADP-11</b>: Simpan bukti ke public/uploads/tindak_lanjut/\nInsert ke tabel tindak_lanjut;
+
+if (<b>ADP-12</b>: Status pelaksanaan?) then (Masih Diproses)
+    :<b>ADP-13</b>: Update disposisi_tujuan = 'diproses';
+    |Penerima Tugas / Pelaksana|
+    :<b>ADP-14</b>: Lanjutkan pengerjaan tugas;
+    detach
+else (Selesai Dituntaskan)
+    |Sistem ARSITA|
+    :<b>ADP-15</b>: Update disposisi_tujuan = 'selesai';
+    if (<b>ADP-16</b>: Seluruh cabang target lembar ini sudah selesai?) then (ya)
+        :<b>ADP-17 (Cascade Selesai)</b>: Update rantai induk menjadi selesai;\nKirim notifikasi ke Pimpinan Pengirim;
+    else (belum)
+    endif
+endif
+
+|Pimpinan Pengirim|
+:<b>ADP-18</b>: Pantau timeline pelacakan alur via fitur Lacak;
+:<b>ADP-19</b>: Arsipkan disposisi yang telah tuntas ke arsip_disposisi;
+stop
+
+@enduml

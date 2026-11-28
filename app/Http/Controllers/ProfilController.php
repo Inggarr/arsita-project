@@ -84,6 +84,67 @@ class ProfilController extends Controller
         return back()->with('success', 'Scan tanda tangan berhasil disimpan! Background putih kertas telah otomatis dihapus menjadi transparan.');
     }
 
+    public function updateParaf(Request $request): RedirectResponse
+    {
+        /** @var User $user */
+        $user = Auth::user();
+
+        if (! $user->isPemarafRektorat()) {
+            abort(403, 'Akses ditolak. Fitur spesimen paraf hanya tersedia untuk pejabat pemaraf pada alur paraf berjenjang Rektorat.');
+        }
+
+        $request->validate([
+            'paraf' => 'required|file|mimes:png,jpg,jpeg,webp|max:3072',
+        ]);
+
+        $file = $request->file('paraf');
+        $fileName = 'paraf_'.$user->id_user.'_'.time().'.png';
+        $destDir = public_path('uploads/paraf');
+
+        if (! File::isDirectory($destDir)) {
+            File::makeDirectory($destDir, 0755, true, true);
+        }
+
+        $destinationPath = $destDir.'/'.$fileName;
+
+        // Proses otomatis hapus background menjadi transparan murni
+        SignatureService::processTransparentSignature($file->getRealPath(), $destinationPath);
+
+        // Hapus file lama jika ada
+        if ($user->paraf && File::exists($destDir.'/'.$user->paraf)) {
+            @unlink($destDir.'/'.$user->paraf);
+        }
+
+        $user->update([
+            'paraf' => $fileName,
+        ]);
+
+        return back()->with('success', 'Scan paraf berhasil disimpan! Background putih kertas telah otomatis dihapus menjadi transparan.');
+    }
+
+    public function destroyParaf(): RedirectResponse
+    {
+        /** @var User $user */
+        $user = Auth::user();
+
+        if (! $user->isPemarafRektorat()) {
+            abort(403, 'Akses ditolak. Fitur spesimen paraf hanya tersedia untuk pejabat pemaraf pada alur paraf berjenjang Rektorat.');
+        }
+
+        if ($user->paraf) {
+            $destDir = public_path('uploads/paraf');
+            if (File::exists($destDir.'/'.$user->paraf)) {
+                @unlink($destDir.'/'.$user->paraf);
+            }
+
+            $user->update([
+                'paraf' => null,
+            ]);
+        }
+
+        return back()->with('success', 'Spesimen paraf Anda berhasil dihapus.');
+    }
+
     public function destroyTandaTangan(): RedirectResponse
     {
         /** @var User $user */

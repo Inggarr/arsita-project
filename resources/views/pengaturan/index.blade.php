@@ -10,12 +10,12 @@
         'kategori-jenis'     => ['label' => 'Kategori & Jenis Surat', 'icon' => 'bi-tags-fill'],
     ];
 
-    if ($user->isAdminRektorat()) {
-        $tabs['unit-organisasi'] = ['label' => 'Unit Organisasi', 'icon' => 'bi-diagram-3-fill'];
-    }
-    if ($user->isAdminRektorat() || $user->isStaffTu() || $user->isAdminUnit()) {
+    if ($user->isAdminRektorat() || $user->isStaffTu()) {
         $tabs['kop-surat']    = ['label' => 'Kop Surat',      'icon' => 'bi-building'];
         $tabs['format-surat'] = ['label' => 'Format Dokumen', 'icon' => 'bi-file-text'];
+    }
+    if ($user->isAdminRektorat()) {
+        $tabs['tanggal-surat'] = ['label' => 'Tanggal Surat', 'icon' => 'bi-calendar-check'];
     }
 @endphp
 
@@ -84,6 +84,82 @@
         </div>
     </div>
 
+    @if($user->isAdminRektorat())
+        @php
+            $qFormat = trim((string) request('q_format', ''));
+            $levelOrder = ['rektorat' => 1, 'fakultas' => 2, 'prodi' => 3, 'lembaga' => 4, 'upt' => 5, 'pusat' => 6];
+            $sortedFormats = $formatList->sortBy(function ($f) use ($levelOrder) {
+                $lvl = $f->unit?->level ?? 'z';
+                return sprintf('%02d-%s', $levelOrder[$lvl] ?? 99, $f->unit?->nama_unit ?? 'Tanpa Unit');
+            });
+            $groupedFormats = $sortedFormats->groupBy('id_unit')->map(function ($items) use ($qFormat) {
+                $unit = $items->first()->unit;
+                if ($qFormat !== '') {
+                    $needle = mb_strtolower($qFormat);
+                    $items = $items->filter(function ($f) use ($needle, $unit) {
+                        return str_contains(mb_strtolower((string) ($unit?->nama_unit ?? '')), $needle)
+                            || str_contains(mb_strtolower((string) ($f->jenisSurat?->nama_jenis ?? '')), $needle)
+                            || str_contains(mb_strtolower((string) ($f->kategori?->nama_kategori ?? '')), $needle)
+                            || str_contains(mb_strtolower((string) ($f->format_nomor ?? '')), $needle);
+                    });
+                }
+                return ['unit' => $unit, 'items' => $items];
+            })->filter(fn ($g) => $qFormat === '' || $g['items']->isNotEmpty());
+        @endphp
+
+        <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 18px; box-shadow: 0 1px 4px rgba(0,0,0,0.04);">
+            <form method="GET" action="{{ route('pengaturan.index') }}" style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px;">
+                <input type="hidden" name="tab" value="format-nomor">
+                <input type="text" name="q_format" value="{{ $qFormat }}" placeholder="Cari unit, jenis surat, kategori, atau format nomor..." style="padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; min-width: 300px;">
+                <button type="submit" class="btn btn-primary btn-sm">Cari</button>
+                @if($qFormat !== '')
+                    <a href="{{ route('pengaturan.index', ['tab' => 'format-nomor']) }}" class="btn btn-secondary btn-sm">Reset</a>
+                @endif
+            </form>
+
+            @forelse($groupedFormats as $g)
+                <details {{ $qFormat !== '' || $loop->first ? 'open' : '' }} style="border: 1px solid #e2e8f0; border-radius: 10px; margin-bottom: 12px; overflow: hidden;">
+                    <summary style="padding: 12px 16px; background: #f8fafc; cursor: pointer; font-weight: 700; font-size: 13.5px; color: #0f172a; display: flex; justify-content: space-between; align-items: center;">
+                        <span>{{ $g['unit']?->nama_unit ?? 'Tanpa Unit' }} <span style="font-weight: 500; color: #64748b; font-size: 12px;">({{ ucfirst($g['unit']?->level ?? '-') }})</span></span>
+                        <span style="background: #dcfce7; color: #166534; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;">{{ $g['items']->count() }} aturan</span>
+                    </summary>
+                    <div class="table-responsive">
+                        <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+                            <thead>
+                                <tr style="background: #f8fafc;">
+                                    <th style="padding: 10px 14px; text-align: left; color: #64748b; border-bottom: 1px solid #e2e8f0;">Jenis Surat</th>
+                                    <th style="padding: 10px 14px; text-align: left; color: #64748b; border-bottom: 1px solid #e2e8f0;">Kategori</th>
+                                    <th style="padding: 10px 14px; text-align: left; color: #64748b; border-bottom: 1px solid #e2e8f0;">Template Format</th>
+                                    <th style="padding: 10px 14px; text-align: center; color: #64748b; border-bottom: 1px solid #e2e8f0;">Nomor Terakhir</th>
+                                    <th style="padding: 10px 14px; text-align: center; color: #64748b; border-bottom: 1px solid #e2e8f0;">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($g['items'] as $f)
+                                    <tr style="border-bottom: 1px solid #f1f5f9; {{ $qFormat !== '' ? 'background: #fefce8;' : '' }}">
+                                        <td style="padding: 10px 14px;">{{ $f->jenisSurat?->nama_jenis ?? '-' }}</td>
+                                        <td style="padding: 10px 14px;">{{ $f->kategori?->nama_kategori ?? '-' }}</td>
+                                        <td style="padding: 10px 14px;"><code>{{ $f->format_nomor }}</code></td>
+                                        <td style="padding: 10px 14px; text-align: center;">{{ $f->nomor_terakhir }}</td>
+                                        <td style="padding: 10px 14px; text-align: center;">
+                                            <form action="{{ route('pengaturan.format-nomor.destroy', $f->id_format) }}" method="POST" style="display: inline;" onsubmit="return confirm('Hapus format nomor ini?')">
+                                                @csrf @method('DELETE')
+                                                <button type="submit" class="btn btn-sm" style="background: #fee2e2; color: #b91c1c;"><i class="bi bi-trash"></i></button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </details>
+            @empty
+                <div style="padding: 24px; text-align: center; color: #64748b; background: #f8fafc; border-radius: 10px; border: 1px dashed #cbd5e1;">
+                    Tidak ada hasil yang cocok dengan pencarian "{{ $qFormat }}".
+                </div>
+            @endforelse
+        </div>
+    @else
     <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.04);">
         <div class="table-responsive">
             <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
@@ -173,6 +249,8 @@
         </div>
     </div>
 </div>
+
+    @endif
 
 {{-- Modal Tambah Format Nomor --}}
 <div id="modal-create-format" class="arsita-modal-overlay" style="pointer-events: none;">
@@ -1525,6 +1603,165 @@ document.addEventListener('DOMContentLoaded', function () {
 </div>
 @endif {{-- end format-surat --}}
 
+
+@if($activeTab === 'tanggal-surat' && $user->isAdminRektorat())
+@php
+    $globalOtomatis = \App\Models\PengaturanSurat::get('tanggal_surat_otomatis', '1', null) === '1';
+    $allUnitsForTanggal = \App\Models\Unit::orderBy('nama_unit')->get();
+    $unitModes = \App\Models\PengaturanSurat::whereNotNull('id_unit')
+        ->where('key', 'tanggal_surat_mode')
+        ->pluck('value', 'id_unit');
+
+    $rektoratUnits = $allUnitsForTanggal->where('level', 'rektorat');
+    $fakultasUnits = $allUnitsForTanggal->where('level', 'fakultas');
+    $prodiByParent = $allUnitsForTanggal->where('level', 'prodi')->groupBy('id_parent');
+    $otherUnits = $allUnitsForTanggal->filter(fn ($u) => !in_array($u->level, ['rektorat', 'fakultas', 'prodi'], true));
+
+    $groups = [];
+    if ($rektoratUnits->isNotEmpty()) {
+        $groups[] = ['title' => 'Rektorat', 'level' => 'rektorat', 'items' => $rektoratUnits];
+    }
+    foreach ($fakultasUnits as $fak) {
+        $items = collect([$fak])->merge($prodiByParent->get($fak->id_unit, collect()));
+        $groups[] = ['title' => $fak->nama_unit, 'level' => 'fakultas', 'items' => $items];
+    }
+    $orphanProdis = $allUnitsForTanggal->where('level', 'prodi')->filter(fn ($p) => !$fakultasUnits->contains('id_unit', $p->id_parent));
+    if ($orphanProdis->isNotEmpty()) {
+        $groups[] = ['title' => 'Prodi Lainnya', 'level' => 'prodi', 'items' => $orphanProdis];
+    }
+    if ($otherUnits->isNotEmpty()) {
+        $groups[] = ['title' => 'Unit Lainnya', 'level' => 'lainnya', 'items' => $otherUnits];
+    }
+@endphp
+<div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+    <h2 style="font-size: 17px; font-weight: 700; color: #0f172a; margin: 0 0 6px 0;">Pengaturan Tanggal Surat Keluar</h2>
+    <p style="font-size: 13px; color: #64748b; margin: 0 0 20px 0;">Atur apakah tanggal surat ditetapkan otomatis saat disetujui final atau dipilih manual oleh Staf TU.</p>
+
+    <form action="{{ route('pengaturan.tanggal-surat.update') }}" method="POST">
+        @csrf
+        @method('PUT')
+
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px 20px; margin-bottom: 22px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
+            <div>
+                <div style="font-size: 14px; font-weight: 700; color: #0f172a;">Tanggal Surat Otomatis (Global)</div>
+                <div style="font-size: 12px; color: #64748b; margin-top: 2px;">Jika hidup, tanggal surat otomatis mengikuti hari persetujuan final (Asia/Jakarta).</div>
+            </div>
+            <div style="display: flex; gap: 12px; align-items: center;">
+                <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; cursor: pointer;">
+                    <input type="radio" name="tanggal_surat_otomatis" value="1" {{ $globalOtomatis ? 'checked' : '' }}> Hidup (Otomatis)
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; cursor: pointer;">
+                    <input type="radio" name="tanggal_surat_otomatis" value="0" {{ !$globalOtomatis ? 'checked' : '' }}> Mati (Manual)
+                </label>
+            </div>
+        </div>
+
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px;">
+            <h3 style="font-size: 14px; font-weight: 700; color: #1e293b; margin: 0;">Pengaturan Per Unit</h3>
+            <div style="position: relative; min-width: 260px; flex: 0 1 320px;">
+                <i class="bi bi-search" style="position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 13px;"></i>
+                <input type="text" id="search-tanggal-unit" placeholder="Cari nama unit atau level..." style="width: 100%; padding: 8px 12px 8px 32px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; box-sizing: border-box;">
+            </div>
+        </div>
+
+        <div id="tanggal-unit-empty" style="display: none; padding: 18px; text-align: center; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 10px; color: #64748b; font-size: 13px; margin-bottom: 16px;">
+            Tidak ada hasil unit yang cocok dengan pencarian.
+        </div>
+
+        <div id="tanggal-unit-accordion" style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px;">
+            @foreach($groups as $gIdx => $grp)
+                <div class="tanggal-unit-group" style="border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden; background: #fff;">
+                    <button type="button" class="tanggal-group-toggle" onclick="this.nextElementSibling.style.display = this.nextElementSibling.style.display === 'none' ? 'block' : 'none';" style="width: 100%; padding: 12px 16px; background: #f8fafc; border: none; display: flex; align-items: center; justify-content: space-between; cursor: pointer; text-align: left;">
+                        <span style="font-size: 13px; font-weight: 700; color: #0f172a;">
+                            {{ $grp['title'] }}
+                            <span style="font-size: 11px; font-weight: 600; color: #64748b; text-transform: uppercase; margin-left: 6px;">({{ $grp['level'] }} &bull; {{ $grp['items']->count() }} unit)</span>
+                        </span>
+                        <i class="bi bi-chevron-down" style="color: #64748b; font-size: 12px;"></i>
+                    </button>
+                    <div class="tanggal-group-body" style="display: {{ $gIdx === 0 ? 'block' : 'none' }}; border-top: 1px solid #e2e8f0;">
+                        <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+                            <thead>
+                                <tr style="background: #f1f5f9; text-align: left; color: #475569;">
+                                    <th style="padding: 9px 14px;">Unit Organisasi</th>
+                                    <th style="padding: 9px 14px;">Level</th>
+                                    <th style="padding: 9px 14px;">Mode Pilihan</th>
+                                    <th style="padding: 9px 14px;">Mode Efektif</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($grp['items'] as $uItem)
+                                    @php
+                                        $curMode = $unitModes[$uItem->id_unit] ?? 'ikut_global';
+                                        $isEffAuto = \App\Models\PengaturanSurat::isTanggalSuratOtomatis($uItem->id_unit);
+                                    @endphp
+                                    <tr class="tanggal-unit-row" data-search="{{ strtolower($uItem->nama_unit . ' ' . $uItem->level) }}" style="border-top: 1px solid #e2e8f0;">
+                                        <td style="padding: 10px 14px; font-weight: 600; color: #0f172a;">{{ $uItem->nama_unit }}</td>
+                                        <td style="padding: 10px 14px; text-transform: uppercase; font-size: 11px; color: #64748b;">{{ $uItem->level }}</td>
+                                        <td style="padding: 10px 14px;">
+                                            <select name="unit_modes[{{ $uItem->id_unit }}]" style="padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+                                                <option value="ikut_global" {{ $curMode === 'ikut_global' ? 'selected' : '' }}>Ikut global</option>
+                                                <option value="otomatis" {{ $curMode === 'otomatis' ? 'selected' : '' }}>Selalu otomatis</option>
+                                                <option value="manual" {{ $curMode === 'manual' ? 'selected' : '' }}>Selalu manual</option>
+                                            </select>
+                                        </td>
+                                        <td style="padding: 10px 14px;">
+                                            <span style="display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; background: {{ $isEffAuto ? '#dbeafe' : '#fef3c7' }}; color: {{ $isEffAuto ? '#1d4ed8' : '#b45309' }};">
+                                                {{ $isEffAuto ? 'Otomatis' : 'Manual' }}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+
+        <button type="submit" style="padding: 10px 22px; background: #2563eb; color: #fff; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;">
+            Simpan Pengaturan Tanggal
+        </button>
+    </form>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var searchInput = document.getElementById('search-tanggal-unit');
+    var emptyBox = document.getElementById('tanggal-unit-empty');
+    if (!searchInput) return;
+
+    searchInput.addEventListener('input', function () {
+        var q = this.value.trim().toLowerCase();
+        var groups = document.querySelectorAll('.tanggal-unit-group');
+        var totalVisible = 0;
+
+        groups.forEach(function (grp) {
+            var rows = grp.querySelectorAll('.tanggal-unit-row');
+            var body = grp.querySelector('.tanggal-group-body');
+            var grpMatches = 0;
+
+            rows.forEach(function (row) {
+                var hay = row.getAttribute('data-search') || '';
+                var match = q === '' || hay.indexOf(q) !== -1;
+                row.style.display = match ? '' : 'none';
+                if (match) {
+                    grpMatches++;
+                    totalVisible++;
+                }
+            });
+
+            grp.style.display = grpMatches > 0 ? '' : 'none';
+            if (q !== '' && grpMatches > 0 && body) {
+                body.style.display = 'block';
+            }
+        });
+
+        if (emptyBox) {
+            emptyBox.style.display = totalVisible === 0 ? 'block' : 'none';
+        }
+    });
+});
+</script>
+@endif
 
 @push('scripts')
 <script>

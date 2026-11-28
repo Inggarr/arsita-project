@@ -1,0 +1,44 @@
+%% ==============================================================================
+%% ARSITA - ERD Master Organisasi & Pengguna
+%% Sumber: Migrasi 2026_10_15_102019, 2026_10_28_030710, 2026_11_02_060109, dll.
+%% ==============================================================================
+
+erDiagram
+    ROLES {
+        int id_role PK
+        string nama_role "unique, max 30"
+        string deskripsi "nullable, max 255"
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    UNITS {
+        int id_unit PK
+        string nama_unit "max 100"
+        string kode_unit "unique, max 50"
+        enum level "rektorat, fakultas, prodi, lembaga, upt, pusat"
+        int parent_id FK "nullable, self-reference"
+        enum status "aktif, nonaktif"
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    USERS {
+        int id_user PK
+        string nama "max 100"
+        string kode_jabatan "nullable, max 50"
+        string tanda_tangan "nullable, max 255"
+        string paraf "nullable, max 255"
+        string username "unique, max 50"
+        string email "unique, nullable, max 100"
+        string password "max 255"
+        int id_unit FK "nullable"
+        int id_role FK
+        enum status "aktif, nonaktif"
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    ROLES ||--o{ USERS : "id_role"
+    UNITS ||--o{ USERS : "id_unit"
+    UNITS ||--o{ UNITS : "parent_id"

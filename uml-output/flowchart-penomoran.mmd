@@ -1,0 +1,40 @@
+%% ==============================================================================
+%% ARSITA - Flowchart Logika Penomoran Otomatis & Transaksi Kunci
+%% Sumber Kode: 
+%%   - app/Services/ArsitaService.php (baris 104-252)
+%%   - app/Http/Controllers/PersetujuanController.php (baris 520-560)
+%%   - app/Http/Controllers/PengaturanController.php (baris 86-180)
+%% ==============================================================================
+
+flowchart TD
+    %% Styling
+    classDef startEnd fill:#1e293b,stroke:#0f172a,stroke-width:2px,color:#fff;
+    classDef process fill:#f8fafc,stroke:#3b82f6,stroke-width:2px,color:#1e293b;
+    classDef decision fill:#eff6ff,stroke:#2563eb,stroke-width:2px,color:#1e293b;
+    classDef lock fill:#fef3c7,stroke:#d97706,stroke-width:2px,color:#78350f;
+    classDef success fill:#f0fdf4,stroke:#22c55e,stroke-width:2px,color:#166534;
+
+    FPN01(["<b>Mulai</b>: Pemicu Persetujuan Akhir ACC"]):::startEnd --> FPN02["<b>FPN-02</b>: Pimpinan Penandatangan klik 'Setuju'<br><i>(PersetujuanController@proses)</i>"]:::process
+    FPN02 --> FPN03["<b>FPN-03</b>: Panggil <b>ArsitaService::generateNomorSurat($surat)</b>"]:::process
+    
+    FPN03 --> FPN04["<b>FPN-04</b>: Buka blok transaksi database<br><b>DB::transaction(function () { ... })</b>"]:::lock
+    FPN04 --> FPN05["<b>FPN-05</b>: Query tabel <b>format_nomor</b> berdasarkan<br><i>id_unit</i>, <i>id_jenis_surat</i>, & <i>kategori_id</i>"]:::lock
+
+    FPN05 --> FPN06{"<b>FPN-06</b>: Apakah template format<br>ditemukan di tabel?"}:::decision
+    FPN06 -- "Ditemukan" --> FPN07["<b>FPN-07</b>: Ambil pola template unit terkait"]:::process
+    FPN06 -- "Tidak Ada" --> FPN08["<b>FPN-08</b>: Gunakan pola default sistem:<br><code>{nomor}/Un.04/{kode_jenis}/{bulan_romawi}/{tahun}</code>"]:::process
+
+    FPN07 --> FPN09["<b>FPN-09</b>: Kunci baris database via <b>lockForUpdate()</b><br>Hitung counter naskah pada unit, jenis, & tahun yang sama"]:::lock
+    FPN08 --> FPN09
+
+    FPN09 --> FPN10["<b>FPN-10</b>: Hitung nomor urut berikutnya:<br><b>nomorUrut = nomor_terakhir + counter + 1</b><br>Format 4 digit leading zero (contoh: '0042')"]:::process
+
+    FPN10 --> FPN11["<b>FPN-11</b>: Ekstraksi nilai token variabel:<br>• {sifat_kode} (B/T/R/SR)<br>• {kode_unit} & {kode_jenis}<br>• {kode_arsip} & {kode_jabatan}<br>• {bulan}, {bulan_romawi}, {tahun}"]:::process
+
+    FPN11 --> FPN12["<b>FPN-12</b>: Gantikan seluruh placeholder token <code>{...}</code><br>menjadi teks naskah nomor dinas utuh"]:::process
+
+    FPN12 --> FPN13["<b>FPN-13</b>: Insert record baru ke tabel <b>nomor_surat</b>:<br><i>(id_surat_keluar, nomor_surat, tanggal_nomor, tahun, id_unit, id_jenis_surat)</i>"]:::success
+
+    FPN13 --> FPN14["<b>FPN-14</b>: Commit transaksi basis data & lepaskan kunci pesimistik"]:::lock
+    FPN14 --> FPN15["<b>FPN-15</b>: Nomor resmi tersemat permanen pada Surat Keluar"]:::success
+    FPN15 --> FPN16(["<b>Selesai</b>"]):::startEnd

@@ -1,0 +1,202 @@
+@startuml
+' ==============================================================================
+' ARSITA - Sistem Informasi Persuratan, Penomoran Otomatis & Disposisi
+' Use Case Diagram Utama
+' Sumber Kode: routes/web.php, app/Http/Controllers/*, app/Policies/*
+' Analisis: 19 November 2026
+' ==============================================================================
+
+skinparam actorStyle awesome
+skinparam packageStyle rectangle
+skinparam roundcorner 8
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+
+skinparam usecase {
+    BackgroundColor #F8FAFC
+    BorderColor #2563EB
+    ArrowColor #334155
+}
+
+left to right direction
+
+' --- AKTOR SISTEM SESUAI KODE RIIL (DatabaseSeeder.php:17-22) ---
+actor "Admin Rektorat\n(Super Admin)" as AdminRektorat #DC2626
+actor "Admin Unit" as AdminUnit #EA580C
+actor "Staff TU / Sekretariat" as StaffTU #2563EB
+actor "Pimpinan / Pejabat\n(Rektor/WR/Dekan/Kaprodi)" as Pimpinan #16A34A
+
+' Pewarisan / Generalisasi peran dasar tata usaha jika relevan
+StaffTU <|-- AdminUnit : generalisir fungsi TU
+
+rectangle "SISTEM ARSITA (Arsip Surat Terintegrasi Antar Unit)" {
+
+    package "1. Autentikasi & Akun" {
+        usecase "UC-01: Autentikasi Login & Logout\n(AuthController)" as UC_Auth
+        usecase "UC-02: Kelola Profil & Kata Sandi\n(ProfilController)" as UC_Profil
+        usecase "UC-03: Unggah Paraf & TTD Digital\n(ProfilController)" as UC_TTD
+    }
+
+    package "2. Pengelolaan Surat Masuk" {
+        usecase "UC-04: Catat Surat Masuk Eksternal\n(SuratMasukController@store)" as UC_SM_Catat
+        usecase "UC-05: Terima Surat Masuk Otomatis Internal\n(PersetujuanController/DisposisiController)" as UC_SM_Internal
+        usecase "UC-06: Teruskan Surat Masuk ke Pimpinan\n(SuratMasukController@teruskanKePimpinan)" as UC_SM_Teruskan
+        usecase "UC-07: Lihat & Tandai Status Baca Surat\n(SuratMasukController@show)" as UC_SM_Baca
+        usecase "UC-08: Arsipkan Surat Masuk\n(SuratMasukController@arsipkan)" as UC_SM_Arsip
+    }
+
+    package "3. Pengelolaan Surat Keluar" {
+        usecase "UC-09: Buat Draft Surat Keluar & Unggah Lampiran\n(SuratKeluarController@store)" as UC_SK_Draft
+        usecase "UC-10: Edit / Perbaiki Draft Surat Keluar\n(SuratKeluarController@update)" as UC_SK_Edit
+        usecase "UC-11: Ajukan Persetujuan Naskah Dinas\n(SuratKeluarController@ajukan)" as UC_SK_Ajukan
+        usecase "UC-12: Cetak Naskah Dinas (Tempel / Basah)\n(SuratKeluarController@cetak)" as UC_SK_Cetak
+        usecase "UC-13: Arsipkan Surat Keluar\n(SuratKeluarController@arsipkan)" as UC_SK_Arsip
+    }
+
+    package "4. Persetujuan & Penomoran Otomatis" {
+        usecase "UC-14: Periksa Draft & Dokumen Permohonan ACC\n(PersetujuanController@show)" as UC_Acc_Periksa
+        usecase "UC-15: Berikan Catatan Penolakan / Revisi\n(PersetujuanController@proses)" as UC_Acc_Tolak
+        usecase "UC-16: Bubuhkan Paraf Berjenjang (Kabiro / WR)\n(PersetujuanController@proses)" as UC_Acc_Paraf
+        usecase "UC-17: Bubuhkan TTD Digital & Terbitkan Nomor\n(PersetujuanController/ArsitaService)" as UC_Acc_Setuju
+    }
+
+    package "5. Pengelolaan Disposisi & Tindak Lanjut" {
+        usecase "UC-18: Terbitkan Lembar Disposisi (Multi-Unit/Individu)\n(DisposisiController@store)" as UC_Disp_Buat
+        usecase "UC-19: Ajukan Disposisi ke Atas (Prodi -> Fakultas)\n(DisposisiController@store)" as UC_Disp_Atas
+        usecase "UC-20: Laporkan Bukti & Catatan Tindak Lanjut\n(DisposisiController@tindakLanjut)" as UC_Disp_TL
+        usecase "UC-21: Lacak Alur & Riwayat Pohon Disposisi\n(DisposisiController@lacak)" as UC_Disp_Lacak
+        usecase "UC-22: Arsipkan & Kembalikan Arsip Disposisi\n(DisposisiController@arsipkan)" as UC_Disp_Arsip
+    }
+
+    package "6. Master Data, Pengguna & Konfigurasi" {
+        usecase "UC-23: Kelola Master Pengguna & Penetapan Pejabat\n(PenggunaController)" as UC_M_User
+        usecase "UC-24: Atur Format Penomoran Surat\n(PengaturanController@formatNomorStore)" as UC_M_Nomor
+        usecase "UC-25: Atur Rantai Paraf Berjenjang & Pemetaan WR\n(PengaturanController@rantaiParafStore)" as UC_M_Paraf
+        usecase "UC-26: Kelola Master Unit, Kategori, Jenis & Sifat\n(MasterDataController/PengaturanController)" as UC_M_Unit
+        usecase "UC-27: Atur Kop Surat & Format Dokumen\n(PengaturanController@updateKopSurat)" as UC_M_Kop
+    }
+
+    package "7. Laporan & Monitoring" {
+        usecase "UC-28: Pantau Statistik Dashboard\n(DashboardController)" as UC_Dash
+        usecase "UC-29: Unduh Laporan Rekapitulasi (PDF & Excel)\n(ArsipLaporanController)" as UC_Laporan
+        usecase "UC-30: Terima & Pantau Notifikasi Sistem (Polling 30s)\n(NotifikasiController)" as UC_Notif
+    }
+}
+
+' --- HUBUNGAN AKTOR KE USE CASE ---
+' Autentikasi & Akun
+AdminRektorat --> UC_Auth
+AdminUnit --> UC_Auth
+StaffTU --> UC_Auth
+Pimpinan --> UC_Auth
+
+AdminRektorat --> UC_Profil
+AdminUnit --> UC_Profil
+StaffTU --> UC_Profil
+Pimpinan --> UC_Profil
+
+Pimpinan --> UC_TTD
+
+' Surat Masuk
+StaffTU --> UC_SM_Catat
+AdminRektorat --> UC_SM_Catat
+AdminUnit --> UC_SM_Catat
+
+UC_SM_Internal ..> UC_Acc_Setuju : <<trigger>>
+UC_SM_Internal ..> UC_Disp_Buat : <<trigger>>
+
+StaffTU --> UC_SM_Teruskan
+AdminUnit --> UC_SM_Teruskan
+AdminRektorat --> UC_SM_Teruskan
+
+StaffTU --> UC_SM_Baca
+AdminUnit --> UC_SM_Baca
+Pimpinan --> UC_SM_Baca
+AdminRektorat --> UC_SM_Baca
+
+StaffTU --> UC_SM_Arsip
+AdminUnit --> UC_SM_Arsip
+AdminRektorat --> UC_SM_Arsip
+
+' Surat Keluar
+StaffTU --> UC_SK_Draft
+AdminUnit --> UC_SK_Draft
+AdminRektorat --> UC_SK_Draft
+
+StaffTU --> UC_SK_Edit
+AdminUnit --> UC_SK_Edit
+AdminRektorat --> UC_SK_Edit
+
+StaffTU --> UC_SK_Ajukan
+AdminUnit --> UC_SK_Ajukan
+AdminRektorat --> UC_SK_Ajukan
+
+StaffTU --> UC_SK_Cetak
+AdminUnit --> UC_SK_Cetak
+Pimpinan --> UC_SK_Cetak
+AdminRektorat --> UC_SK_Cetak
+
+StaffTU --> UC_SK_Arsip
+AdminUnit --> UC_SK_Arsip
+AdminRektorat --> UC_SK_Arsip
+
+' Persetujuan & Penomoran
+Pimpinan --> UC_Acc_Periksa
+AdminRektorat --> UC_Acc_Periksa
+
+Pimpinan --> UC_Acc_Tolak
+AdminRektorat --> UC_Acc_Tolak
+
+Pimpinan --> UC_Acc_Paraf
+Pimpinan --> UC_Acc_Setuju
+AdminRektorat --> UC_Acc_Setuju
+
+' Disposisi
+Pimpinan --> UC_Disp_Buat
+AdminRektorat --> UC_Disp_Buat
+
+Pimpinan --> UC_Disp_Atas
+
+StaffTU --> UC_Disp_TL
+Pimpinan --> UC_Disp_TL
+
+Pimpinan --> UC_Disp_Lacak
+StaffTU --> UC_Disp_Lacak
+AdminUnit --> UC_Disp_Lacak
+AdminRektorat --> UC_Disp_Lacak
+
+Pimpinan --> UC_Disp_Arsip
+StaffTU --> UC_Disp_Arsip
+AdminRektorat --> UC_Disp_Arsip
+
+' Master Data & Konfigurasi
+AdminRektorat --> UC_M_User
+AdminRektorat --> UC_M_Paraf
+AdminRektorat --> UC_M_Unit
+
+StaffTU --> UC_M_Nomor
+AdminUnit --> UC_M_Nomor
+AdminRektorat --> UC_M_Nomor
+
+StaffTU --> UC_M_Kop
+AdminUnit --> UC_M_Kop
+AdminRektorat --> UC_M_Kop
+
+' Monitoring
+AdminRektorat --> UC_Dash
+AdminUnit --> UC_Dash
+StaffTU --> UC_Dash
+Pimpinan --> UC_Dash
+
+AdminRektorat --> UC_Laporan
+AdminUnit --> UC_Laporan
+StaffTU --> UC_Laporan
+Pimpinan --> UC_Laporan
+
+AdminRektorat --> UC_Notif
+AdminUnit --> UC_Notif
+StaffTU --> UC_Notif
+Pimpinan --> UC_Notif
+
+@enduml

@@ -40,13 +40,13 @@
         </div>
 
         <div class="hero-actions">
-            @if(in_array($role, ['pimpinan', 'admin_rektorat', 'staff_tu', 'admin_unit']))
+            @if(in_array($role, ['pimpinan', 'staff_tu']))
                 <a href="{{ route('disposisi.index') }}" class="btn btn-primary hero-btn">
                     <i class="bi bi-box-arrow-up-right"></i> Buat Disposisi
                 </a>
             @endif
 
-            @if(in_array($role, ['admin_rektorat', 'staff_tu', 'admin_unit']))
+            @if($role === 'staff_tu')
                 <a href="{{ route('surat-masuk.create') }}" class="btn btn-secondary hero-btn hero-btn-secondary">
                     <i class="bi bi-cloud-arrow-up"></i> Unggah Naskah
                 </a>

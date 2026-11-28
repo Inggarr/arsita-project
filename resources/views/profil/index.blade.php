@@ -156,6 +156,86 @@
             </form>
             @endif
         </div>
+
+        {{-- Card 3: Spesimen Paraf Digital (Hanya untuk Pejabat Pemaraf Alur Paraf Berjenjang Rektorat) --}}
+        @if($user->isPemarafRektorat())
+        <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); display: flex; flex-direction: column;">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; border-bottom: 1px solid #f1f5f9; padding-bottom: 12px;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <i class="bi bi-pencil-square" style="font-size: 18px; color: #0284c7;"></i>
+                    <h2 style="font-size: 15px; font-weight: 700; color: #0f172a; margin: 0;">Spesimen Paraf Digital</h2>
+                </div>
+                @if($user->paraf)
+                    <span style="background: #e0f2fe; color: #0369a1; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 9999px;">
+                        <i class="bi bi-check-circle-fill"></i> Paraf Tersimpan
+                    </span>
+                @else
+                    <span style="background: #fee2e2; color: #dc2626; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 9999px;">
+                        <i class="bi bi-exclamation-circle-fill"></i> Belum Ada Paraf
+                    </span>
+                @endif
+            </div>
+
+            <p style="font-size: 12.5px; color: #64748b; margin-top: 0; line-height: 1.5;">
+                Upload foto scan atau coretan <strong>paraf</strong> Anda di atas kertas putih.
+                Spesimen ini digunakan pada alur persetujuan berjenjang (Kabiro, Wakil Rektor) dan akan otomatis menempel rapi di samping teks jabatan penandatangan saat surat disetujui.
+            </p>
+
+            {{-- Area Pratinjau Paraf --}}
+            <div style="margin: 14px 0 18px; padding: 18px; border: 2px dashed {{ $user->paraf ? '#7dd3fc' : '#cbd5e1' }}; border-radius: 12px; background: {{ $user->paraf ? '#f0f9ff' : '#f8fafc' }}; text-align: center; min-height: 160px; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative;">
+                @if($user->paraf)
+                    <div style="background: repeating-conic-gradient(#f1f5f9 0% 25%, #fff 0% 50%) 50% / 16px 16px; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 24px; display: inline-block;">
+                        <img src="{{ asset('uploads/paraf/' . $user->paraf) }}?t={{ time() }}" alt="Paraf {{ $user->nama }}" style="max-height: 80px; max-width: 180px; object-fit: contain; display: block; margin: 0 auto;">
+                    </div>
+                    <div style="font-size: 11.5px; color: #0369a1; font-weight: 600; margin-top: 10px;">
+                        <i class="bi bi-shield-check"></i> Background transparan aktif
+                    </div>
+                    <div style="font-size: 11px; color: #64748b; margin-top: 2px;">
+                        Pejabat: <strong>{{ $user->nama }}</strong>
+                    </div>
+                @else
+                    <div style="width: 52px; height: 52px; border-radius: 50%; background: #fee2e2; display: flex; align-items: center; justify-content: center; margin-bottom: 8px;">
+                        <i class="bi bi-pencil" style="font-size: 24px; color: #dc2626;"></i>
+                    </div>
+                    <div style="font-size: 13px; font-weight: 600; color: #334155;">Belum ada spesimen paraf</div>
+                    <div style="font-size: 11.5px; color: #94a3b8; max-width: 300px; margin-top: 4px;">Silakan upload foto/scan paraf Anda di form bawah</div>
+                @endif
+            </div>
+
+            {{-- Form Upload Paraf --}}
+            <form action="{{ route('profil.paraf.store') }}" method="POST" enctype="multipart/form-data" style="margin-top: auto;">
+                @csrf
+                <div class="form-group" style="margin-bottom: 14px;">
+                    <label style="display: block; font-size: 12.5px; font-weight: 600; color: #334155; margin-bottom: 6px;">
+                        {{ $user->paraf ? 'Ganti Spesimen Paraf' : 'Upload Scan Paraf' }} (PNG/JPG/WEBP, Maks. 3MB)
+                    </label>
+                    <input type="file" name="paraf" accept="image/png,image/jpeg,image/jpg,image/webp" required
+                        style="width: 100%; padding: 8px 12px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 12.5px; background: #fff; cursor: pointer;">
+                    <div style="display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 11.5px; color: #0284c7;">
+                        <i class="bi bi-magic"></i> <span>Fitur <strong>Auto Remove Background</strong> aktif otomatis saat disimpan.</span>
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 10px; justify-content: flex-end; align-items: center;">
+                    @if($user->paraf)
+                    <button type="button" onclick="if(confirm('Hapus spesimen paraf Anda?')) document.getElementById('form-hapus-paraf').submit();" class="btn btn-secondary btn-sm" style="color: #dc2626; border-color: #fecaca; background: #fff;">
+                        <i class="bi bi-trash"></i> Hapus Paraf
+                    </button>
+                    @endif
+                    <button type="submit" class="btn btn-primary btn-sm" style="padding: 9px 18px; font-weight: 600;">
+                        <i class="bi bi-cloud-arrow-up-fill"></i> {{ $user->paraf ? 'Simpan & Perbarui Paraf' : 'Upload Paraf' }}
+                    </button>
+                </div>
+            </form>
+
+            @if($user->paraf)
+            <form id="form-hapus-paraf" action="{{ route('profil.paraf.destroy') }}" method="POST" style="display: none;">
+                @csrf
+                @method('DELETE')
+            </form>
+            @endif
+        </div>
+        @endif
         @else
         <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; color: #64748b;">
             <i class="bi bi-shield-lock" style="font-size: 36px; color: #94a3b8; margin-bottom: 12px;"></i>

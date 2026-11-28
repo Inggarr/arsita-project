@@ -35,123 +35,14 @@
     $kode_unit = $user->unit ? $user->unit->kode_unit : '-';
     $user_name = $user->nama ?: $user->name;
 
-    // Badges count
-    $badge_acc = 0;
-    if (in_array($role, ['pimpinan', 'admin_rektorat'])) {
-        if ($role === 'admin_rektorat') {
-            $badge_acc = \App\Models\AccSuratKeluar::where('status', 'menunggu')->count();
-        } else {
-            $badge_acc = \App\Models\AccSuratKeluar::where('status', 'menunggu')
-                ->where(function ($q) use ($id_user, $id_unit) {
-                    $q->where('disetujui_oleh', $id_user)
-                        ->orWhere(function ($sub) use ($id_unit) {
-                            $sub->whereNull('disetujui_oleh')
-                                ->whereHas('suratKeluar', function ($sk) use ($id_unit) {
-                                    $sk->where('id_unit', $id_unit);
-                                });
-                        });
-                })->count();
-        }
-    }
-
-    $badge_disp_masuk = 0;
-    if (in_array($role, ['staff_tu', 'pimpinan', 'admin_rektorat', 'admin_unit'])) {
-        $unitPunyaStaffTu = $id_unit
-            ? \App\Models\User::where('id_unit', $id_unit)->where('id_role', 3)->exists()
-            : false;
-
-        $badge_disp_masuk = \App\Models\DisposisiTujuan::where(function($q) use ($id_user, $id_unit, $role, $unitPunyaStaffTu) {
-            $q->where('ke_user_id', $id_user);
-
-            if ($id_unit) {
-                if ($role === 'staff_tu') {
-                    $q->orWhere(function($sub) use ($id_unit) {
-                        $sub->where('tujuan_tipe', 'unit')
-                            ->where('ke_unit_id', $id_unit)
-                            ->whereHas('suratMasukUnit', function ($sm) use ($id_unit) {
-                                $sm->where('id_unit', $id_unit)
-                                    ->where('sudah_diteruskan_ke_pimpinan', false);
-                            });
-                    });
-                } elseif ($role === 'pimpinan' && $unitPunyaStaffTu) {
-                    $q->orWhere(function($sub) use ($id_user, $id_unit) {
-                        $sub->where('tujuan_tipe', 'unit')
-                            ->where('ke_unit_id', $id_unit)
-                            ->whereHas('suratMasukUnit', function ($sm) use ($id_user, $id_unit) {
-                                $sm->where('id_unit', $id_unit)
-                                    ->where('sudah_diteruskan_ke_pimpinan', true)
-                                    ->where(function ($filterPim) use ($id_user) {
-                                        $filterPim->whereNull('diteruskan_ke_user_id')
-                                            ->orWhere('diteruskan_ke_user_id', $id_user);
-                                    })
-                                    ->whereDoesntHave('disposisi', function ($disp) use ($id_user) {
-                                        $disp->where('dari_user_id', $id_user);
-                                    });
-                            });
-                    });
-                } elseif ($role === 'pimpinan' && ! $unitPunyaStaffTu) {
-                    $q->orWhere(function($sub) use ($id_user, $id_unit) {
-                        $sub->where('tujuan_tipe', 'unit')
-                            ->where('ke_unit_id', $id_unit)
-                            ->whereHas('suratMasukUnit', function ($sm) use ($id_user, $id_unit) {
-                                $sm->where('id_unit', $id_unit)
-                                    ->whereDoesntHave('disposisi', function ($disp) use ($id_user) {
-                                        $disp->where('dari_user_id', $id_user);
-                                    });
-                            });
-                    });
-                } else {
-                    $q->orWhere(function($sub) use ($id_unit) {
-                        $sub->where('tujuan_tipe', 'unit')->where('ke_unit_id', $id_unit);
-                    });
-                }
-            }
-        })->where('status', 'belum_diproses')->count();
-    }
-
-    $badge_sm_baru = 0;
-    if (in_array($role, ['admin_rektorat', 'staff_tu', 'pimpinan', 'admin_unit'])) {
-        if ($role === 'admin_rektorat') {
-            $badge_sm_baru = \App\Models\SuratMasuk::where('status_arsip', 'belum_ditinjau')->count();
-        } elseif ($role === 'pimpinan') {
-            $unitPunyaStaffTu = \App\Models\User::where('id_unit', $id_unit)
-                ->where('id_role', 3) // staff_tu
-                ->exists();
-
-            $badgeQuery = \App\Models\SuratMasuk::where('id_unit', $id_unit)
-                ->whereNull('asal_disposisi_id')
-                ->where('status_arsip', 'belum_ditinjau');
-
-            if ($unitPunyaStaffTu) {
-                $badgeQuery->where('sudah_diteruskan_ke_pimpinan', true)
-                    ->where(function ($q) use ($id_user) {
-                        $q->whereNull('diteruskan_ke_user_id')
-                            ->orWhere('diteruskan_ke_user_id', $id_user);
-                    });
-            }
-
-            $badge_sm_baru = $badgeQuery->count();
-        } else {
-            $badge_sm_baru = \App\Models\SuratMasuk::where('id_unit', $id_unit)
-                ->whereNull('asal_disposisi_id')
-                ->where('status_arsip', 'belum_ditinjau')
-                ->count();
-        }
-    }
-
-    // Badge Surat Keluar Perlu Revisi untuk Staf Pembuat
-    $badge_sk_revisi = 0;
-    if (in_array($role, ['staff_tu', 'admin_unit', 'admin_rektorat'])) {
-        if ($role === 'admin_rektorat') {
-            $badge_sk_revisi = \App\Models\SuratKeluar::where('status_surat', 'revisi')->count();
-        } else {
-            $badge_sk_revisi = \App\Models\SuratKeluar::where('status_surat', 'revisi')
-                ->where(function($q) use ($id_user, $id_unit) {
-                    $q->where('dibuat_oleh', $id_user)
-                      ->orWhere('id_unit', $id_unit);
-                })->count();
-        }
-    }
+    // Hitung notifikasi terpusat untuk SEMUA menu via ArsitaService
+    $notifSummary = \App\Services\ArsitaService::hitungNotifikasi($user);
+    $badge_sm  = $notifSummary['surat_masuk'];
+    $badge_sk  = $notifSummary['surat_keluar'];
+    $badge_dm  = $notifSummary['disposisi_masuk'];
+    $badge_dk  = $notifSummary['disposisi_keluar'];
+    $badge_acc = $notifSummary['persetujuan_acc'];
+    $total_notif = $notifSummary['total'];
 @endphp
 
 <!-- Sidebar Identik Asli Native -->
@@ -185,10 +76,56 @@
             <div class="sidebar-unit-desc" title="{{ $user_unit }}">
                 {{ $user_unit }}
             </div>
+            @if($role === 'admin_rektorat')
+                <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #38bdf8; margin-top: 2px;">Administrator</div>
+            @endif
         </div>
     </div>
 
     <div class="sidebar-menu">
+        @if($role === 'admin_rektorat')
+            <div class="menu-category">Utama</div>
+            <a href="{{ route('dashboard') }}" class="menu-item {{ request()->routeIs('dashboard') ? 'active' : '' }}" data-tooltip="Dashboard" title="Dashboard">
+                <i class="bi bi-grid-1x2-fill"></i>
+                <span class="menu-label">Dashboard</span>
+            </a>
+
+            <div class="menu-category">PEMANTAUAN</div>
+            <a href="{{ route('admin.pantau.surat-masuk') }}" class="menu-item {{ request()->routeIs('admin.pantau.surat-masuk*') || request()->routeIs('surat-masuk.show') ? 'active' : '' }}" data-tooltip="Surat Masuk" title="Surat Masuk">
+                <i class="bi bi-inbox-fill"></i>
+                <span class="menu-label">Surat Masuk</span>
+            </a>
+            <a href="{{ route('admin.pantau.surat-keluar') }}" class="menu-item {{ request()->routeIs('admin.pantau.surat-keluar*') || request()->routeIs('surat-keluar.show') ? 'active' : '' }}" data-tooltip="Surat Keluar" title="Surat Keluar">
+                <i class="bi bi-send-fill"></i>
+                <span class="menu-label">Surat Keluar</span>
+            </a>
+            <a href="{{ route('admin.pantau.disposisi') }}" class="menu-item {{ request()->routeIs('admin.pantau.disposisi*') || request()->routeIs('disposisi.show') ? 'active' : '' }}" data-tooltip="Disposisi" title="Disposisi">
+                <i class="bi bi-arrow-left-right"></i>
+                <span class="menu-label">Disposisi</span>
+            </a>
+            <a href="{{ route('laporan.index') }}" class="menu-item {{ request()->routeIs('laporan.*') ? 'active' : '' }}" data-tooltip="Laporan" title="Laporan">
+                <i class="bi bi-file-earmark-bar-graph-fill"></i>
+                <span class="menu-label">Laporan</span>
+            </a>
+
+            <div class="menu-category">PENGELOLAAN</div>
+            <a href="{{ route('pengguna.index') }}" class="menu-item {{ request()->routeIs('pengguna.*') ? 'active' : '' }}" data-tooltip="Pengguna" title="Pengguna">
+                <i class="bi bi-people-fill"></i>
+                <span class="menu-label">Pengguna</span>
+            </a>
+            <a href="{{ route('unit-organisasi.index') }}" class="menu-item {{ request()->routeIs('unit-organisasi.*') ? 'active' : '' }}" data-tooltip="Unit Organisasi" title="Unit Organisasi">
+                <i class="bi bi-diagram-3-fill"></i>
+                <span class="menu-label">Unit Organisasi</span>
+            </a>
+            <a href="{{ route('pengaturan.index') }}" class="menu-item {{ request()->routeIs('pengaturan.*') ? 'active' : '' }}" data-tooltip="Pengaturan" title="Pengaturan">
+                <i class="bi bi-gear-fill"></i>
+                <span class="menu-label">Pengaturan</span>
+            </a>
+            <a href="{{ route('profil.index') }}" class="menu-item {{ request()->routeIs('profil.*') ? 'active' : '' }}" data-tooltip="Profil" title="Profil">
+                <i class="bi bi-person-circle"></i>
+                <span class="menu-label">Profil</span>
+            </a>
+        @else
         <!-- Menu Utama -->
         <div class="menu-category">Utama</div>
         <a href="{{ route('dashboard') }}" class="menu-item {{ request()->routeIs('dashboard') ? 'active' : '' }}" data-tooltip="Dashboard" title="Dashboard">
@@ -197,28 +134,24 @@
         </a>
 
         <!-- Persuratan (Surat Masuk & Keluar) -->
-        @if(in_array($role, ['admin_rektorat', 'staff_tu', 'pimpinan', 'admin_unit']))
+        @if(in_array($role, ['staff_tu', 'pimpinan']))
             <div class="menu-category">Persuratan</div>
             <a href="{{ route('surat-masuk.index') }}" class="menu-item {{ request()->routeIs('surat-masuk.*') ? 'active' : '' }}" data-tooltip="Surat Masuk" title="Surat Masuk">
                 <i class="bi bi-inbox-fill"></i>
                 <span class="menu-label">Surat Masuk</span>
-                @if($badge_sm_baru > 0)
-                    <span class="menu-badge" title="{{ $badge_sm_baru }} belum ditinjau">{{ $badge_sm_baru }}</span>
-                @endif
+                <span class="menu-badge badge-nav-sm" style="{{ $badge_sm > 0 ? '' : 'display: none;' }}" title="{{ $badge_sm }} belum ditindaklanjuti">{{ $badge_sm }}</span>
             </a>
             <a href="{{ route('surat-keluar.index') }}" class="menu-item {{ request()->routeIs('surat-keluar.*') ? 'active' : '' }}" data-tooltip="Surat Keluar" title="Surat Keluar">
                 <i class="bi bi-send-fill"></i>
                 <span class="menu-label">Surat Keluar</span>
-                @if($badge_sk_revisi > 0)
-                    <span class="menu-badge" style="background: rgba(220, 38, 38, 0.25); color: #f87171; border-color: rgba(220, 38, 38, 0.5);" title="{{ $badge_sk_revisi }} surat butuh revisi">{{ $badge_sk_revisi }}</span>
-                @endif
+                <span class="menu-badge badge-nav-sk" style="{{ $badge_sk > 0 ? '' : 'display: none;' }}" title="{{ $badge_sk }} belum ditindaklanjuti">{{ $badge_sk }}</span>
             </a>
         @endif
 
         <!-- Disposisi -->
         @php 
-            $can_see_disp_masuk = in_array($role, ['staff_tu', 'pimpinan', 'admin_rektorat', 'admin_unit']);
-            $can_see_disp_keluar = in_array($role, ['staff_tu', 'pimpinan', 'admin_rektorat', 'admin_unit']);
+            $can_see_disp_masuk = in_array($role, ['staff_tu', 'pimpinan']);
+            $can_see_disp_keluar = in_array($role, ['staff_tu', 'pimpinan']);
         @endphp
         @if($can_see_disp_masuk || $can_see_disp_keluar)
             <div class="menu-category">Disposisi</div>
@@ -226,15 +159,14 @@
                 <a href="{{ route('disposisi.index') }}" class="menu-item {{ request()->routeIs('disposisi.index') || request()->routeIs('disposisi.tindak-lanjut') ? 'active' : '' }}" data-tooltip="Disposisi Masuk" title="Disposisi Masuk">
                     <i class="bi bi-inbox-fill"></i>
                     <span class="menu-label">Disposisi Masuk</span>
-                    @if($badge_disp_masuk > 0)
-                        <span class="menu-badge" title="{{ $badge_disp_masuk }} belum diproses">{{ $badge_disp_masuk }}</span>
-                    @endif
+                    <span class="menu-badge badge-nav-dm" style="{{ $badge_dm > 0 ? '' : 'display: none;' }}" title="{{ $badge_dm }} belum diproses">{{ $badge_dm }}</span>
                 </a>
             @endif
             @if($can_see_disp_keluar)
                 <a href="{{ route('disposisi.riwayat') }}" class="menu-item {{ request()->routeIs('disposisi.riwayat') || request()->routeIs('disposisi.create') ? 'active' : '' }}" data-tooltip="Disposisi Keluar" title="Disposisi Keluar">
                     <i class="bi bi-send-check-fill"></i>
                     <span class="menu-label">Disposisi Keluar</span>
+                    <span class="menu-badge badge-nav-dk" style="{{ $badge_dk > 0 ? '' : 'display: none;' }}" title="{{ $badge_dk }} menunggu tindak lanjut">{{ $badge_dk }}</span>
                 </a>
             @endif
         @endif
@@ -245,9 +177,7 @@
             <a href="{{ route('persetujuan.index') }}" class="menu-item {{ request()->routeIs('persetujuan.*') ? 'active' : '' }}" data-tooltip="Persetujuan Surat (ACC)" title="Persetujuan Surat (ACC)">
                 <i class="bi bi-patch-check-fill"></i>
                 <span class="menu-label">Persetujuan ACC</span>
-                @if($badge_acc > 0)
-                    <span class="menu-badge" title="{{ $badge_acc }} menunggu ACC">{{ $badge_acc }}</span>
-                @endif
+                <span class="menu-badge badge-nav-acc" style="{{ $badge_acc > 0 ? '' : 'display: none;' }}" title="{{ $badge_acc }} menunggu ACC">{{ $badge_acc }}</span>
             </a>
         @endif
 
@@ -261,30 +191,14 @@
             <i class="bi bi-file-earmark-bar-graph-fill"></i>
             <span class="menu-label">Rekap &amp; Laporan</span>
         </a>
-        <!-- Pengaturan Sistem (Admin Rektorat, Admin Unit & Staff TU) -->
-        @if(in_array($role, ['admin_rektorat', 'admin_unit', 'staff_tu']))
+        <!-- Pengaturan Sistem (Staff TU) -->
+        @if(in_array($role, ['staff_tu']))
             <div class="menu-category">Pengaturan</div>
             <a href="{{ route('pengaturan.index') }}" class="menu-item {{ request()->routeIs('pengaturan.*') ? 'active' : '' }}" data-tooltip="Pengaturan Sistem" title="Pengaturan Sistem">
                 <i class="bi bi-gear-fill"></i>
                 <span class="menu-label">Pengaturan Sistem</span>
             </a>
         @endif
-
-        <!-- Master Data (Admin Rektorat) -->
-        @if($role === 'admin_rektorat')
-            <div class="menu-category">Master Data</div>
-            <a href="{{ route('pengaturan.index', ['tab' => 'unit-organisasi']) }}" class="menu-item {{ request()->fullUrlIs('*tab=unit-organisasi*') ? 'active' : '' }}" data-tooltip="Data Unit Kampus" title="Data Unit Kampus">
-                <i class="bi bi-diagram-3-fill"></i>
-                <span class="menu-label">Data Unit Kampus</span>
-            </a>
-            <a href="{{ route('pengaturan.index', ['tab' => 'kategori-jenis']) }}" class="menu-item {{ request()->fullUrlIs('*tab=kategori-jenis*') ? 'active' : '' }}" data-tooltip="Kategori &amp; Jenis Surat" title="Kategori &amp; Jenis Surat">
-                <i class="bi bi-tags-fill"></i>
-                <span class="menu-label">Kategori &amp; Jenis Surat</span>
-            </a>
-            <a href="{{ route('pengguna.index') }}" class="menu-item {{ request()->routeIs('pengguna.*') ? 'active' : '' }}" data-tooltip="Kelola Pengguna" title="Kelola Pengguna">
-                <i class="bi bi-people-fill"></i>
-                <span class="menu-label">Kelola Pengguna</span>
-            </a>
         @endif
     </div>
 
@@ -347,7 +261,7 @@
             <div class="notif-bell-wrapper" id="notif-wrapper" style="position: relative; display: inline-flex; align-items: center;">
                 <button type="button" class="notif-bell-btn" id="notif-toggle-btn" title="Notifikasi Sistem" aria-label="Notifikasi" style="position: relative; width: 38px; height: 38px; border-radius: 50%; background: #f3f4f6; border: 1px solid #e5e7eb; color: #4b5563; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; cursor: pointer; transition: all 0.2s ease; outline: none; padding: 0;">
                     <i class="bi bi-bell-fill"></i>
-                    <span class="notif-badge-count" id="notif-badge" style="display: none; position: absolute; top: -3px; right: -3px; background: #dc2626; color: #ffffff; font-size: 10px; font-weight: 700; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9999px; align-items: center; justify-content: center; border: 2px solid #ffffff; line-height: 1; box-shadow: 0 2px 6px rgba(220, 38, 38, 0.4); z-index: 2;">0</span>
+                    <span class="notif-badge-count" id="notif-badge" style="{{ $total_notif > 0 ? 'display: inline-flex;' : 'display: none;' }} position: absolute; top: -3px; right: -3px; background: #dc2626; color: #ffffff; font-size: 10px; font-weight: 700; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9999px; align-items: center; justify-content: center; border: 2px solid #ffffff; line-height: 1; box-shadow: 0 2px 6px rgba(220, 38, 38, 0.4); z-index: 2;">{{ $total_notif > 99 ? '99+' : $total_notif }}</span>
                 </button>
 
                 <!-- Panel Dropdown Notifikasi -->
@@ -509,7 +423,7 @@
     }
 
     // Function to render notification items
-    function renderNotifications(data, unreadCount) {
+    function renderNotifications(data, unreadCount, counts) {
         if (unreadCount > 0) {
             badge.textContent = unreadCount > 99 ? '99+' : unreadCount;
             badge.style.display = 'inline-flex';
@@ -517,38 +431,65 @@
             badge.style.display = 'none';
         }
 
+        // Sinkronkan badge di sidebar untuk semua menu
+        if (counts) {
+            updateSidebarBadge('.badge-nav-sm', counts.surat_masuk);
+            updateSidebarBadge('.badge-nav-sk', counts.surat_keluar);
+            updateSidebarBadge('.badge-nav-dm', counts.disposisi_masuk);
+            updateSidebarBadge('.badge-nav-dk', counts.disposisi_keluar);
+            updateSidebarBadge('.badge-nav-acc', counts.persetujuan_acc);
+        }
+
         if (!data || data.length === 0) {
-            itemsList.innerHTML = '<div class="notif-empty"><i class="bi bi-bell-slash"></i>Tidak ada notifikasi</div>';
+            itemsList.innerHTML = '<div class="notif-empty"><i class="bi bi-bell-slash"></i>Tidak ada item yang perlu ditindaklanjuti</div>';
             return;
         }
 
         var html = '';
         data.forEach(function(item) {
             var iconClass = 'icon-info';
-            var iconBi = 'bi-info-circle-fill';
+            var iconBi = 'bi-inbox-fill';
 
-            if (item.tipe === 'revisi') {
+            if (item.kategori === 'persetujuan_acc') {
+                iconClass = 'icon-warning';
+                iconBi = 'bi-patch-check-fill';
+            } else if (item.kategori === 'surat_keluar') {
                 iconClass = 'icon-revisi';
-                iconBi = 'bi-exclamation-octagon-fill';
-            } else if (item.tipe === 'success') {
+                iconBi = 'bi-send-fill';
+            } else if (item.kategori === 'disposisi_masuk') {
+                iconClass = 'icon-info';
+                iconBi = 'bi-arrow-down-left-circle-fill';
+            } else if (item.kategori === 'disposisi_keluar') {
                 iconClass = 'icon-success';
-                iconBi = 'bi-check-circle-fill';
+                iconBi = 'bi-arrow-up-right-circle-fill';
             }
 
-            var unreadClass = !item.is_read ? 'unread' : '';
-            var readUrl = "{{ url('notifikasi') }}/" + item.id + "/baca";
+            var hintLabel = item.is_tembusan
+                ? '<span style="font-size: 10px; color: #0284c7; background: #e0f2fe; padding: 1px 6px; border-radius: 4px; font-weight: 600; margin-left: 6px;">Hilang saat dibuka</span>'
+                : '<span style="font-size: 10px; color: #64748b; background: #f1f5f9; padding: 1px 6px; border-radius: 4px; font-weight: 500; margin-left: 6px;">Hilang saat ditindaklanjuti</span>';
 
-            html += '<a href="' + readUrl + '" class="notif-item ' + unreadClass + '">';
+            html += '<a href="' + (item.url || '#') + '" class="notif-item unread">';
             html += '  <div class="notif-item-icon ' + iconClass + '"><i class="bi ' + iconBi + '"></i></div>';
             html += '  <div class="notif-item-content">';
-            html += '    <div class="notif-item-title">' + escapeHtml(item.judul) + '</div>';
-            html += '    <div class="notif-item-msg">' + escapeHtml(item.pesan) + '</div>';
-            html += '    <small class="notif-item-time"><i class="bi bi-clock"></i> ' + item.waktu + ' · Oleh: ' + escapeHtml(item.pengirim) + '</small>';
+            html += '    <div class="notif-item-title">' + escapeHtml(item.judul) + hintLabel + '</div>';
+            html += '    <div class="notif-item-msg">' + escapeHtml(item.perihal) + '</div>';
+            html += '    <small class="notif-item-time"><i class="bi bi-clock"></i> ' + item.waktu + '</small>';
             html += '  </div>';
             html += '</a>';
         });
 
         itemsList.innerHTML = html;
+    }
+
+    function updateSidebarBadge(selector, count) {
+        var el = document.querySelector(selector);
+        if (!el) return;
+        if (count > 0) {
+            el.textContent = count > 99 ? '99+' : count;
+            el.style.display = 'inline-flex';
+        } else {
+            el.style.display = 'none';
+        }
     }
 
     function escapeHtml(text) {
@@ -564,17 +505,7 @@
         .then(function(res) { return res.json(); })
         .then(function(result) {
             var unreadCount = result.unread_count || 0;
-            renderNotifications(result.data, unreadCount);
-
-            // Jika ada notifikasi revisi baru yang masuk secara real-time saat user sedang online
-            if (!isFirstLoad && unreadCount > previousUnreadCount) {
-                var latest = result.data[0];
-                if (latest && !latest.is_read && typeof arsitaToast === 'function') {
-                    var toastType = latest.tipe === 'revisi' ? 'danger' : (latest.tipe === 'success' ? 'success' : 'info');
-                    arsitaToast(toastType, latest.judul + ': ' + latest.pesan, 7000);
-                }
-            }
-
+            renderNotifications(result.data, unreadCount, result.counts);
             previousUnreadCount = unreadCount;
             isFirstLoad = false;
         })
@@ -586,8 +517,8 @@
     // Load pertama kali
     loadNotifications();
 
-    // Polling setiap 15 detik agar langsung update tanpa refresh manual
-    setInterval(loadNotifications, 15000);
+    // Polling setiap 30 detik agar selalu sinkron otomatis tanpa refresh manual
+    setInterval(loadNotifications, 30000);
 })();
 
 // Sidebar Toggle dipindahkan ke app.js

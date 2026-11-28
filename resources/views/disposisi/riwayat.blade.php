@@ -32,7 +32,7 @@
                     @php $sm = $d->suratMasuk; @endphp
                     @foreach($d->tujuan as $dt)
                         @php $tl = $dt->tindakLanjut->first(); @endphp
-                        <tr>
+                        <tr data-href="{{ route('disposisi.show', $dt->id_disposisi_tujuan) }}" title="Klik untuk membuka detail disposisi">
                             <td>{{ $no++ }}</td>
                             <td>{{ date('d/m/Y H:i', strtotime($d->tanggal_kirim)) }}</td>
                             <td>
@@ -61,11 +61,7 @@
                             </td>
                             <td>
                                 <div class="d-flex gap-1 flex-wrap">
-                                    @php
-                                        // Cek apakah disposisi ini merupakan pengajuan awal (bukan surat masuk yang berasal dari disposisi unit lain)
-                                        $isPengajuAwal = !$sm?->asal_disposisi_id || Auth::user()->isAdminRektorat();
-                                    @endphp
-                                    @if($isPengajuAwal)
+                                    @if($d->canBeTrackedBy(Auth::user()))
                                         <a href="{{ route('disposisi.lacak', $d->id_disposisi) }}" class="btn btn-primary btn-sm" style="display: inline-flex; align-items: center; gap: 4px;" title="Lacak alur timeline disposisi">
                                             <i class="bi bi-geo-alt-fill"></i> Lacak
                                         </a>

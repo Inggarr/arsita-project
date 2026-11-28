@@ -8,12 +8,12 @@ use App\Models\User;
 class SuratKeluarPolicy
 {
     /**
-     * Admin Rektorat memiliki bypass penuh untuk semua aksi
+     * Admin Rektorat hanya boleh melihat (monitoring), tidak boleh mengubah/ajukan/cetak.
      */
     public function before(User $user, string $ability): ?bool
     {
         if ($user->isAdminRektorat()) {
-            return true;
+            return $ability === 'view' ? true : false;
         }
 
         return null;
@@ -56,7 +56,7 @@ class SuratKeluarPolicy
             return false;
         }
 
-        if ($user->isStaffTu() || $user->isAdminUnit()) {
+        if ($user->isStaffTu()) {
             return $user->id_unit === $suratKeluar->id_unit;
         }
 
@@ -72,7 +72,7 @@ class SuratKeluarPolicy
             return false;
         }
 
-        if ($user->isStaffTu() || $user->isAdminUnit()) {
+        if ($user->isStaffTu()) {
             return $user->id_unit === $suratKeluar->id_unit;
         }
 
@@ -89,5 +89,19 @@ class SuratKeluarPolicy
         }
 
         return $user->id_unit === $suratKeluar->id_unit;
+    }
+
+    /**
+     * Boleh mencetak / mengunduh naskah dinas resmi surat keluar jika:
+     * - Memiliki hak akses melihat (view)
+     * - Dan surat telah berstatus disetujui / di-ACC
+     */
+    public function cetak(User $user, SuratKeluar $suratKeluar): bool
+    {
+        if (! $user->isAdminRektorat() && ! $this->view($user, $suratKeluar)) {
+            return false;
+        }
+
+        return $suratKeluar->sudahDiAcc();
     }
 }

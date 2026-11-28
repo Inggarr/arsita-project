@@ -1,0 +1,50 @@
+@startuml
+' ==============================================================================
+' ARSITA - Activity Diagram Penomoran Otomatis & Transaksi Kunci
+' Sumber Kode: 
+'   - app/Services/ArsitaService.php (baris 104-252)
+'   - app/Http/Controllers/PersetujuanController.php (baris 520-560)
+' ==============================================================================
+
+skinparam roundcorner 8
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+
+|#F1F5F9|Pimpinan Penandatangan|
+|#EFF6FF|PersetujuanController|
+|#FEF3C7|ArsitaService (Service Penomoran)|
+|#FEE2E2|Basis Data MySQL (Pessimistic Lock)|
+
+|Pimpinan Penandatangan|
+start
+:<b>APN-01</b>: Klik tombol "Setuju / Tanda Tangan" pada tahap akhir;
+
+|PersetujuanController|
+:<b>APN-02</b>: Validasi status acc & bubuhkan tanda tangan digital;
+:<b>APN-03</b>: Panggil ArsitaService::generateNomorSurat($surat);
+
+|ArsitaService (Service Penomoran)|
+:<b>APN-04</b>: Inisiasi DB::transaction();
+
+|Basis Data MySQL (Pessimistic Lock)|
+:<b>APN-05</b>: Kunci baris database via lockForUpdate();
+:<b>APN-06</b>: Baca template format_nomor unit & jenis terkait;
+:<b>APN-07</b>: Hitung counter naskah pada unit, jenis & tahun yang sama;
+
+|ArsitaService (Service Penomoran)|
+:<b>APN-08</b>: Kalkulasi nomor urut baru:\nnomorUrut = nomor_terakhir + counter + 1;
+:<b>APN-09</b>: Format padding 4 digit leading zero (nomor4);\nAmbil variabel token ({sifat_kode}, {kode_unit}, dll.);
+:<b>APN-10</b>: String replacement placeholder {...} menjadi nomor dinas utuh;
+
+|Basis Data MySQL (Pessimistic Lock)|
+:<b>APN-11</b>: Insert record baru ke tabel nomor_surat;
+:<b>APN-12</b>: Update nomor_terakhir pada format_nomor;
+:<b>APN-13</b>: Commit transaksi & lepaskan kunci pesimistik;
+
+|PersetujuanController|
+:<b>APN-14</b>: Tautkan nomor surat ke surat_keluar;
+:<b>APN-15</b>: Lanjutkan ke distribusi internal / eksternal;
+stop
+
+@enduml

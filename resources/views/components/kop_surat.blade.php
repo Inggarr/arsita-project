@@ -26,11 +26,11 @@
 
 <table class="arsita-kop-surat" style="width: 100%; border-collapse: collapse; border-bottom: {{ $garisKetebalan }} {{ $garisTipe }} {{ $garisWarna }}; margin-bottom: 18px; font-family: {{ $fontFamily }};">
     <tr>
-        <td style="width: 110px; vertical-align: middle; text-align: center; padding-right: 18px; padding-bottom: 10px;">
+        <td style="width: 22%; max-width: 120px; vertical-align: middle; text-align: center; padding-right: 16px; padding-bottom: 10px;">
             @if(!empty($kop['logo_instansi']))
-                <img src="{{ asset('uploads/pengaturan/' . $kop['logo_instansi']) }}" class="kop-logo-img" style="width: 100px; max-height: 105px; object-fit: contain; display: inline-block;" alt="Logo Instansi">
+                <img src="{{ asset('uploads/pengaturan/' . $kop['logo_instansi']) }}" class="kop-logo-img" style="max-height: 95px; max-width: 100%; width: auto; height: auto; object-fit: contain; display: inline-block;" alt="Logo Instansi">
             @else
-                <div style="width: 90px; height: 90px;"></div>
+                <div style="width: 80px; height: 80px;"></div>
             @endif
         </td>
         <td style="vertical-align: middle; text-align: center; padding-bottom: 10px;">

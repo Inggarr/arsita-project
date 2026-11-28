@@ -125,9 +125,9 @@
                             }
                         }
                     @endphp
-                    <tr onclick="window.location='{{ $targetUrl }}'" style="cursor: pointer; transition: background 0.15s ease;" onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='transparent'" title="Klik untuk membuka detail">
+                    <tr data-href="{{ $targetUrl }}" title="Klik untuk membuka detail">
                         @if($adaDisposisi)
-                        <td style="text-align: center;" onclick="event.stopPropagation();">
+                        <td style="text-align: center;">
                             @if($r['tipe_surat'] === 'disposisi' && isset($r['id_arsip']))
                                 <input type="checkbox"
                                     name="ids[]"
@@ -185,7 +185,7 @@
                                 <a href="{{ $targetUrl }}" class="btn btn-secondary btn-sm" style="padding: 4px 8px; font-size: 11.5px;" title="Buka Detail">
                                     <i class="bi bi-eye"></i> Buka
                                 </a>
-                                @if($r['tipe_surat'] === 'disposisi')
+                                @if($r['tipe_surat'] === 'disposisi' && !Auth::user()->isAdminRektorat())
                                     <!-- Tombol Pulihkan -->
                                     <form action="{{ route('disposisi.kembalikan-arsip', $r['id_ref']) }}" method="POST" style="display: inline;">
                                         @csrf

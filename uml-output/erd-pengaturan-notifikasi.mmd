@@ -1,0 +1,87 @@
+%% ==============================================================================
+%% ARSITA - ERD Pengaturan Sistem, Klasifikasi & Notifikasi
+%% Sumber: Migrasi 2026_10_15_102019, 2026_10_23_090702, 2026_10_24_000001,
+%%         2026_11_02_060109, 2026_11_03_034953, 2026_11_07_073355, dll.
+%% ==============================================================================
+
+erDiagram
+    KATEGORI_SURAT {
+        bigint id_kategori PK
+        string nama_kategori "max 100"
+        string kode_kategori "nullable, max 30"
+        text deskripsi "nullable"
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    JENIS_SURAT {
+        bigint id_jenis_surat PK
+        int kategori_id FK "nullable"
+        string nama_jenis "max 100"
+        string kode_jenis "max 20"
+        text template_format "nullable"
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    SIFAT_SURAT {
+        int id_sifat PK
+        string kode_sifat "unique, max 10"
+        string nama_sifat "max 50"
+        string warna_tinta "default hitam, max 30"
+        string badge_bg "default #f1f5f9, max 20"
+        string badge_text "default #475569, max 20"
+        string keterangan "nullable, max 255"
+        boolean aktif "default true"
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    PENGATURAN_SURAT {
+        bigint id PK
+        int id_unit FK "nullable"
+        string key "max 100"
+        text value "nullable"
+        string group "default umum, max 50"
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    PENGATURAN_RANTAI_PARAF {
+        bigint id PK
+        int id_unit FK "default 1"
+        string penandatangan_tipe "default rektor, max 50"
+        int urutan "default 1"
+        string nama_tahap "max 100"
+        string peran_tahap "max 50"
+        int target_user_id FK "nullable"
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    PEMETAAN_BIDANG_WR {
+        bigint id PK
+        int id_unit FK "default 1"
+        int id_jenis_surat FK "nullable"
+        int id_kategori FK "nullable"
+        int user_id_wr FK
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    NOTIFIKASI {
+        bigint id_notifikasi PK
+        int user_id FK
+        int sender_id FK "nullable"
+        string judul "max 150"
+        text pesan
+        string url "nullable, max 255"
+        string tipe "default info, max 30"
+        boolean is_read "default false"
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    KATEGORI_SURAT ||--o{ JENIS_SURAT : "kategori_id"
+    JENIS_SURAT ||--o{ PEMETAAN_BIDANG_WR : "id_jenis_surat"
+    KATEGORI_SURAT ||--o{ PEMETAAN_BIDANG_WR : "id_kategori"

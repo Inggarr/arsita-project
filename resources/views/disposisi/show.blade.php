@@ -3,7 +3,15 @@
 @section('content')
 <div style="max-width: 860px;">
 <div style="margin-bottom: 16px;">
-    <a href="{{ route('disposisi.index') }}" style="color: #64748b; text-decoration: none; font-size: 13px;">← Kembali ke Disposisi Masuk</a>
+    @if(Auth::user()->isAdminRektorat())
+        @php
+            $dtObj = $disposisiTujuan ?? ($dt ?? null);
+            $pantauUnitId = $dtObj?->ke_unit_id ?: ($dtObj?->disposisi?->suratMasuk?->id_unit ?? null);
+        @endphp
+        <a href="{{ $pantauUnitId ? route('admin.pantau.disposisi.unit', $pantauUnitId) : route('admin.pantau.disposisi') }}" style="color: #64748b; text-decoration: none; font-size: 13px;">← Kembali ke Pemantauan Disposisi</a>
+    @else
+        <a href="{{ route('disposisi.index') }}" style="color: #64748b; text-decoration: none; font-size: 13px;">← Kembali ke Disposisi Masuk</a>
+    @endif
 </div>
 
 @php
@@ -67,8 +75,14 @@
         $dtSelesai = $dt->status === 'selesai';
         $bolehDiteruskanUlang = $isStaffTuUnitPenerima && $suratMasukUnitIni && $sudahDiteruskanKePimpinan && $dtSelesai;
         // Cek apakah user adalah pimpinan yang berwenang mendisposisikan lebih lanjut (bukan prodi yang merupakan tujuan akhir)
-        $canDisposisiLanjut = (Auth::user()->isPimpinan() || Auth::user()->isAdminRektorat() || Auth::user()->isAdminUnit())
+        // Sesuai Aturan 4: Jika user pimpinan SUDAH pernah mendisposisikan surat ini, tampilan BACA SAJA (tidak ada tombol disposisi lagi)
+        $userSudahDisposisi = \App\Models\Disposisi::where('id_surat_masuk', $targetSuratMasukId)
+            ->where('dari_user_id', Auth::id())
+            ->exists();
+
+        $canDisposisiLanjut = Auth::user()->isPimpinan()
             && $targetSuratMasukId
+            && ! $userSudahDisposisi
             && (Auth::user()->unit?->level !== 'prodi' || ! $suratMasukUnitIni?->asal_disposisi_id);
 
         // Cari tahu apakah user ini adalah pengaju awal dari rantai surat disposisi ini
@@ -94,17 +108,15 @@
     @endphp
 
     <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 16px;">
-        @if($isPengajuAwal)
+        @if($d->canBeTrackedBy(Auth::user()))
         <a href="{{ route('disposisi.lacak', $dt->id_disposisi_tujuan) }}" style="display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; border-radius: 6px; font-size: 12.5px; font-weight: 600; text-decoration: none;">
             <i class="bi bi-geo-alt-fill"></i> Lacak Alur Disposisi
         </a>
         @endif
 
-        @if($targetSuratMasukId && (!Auth::user()->isPimpinan() || !$suratMasukUnitIni?->asal_disposisi_id))
-        <a href="{{ route('surat-masuk.show', $targetSuratMasukId) }}" style="font-size: 13px; color: #2563eb; text-decoration: none; font-weight: 600;">
-            <i class="bi bi-file-earmark-text-fill"></i> Lihat Detail Surat Masuk →
+        <a href="{{ route('disposisi.surat', $dt->id_disposisi_tujuan) }}" style="display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; border-radius: 6px; font-size: 12.5px; font-weight: 600; text-decoration: none;">
+            <i class="bi bi-file-earmark-text-fill"></i> Lihat Detail Surat →
         </a>
-        @endif
 
         @if($isStaffTuUnitPenerima && $suratMasukUnitIni)
             @if($sudahDiteruskanKePimpinan && !$bolehDiteruskanUlang)
@@ -138,7 +150,7 @@
             </a>
         @endif
 
-        @if($dt->status === 'selesai')
+        @if($dt->status === 'selesai' && !Auth::user()->isAdminRektorat())
             <form action="{{ route('disposisi.arsipkan', $dt->id_disposisi_tujuan) }}" method="POST" style="display:inline; margin-left: auto;">
                 @csrf
                 <input type="hidden" name="asal_arsip" value="disposisi_masuk">
@@ -167,9 +179,14 @@
 </div>
 
 <!-- Form Tindak Lanjut Baru (HANYA untuk Penerima Akhir: Pimpinan Unit Tujuan Akhir / Pegawai yang ditugaskan langsung) -->
-@if($dt->status !== 'selesai' && $isPenerimaAkhir)
+@if($dt->status !== 'selesai' && $isPenerimaAkhir && !Auth::user()->isAdminRektorat())
 <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px;">
-    <h2 style="font-size: 16px; font-weight: 700; color: #0f172a; margin: 0 0 16px 0;">Kirim Laporan Hasil Tindak Lanjut</h2>
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+        <h2 style="font-size: 16px; font-weight: 700; color: #0f172a; margin: 0;">Kirim Laporan Hasil Tindak Lanjut</h2>
+        <a href="{{ route('disposisi.surat', $dt->id_disposisi_tujuan) }}" target="_blank" style="font-size: 12.5px; color: #2563eb; text-decoration: none; font-weight: 600;">
+            <i class="bi bi-file-earmark-text"></i> Buka Surat Asli di Tab Baru ↗
+        </a>
+    </div>
     <p style="font-size: 13px; color: #64748b; margin-top: -10px; margin-bottom: 16px;">
         Sebagai penerima akhir tugas disposisi ini, silakan sampaikan uraian hasil tindak lanjut beserta berkas lampiran. Pengiriman laporan ini akan menyelesaikan rantai disposisi dan terkirim otomatis ke pengaju surat.
     </p>

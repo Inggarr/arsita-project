@@ -1,0 +1,35 @@
+%% ==============================================================================
+%% ARSITA - State Machine Diagram Status Disposisi & Cabang Tujuan
+%% Sumber Kode: 
+%%   - app/Models/DisposisiTujuan.php (kolom status)
+%%   - app/Http/Controllers/DisposisiController.php (baris 233-410, 598-728, 733-836)
+%% ==============================================================================
+
+stateDiagram-v2
+    [*] --> Belum_Diproses : Pimpinan terbitkan lembar disposisi (store)\n[Target individu / Target unit]
+
+    state Belum_Diproses {
+        [*] --> MenungguTindakan
+        MenungguTindakan --> DiteruskanTU : Target Unit: Staf TU teruskan ke pimpinan
+        DiteruskanTU --> MenungguTindakan
+    }
+
+    Belum_Diproses --> Diproses : Pelaksana mulai tindak lanjut bertahap (tindakLanjut status='diproses')\n[Catatan tersimpan di tindak_lanjut]
+    Belum_Diproses --> Selesai : Pelaksana langsung menuntaskan tugas (tindakLanjut status='selesai')\n[Unggah berkas bukti laporan]
+
+    state Diproses {
+        [*] --> PelaksanaanInstruksi
+        PelaksanaanInstruksi --> PelaksanaanInstruksi : Update progres kerja berkala
+    }
+
+    Diproses --> Selesai : Pelaksana menyelesaikan seluruh instruksi (tindakLanjut status='selesai')\n[Pemeriksaan cascade selesai ke seluruh rantai induk]
+
+    state Selesai {
+        [*] --> TugasTuntas
+        TugasTuntas --> Terverifikasi : Notifikasi penyelesaian terkirim ke Pimpinan Pengirim
+    }
+
+    Selesai --> Diarsipkan : Pengguna pindahkan ke arsip (arsipkan)\n[Tercatat di tabel arsip_disposisi]
+    Diarsipkan --> Selesai : Pengguna pulihkan disposisi (kembalikanArsip)\n[Dihapus dari tabel arsip_disposisi]
+
+    Diarsipkan --> [*] : Naskah tersimpan di Pusat Arsip Disposisi

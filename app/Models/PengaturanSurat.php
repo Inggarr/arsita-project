@@ -231,4 +231,30 @@ class PengaturanSurat extends Model
             'format_margin_kiri' => $rawKiri,
         ];
     }
+
+    /**
+     * Tentukan apakah mode tanggal surat otomatis aktif untuk unit tertentu.
+     */
+    public static function isTanggalSuratOtomatis(?int $idUnit = null): bool
+    {
+        if ($idUnit) {
+            $unitMode = static::where('id_unit', $idUnit)
+                ->where('key', 'tanggal_surat_mode')
+                ->value('value');
+
+            if ($unitMode === 'otomatis') {
+                return true;
+            }
+            if ($unitMode === 'manual') {
+                return false;
+            }
+        }
+
+        $global = static::whereNull('id_unit')
+            ->where('key', 'tanggal_surat_otomatis')
+            ->value('value');
+
+        // Default HIDUP ('1') jika belum pernah disetel
+        return $global === null ? true : $global === '1';
+    }
 }

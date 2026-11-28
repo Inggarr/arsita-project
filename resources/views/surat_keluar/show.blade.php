@@ -3,7 +3,11 @@
 @section('content')
 <div style="max-width: 900px;">
 <div style="margin-bottom: 16px;">
-    <a href="{{ route('surat-keluar.index') }}" style="color: #64748b; text-decoration: none; font-size: 13px;">← Kembali ke Daftar Surat Keluar</a>
+    @if(Auth::user()->isAdminRektorat())
+        <a href="{{ $surat->id_unit ? route('admin.pantau.surat-keluar.unit', $surat->id_unit) : route('admin.pantau.surat-keluar') }}" style="color: #64748b; text-decoration: none; font-size: 13px;">← Kembali ke Pemantauan Surat Keluar</a>
+    @else
+        <a href="{{ route('surat-keluar.index') }}" style="color: #64748b; text-decoration: none; font-size: 13px;">← Kembali ke Daftar Surat Keluar</a>
+    @endif
 </div>
 
 <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 28px; margin-bottom: 20px;">
@@ -107,13 +111,33 @@
 
     <!-- Preview Naskah Dokumen Surat Resmi (Kop, Format Dinas, TTD) -->
     <div style="margin-top: 24px;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-            <div style="font-size: 14px; font-weight: 700; color: #0f172a;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px;">
+            <div style="font-size: 14px; font-weight: 700; color: #0f172a; display: flex; align-items: center; gap: 8px;">
                 <i class="bi bi-file-earmark-text-fill" style="color: #2563eb;"></i> Pratinjau Lembar Surat Resmi
             </div>
-            <a href="{{ route('surat-keluar.cetak', $surat->id_surat_keluar) }}" target="_blank" style="font-size: 12px; color: #2563eb; text-decoration: none; font-weight: 600;">
-                <i class="bi bi-arrows-fullscreen"></i> Buka Tampilan Cetak / PDF Fullscreen →
-            </a>
+
+            @if(isset($daftarUnitTujuan) && $daftarUnitTujuan->count() > 1)
+                <div style="display: flex; align-items: center; gap: 8px; background: #eff6ff; border: 1px solid #bfdbfe; padding: 4px 10px; border-radius: 8px; font-size: 12.5px;">
+                    <label for="select_preview_unit" style="font-weight: 600; color: #1e40af; margin: 0;">Lihat untuk:</label>
+                    <select id="select_preview_unit" onchange="window.location.href='{{ route('surat-keluar.show', $surat->id_surat_keluar) }}?preview_unit=' + this.value" style="padding: 4px 8px; border: 1px solid #93c5fd; border-radius: 6px; font-size: 12px; background: #fff; color: #1e3a8a; font-weight: 600; cursor: pointer;">
+                        @foreach($daftarUnitTujuan as $ut)
+                            <option value="{{ $ut->id_unit }}" {{ ($selectedPreviewUnitId ?: ($daftarUnitTujuan->first()->id_unit ?? 0)) == $ut->id_unit ? 'selected' : '' }}>
+                                {{ $ut->nama_unit }} (Yth. {{ \App\Services\ArsitaService::getSebutanPimpinanUnit($ut) }})
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+            @endif
+
+            @if($surat->sudahDiAcc())
+                <a href="javascript:void(0)" onclick="bukaModalCetakTtd('{{ route('surat-keluar.cetak', $surat->id_surat_keluar) }}')" style="font-size: 12px; color: #2563eb; text-decoration: none; font-weight: 600;">
+                    <i class="bi bi-arrows-fullscreen"></i> Buka Tampilan Cetak / PDF Fullscreen →
+                </a>
+            @else
+                <span style="font-size: 12px; color: #94a3b8; font-weight: 500; display: inline-flex; align-items: center; gap: 4px;" title="Naskah cetak dan unduh PDF hanya tersedia setelah surat disetujui (ACC).">
+                    <i class="bi bi-lock-fill"></i> Cetak/PDF tersedia setelah disetujui
+                </span>
+            @endif
         </div>
 
         <div style="background: #e2e8f0; border-radius: 12px; padding: 24px 16px; display: flex; justify-content: center; overflow-x: auto;">
@@ -135,7 +159,7 @@
                             @endif
                         </td>
                         <td style="text-align: right; width: 40%; padding: 2px 0; vertical-align: top;">
-                            Serang, {{ \App\Services\ArsitaService::tglIndo($surat->tanggal_draft) }}
+                            {{ $surat->kota_surat ?: ($kop['kota'] ?? 'Cirebon') }}, {{ \App\Services\ArsitaService::tglIndo($surat->tanggal_surat ?? $surat->tanggal_draft) }}
                         </td>
                     </tr>
                     <tr>
@@ -161,7 +185,7 @@
                 <!-- Penerima Tujuan -->
                 <div style="margin-bottom: 24px; font-size: 12pt;">
                     <div>Yth.</div>
-                    <div style="font-weight: bold;">{{ $surat->tujuan }}</div>
+                    <div style="font-weight: bold;">{{ $previewTujuanText ?? $surat->tujuan }}</div>
                     <div>di</div>
                     <div style="padding-left: 20px;">Tempat</div>
                 </div>
@@ -172,31 +196,79 @@
                 <!-- Tanda Tangan Resmi (Posisi Kanan Bawah Standar Word) -->
                 @php
                     $pejabatTtd = $surat->pejabat_penandatangan;
-                    $sudahAcc = in_array($surat->status_surat, ['disetujui', 'terkirim', 'diarsipkan']);
+                    $sudahAcc = $surat->sudahDiAcc();
+
+                    $unitSurat = $surat->unit;
+                    $isParafRektoratAktif = ($unitSurat && ($unitSurat->level === 'rektorat' || $unitSurat->id_unit === 1))
+                        && \App\Services\ArsitaService::isParafBerjenjangAktif($surat->id_unit);
+
+                    $parafStages = $isParafRektoratAktif
+                        ? $surat->persetujuan
+                            ->where('tipe_tahap', 'paraf')
+                            ->where('status', 'disetujui')
+                            ->sortBy('tahap_ke')
+                            ->values()
+                        : collect();
+
+                    $wrParaf = null;
+                    $kabiroParaf = null;
+
+                    foreach ($parafStages as $pStage) {
+                        $pemaraf = $pStage->pemeriksa ?: \App\Models\User::find($pStage->disetujui_oleh);
+                        if ($pemaraf && $pemaraf->paraf && file_exists(public_path('uploads/paraf/' . $pemaraf->paraf))) {
+                            $isWr = (stripos($pStage->nama_tahap, 'wakil rektor') !== false)
+                                || (str_starts_with((string) $pemaraf->kode_jabatan, 'R.') && $pemaraf->kode_jabatan !== 'R')
+                                || (stripos((string) $pemaraf->nama, 'Wakil Rektor') !== false);
+
+                            if ($isWr) {
+                                $wrParaf = $pemaraf;
+                            } else {
+                                $kabiroParaf = $pemaraf;
+                            }
+                        }
+                    }
                 @endphp
-                <div style="display: flex; justify-content: flex-end; margin-top: 40px;">
+                <div style="display: flex; justify-content: flex-end; margin-top: 40px; page-break-inside: avoid;">
                     <div style="text-align: center; min-width: 240px; font-size: 12pt;">
                         <div>{{ $surat->unit ? $surat->unit->nama_unit : 'UINSSC' }},</div>
-                        <div style="font-weight: bold; margin-bottom: 0;">
-                            @if($surat->unit && $surat->unit->level === 'rektorat')
-                                Rektor
-                            @elseif($surat->unit && $surat->unit->level === 'fakultas')
-                                Dekan
-                            @elseif($surat->unit && $surat->unit->level === 'lembaga')
-                                Ketua Lembaga / Kepala
-                            @elseif($surat->unit && in_array($surat->unit->level, ['upt', 'pusat']))
-                                Kepala {{ $surat->unit->nama_unit }}
-                            @else
-                                Ketua Program Studi
+                        <div style="display: inline-flex; align-items: center; justify-content: center; position: relative; width: 100%;">
+                            {{-- Paraf Wakil Rektor (di sebelah kiri jabatan Rektor jika ada) --}}
+                            @if($wrParaf)
+                                <div style="display: inline-flex; align-items: center; justify-content: center; position: absolute; top: calc(50% + 8px); transform: translateY(-50%); right: calc(100% + 10px);" title="Paraf {{ $wrParaf->nama }}">
+                                    <img src="{{ asset('uploads/paraf/' . $wrParaf->paraf) }}" alt="Paraf WR" style="height: 30px; max-width: 70px; object-fit: contain; display: block;">
+                                </div>
+                            @endif
+
+                            <div style="font-weight: bold; margin-bottom: 0; display: inline-block;">
+                                @if($surat->unit && $surat->unit->level === 'rektorat')
+                                    @if($pejabatTtd && (stripos($pejabatTtd->nama, 'Wakil Rektor') !== false || (str_starts_with((string)$pejabatTtd->kode_jabatan, 'R.') && $pejabatTtd->kode_jabatan !== 'R')))
+                                        Wakil Rektor
+                                    @else
+                                        Rektor
+                                    @endif
+                                @elseif($surat->unit && $surat->unit->level === 'fakultas')
+                                    Dekan
+                                @elseif($surat->unit && $surat->unit->level === 'lembaga')
+                                    Ketua Lembaga / Kepala
+                                @elseif($surat->unit && in_array($surat->unit->level, ['upt', 'pusat']))
+                                    Kepala {{ $surat->unit->nama_unit }}
+                                @else
+                                    Ketua Program Studi
+                                @endif
+                            </div>
+
+                            {{-- Paraf Kabiro (di sebelah kanan jabatan Rektor / Wakil Rektor jika ada) --}}
+                            @if($kabiroParaf)
+                                <div style="display: inline-flex; align-items: center; justify-content: center; position: absolute; top: calc(50% + 8px); transform: translateY(-50%); left: calc(100% + 10px);" title="Paraf {{ $kabiroParaf->nama }}">
+                                    <img src="{{ asset('uploads/paraf/' . $kabiroParaf->paraf) }}" alt="Paraf Kabiro" style="height: 30px; max-width: 70px; object-fit: contain; display: block;">
+                                </div>
                             @endif
                         </div>
 
-                        {{-- Gambar TTD Digital Transparan (Ukuran Besar & Sangat Rapat) --}}
-                        <div style="display: flex; align-items: center; justify-content: center; margin: 0; padding: 0; line-height: 1;">
+                        {{-- Ruang TTD Digital Transparan (Tinggi ruang 2.5cm, max-h 2.2cm, max-w 5.5cm) --}}
+                        <div style="height: 2.5cm; display: flex; align-items: center; justify-content: center; margin: 0; padding: 0;">
                             @if($sudahAcc && $pejabatTtd && $pejabatTtd->tanda_tangan && file_exists(public_path('uploads/tanda_tangan/' . $pejabatTtd->tanda_tangan)))
-                                <img src="{{ asset('uploads/tanda_tangan/' . $pejabatTtd->tanda_tangan) }}" alt="Tanda Tangan Digital" style="max-height: 85px; max-width: 230px; object-fit: contain; display: block; margin: -4px 0 -4px 0;">
-                            @else
-                                <div style="height: 50px;"></div>
+                                <img src="{{ asset('uploads/tanda_tangan/' . $pejabatTtd->tanda_tangan) }}" alt="Tanda Tangan Digital" style="max-height: 2.6cm; max-width: 5.0cm; width: auto; height: auto; object-fit: contain; display: block; margin: 0 auto;">
                             @endif
                         </div>
 
@@ -207,10 +279,13 @@
                 </div>
 
                 <!-- Tembusan -->
-                @if($surat->tembusan)
-                <div style="margin-top: 30px; border-top: 1px dashed #cbd5e1; padding-top: 10px; font-size: 10pt; color: #334155;">
+                @php
+                    $tembusanTampil = $surat->tembusan_formatted;
+                @endphp
+                @if($tembusanTampil)
+                <div style="margin-top: 30px; border-top: 1px dashed #cbd5e1; padding-top: 10px; font-size: 10pt; color: #334155; page-break-inside: avoid;">
                     <div style="font-weight: bold; margin-bottom: 4px;">Tembusan:</div>
-                    <div style="white-space: pre-wrap;">{{ $surat->tembusan }}</div>
+                    <div style="white-space: pre-wrap;">{{ $tembusanTampil }}</div>
                 </div>
                 @endif
             </div>
@@ -218,6 +293,7 @@
     </div>
 
     <!-- Aksi -->
+    @if(!Auth::user()->isAdminRektorat())
     <div style="margin-top: 24px; display: flex; gap: 12px; flex-wrap: wrap;">
         @if(in_array($surat->status_surat, ['draft','revisi']))
         <a href="{{ route('surat-keluar.edit', $surat->id_surat_keluar) }}" style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; background: #059669; color: #fff; border-radius: 8px; font-size: 13px; font-weight: 600; text-decoration: none;"><i class="bi bi-pencil-fill"></i> Edit Draft</a>
@@ -240,9 +316,15 @@
         @endif
         @endif
 
-        <a href="{{ route('surat-keluar.cetak', $surat->id_surat_keluar) }}" target="_blank" style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; background: #7c3aed; color: #fff; border-radius: 8px; font-size: 13px; font-weight: 600; text-decoration: none;">
-            <i class="bi bi-printer-fill"></i> Cetak Dokumen / PDF
-        </a>
+        @if($surat->sudahDiAcc())
+            <button type="button" onclick="bukaModalCetakTtd('{{ route('surat-keluar.cetak', $surat->id_surat_keluar) }}')" style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; background: #7c3aed; color: #fff; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;">
+                <i class="bi bi-printer-fill"></i> Cetak Dokumen / PDF
+            </button>
+        @else
+            <button type="button" disabled style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; background: #cbd5e1; color: #64748b; border: 1px solid #94a3b8; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: not-allowed;" title="Dapat dicetak setelah disetujui (ACC)">
+                <i class="bi bi-lock-fill"></i> Cetak Dokumen / PDF (Menunggu ACC)
+            </button>
+        @endif
 
         @if(in_array($surat->status_surat, ['disetujui', 'terkirim', 'sudah_dibaca']))
         <form action="{{ route('surat-keluar.arsipkan', $surat->id_surat_keluar) }}" method="POST" style="display: inline;">
@@ -254,12 +336,67 @@
         @endif
 
         @if(in_array($surat->status_surat, ['draft','revisi']))
-        <form action="{{ route('surat-keluar.destroy', $surat->id_surat_keluar) }}" method="POST" style="display: inline;" onsubmit="return confirm('Hapus draft surat ini?')">
+        <form action="{{ route('surat-keluar.destroy', $surat->id_surat_keluar) }}" method="POST" style="display: inline;" data-confirm="Hapus draft surat ini?" data-confirm-title="Hapus Draft" data-confirm-type="danger">
             @csrf @method('DELETE')
             <button type="submit" style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; background: #dc2626; color: #fff; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;"><i class="bi bi-trash-fill"></i> Hapus Draft</button>
         </form>
         @endif
     </div>
+    @endif
+</div>
+
+<!-- Card Berkas Lampiran Dokumen (Item 8) -->
+<div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; margin-top: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+        <div style="font-size: 15px; font-weight: 700; color: #0f172a; display: flex; align-items: center; gap: 8px;">
+            <i class="bi bi-paperclip" style="color: #2563eb; font-size: 18px;"></i> Berkas Lampiran Surat
+            <span style="font-size: 12px; background: #e0f2fe; color: #0284c7; padding: 2px 8px; border-radius: 6px; font-weight: 600;">
+                {{ $surat->berkasLampiran ? $surat->berkasLampiran->count() : 0 }} Berkas
+            </span>
+        </div>
+        @if(in_array($surat->status_surat, ['draft', 'revisi']))
+            <a href="{{ route('surat-keluar.edit', $surat->id_surat_keluar) }}" style="font-size: 12px; color: #2563eb; text-decoration: none; font-weight: 600;">
+                <i class="bi bi-plus-circle"></i> Tambah / Kelola Lampiran
+            </a>
+        @endif
+    </div>
+
+    @if($surat->berkasLampiran && $surat->berkasLampiran->count() > 0)
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px;">
+            @foreach($surat->berkasLampiran as $lamp)
+                <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border: 1px solid #e2e8f0; border-radius: 8px; background: #f8fafc; transition: all 0.15s ease;" onmouseover="this.style.borderColor='#3b82f6'; this.style.background='#f0fdf4';" onmouseout="this.style.borderColor='#e2e8f0'; this.style.background='#f8fafc';">
+                    <div style="display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1;">
+                        <div style="width: 32px; height: 32px; border-radius: 6px; background: #dbeafe; color: #1d4ed8; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0;">
+                            @if(str_contains($lamp->mime_type ?? '', 'pdf'))
+                                <i class="bi bi-file-earmark-pdf-fill" style="color: #dc2626;"></i>
+                            @elseif(str_contains($lamp->mime_type ?? '', 'image'))
+                                <i class="bi bi-file-earmark-image-fill" style="color: #059669;"></i>
+                            @elseif(str_contains($lamp->mime_type ?? '', 'spreadsheet') || str_contains($lamp->nama_file, 'xls'))
+                                <i class="bi bi-file-earmark-excel-fill" style="color: #16a34a;"></i>
+                            @else
+                                <i class="bi bi-file-earmark-word-fill" style="color: #2563eb;"></i>
+                            @endif
+                        </div>
+                        <div style="min-width: 0; flex: 1;">
+                            <div style="font-size: 13px; font-weight: 600; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="{{ $lamp->nama_asli }}">
+                                {{ $lamp->nama_asli }}
+                            </div>
+                            <div style="font-size: 11px; color: #64748b;">
+                                {{ $lamp->formatted_ukuran }}
+                            </div>
+                        </div>
+                    </div>
+                    <a href="{{ $lamp->file_url }}" target="_blank" download="{{ $lamp->nama_asli }}" style="padding: 5px 10px; background: #2563eb; color: #fff; border-radius: 6px; font-size: 12px; text-decoration: none; font-weight: 600; margin-left: 8px; flex-shrink: 0;" title="Unduh berkas">
+                        <i class="bi bi-download"></i> Unduh
+                    </a>
+                </div>
+            @endforeach
+        </div>
+    @else
+        <div style="font-size: 13px; color: #94a3b8; font-style: italic; padding: 6px 0;">
+            Tidak ada berkas lampiran yang diunggah untuk naskah surat ini.
+        </div>
+    @endif
 </div>
 
 <!-- Riwayat Persetujuan -->
@@ -275,9 +412,17 @@
                 <i class="bi bi-{{ $acc->status === 'disetujui' ? 'check-lg' : ($acc->status === 'ditolak' ? 'x-lg' : 'clock') }}"></i>
             </div>
             <div style="flex: 1;">
-                <div style="font-size: 14px; font-weight: 600; color: #0f172a;">Tahap {{ $acc->tahap_ke }}</div>
+                <div style="font-size: 14px; font-weight: 600; color: #0f172a;">
+                    {{ $acc->nama_tahap ?: 'Tahap ' . $acc->tahap_ke }}
+                    @if($acc->revisi_ke > 0)
+                        <span style="font-size: 11px; background: #fee2e2; color: #991b1b; padding: 1px 6px; border-radius: 4px; font-weight: 600; margin-left: 6px;">Putaran {{ $acc->revisi_ke }}</span>
+                    @endif
+                    @if($acc->is_paralel)
+                        <span style="font-size: 11px; background: #e0e7ff; color: #3730a3; padding: 1px 6px; border-radius: 4px; font-weight: 600; margin-left: 4px;">Paralel</span>
+                    @endif
+                </div>
                 <div style="font-size: 12px; color: #64748b;">
-                    @if($acc->pemeriksa) Oleh: {{ $acc->pemeriksa->name }} @endif
+                    @if($acc->pemeriksa) Oleh: {{ $acc->pemeriksa->nama ?? $acc->pemeriksa->name }} @elseif($acc->userTujuan) Ditugaskan kepada: {{ $acc->userTujuan->nama }} @endif
                     @if($acc->tanggal) · {{ \App\Services\ArsitaService::tglIndo($acc->tanggal) }} @endif
                 </div>
                 @if($acc->catatan_penolakan)
@@ -292,4 +437,115 @@
 @endif
 
 </div>
+
+@if($surat->sudahDiAcc())
+{{-- Modal Dialog Pilihan Jenis Tanda Tangan Cetak --}}
+<div id="modal-pilihan-ttd" class="arsita-modal-overlay" style="pointer-events: none;">
+    <div class="arsita-modal-card" style="max-width: 480px; text-align: left; padding: 24px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #e2e8f0;">
+            <div style="font-size: 16px; font-weight: 700; color: #0f172a; display: flex; align-items: center; gap: 8px;">
+                <i class="bi bi-printer-fill" style="color: #7c3aed;"></i> Pilihan Tanda Tangan Cetak
+            </div>
+            <button type="button" onclick="tutupModalCetakTtd()" style="background: none; border: none; font-size: 20px; color: #94a3b8; cursor: pointer; padding: 0; line-height: 1;">&times;</button>
+        </div>
+
+        <p style="font-size: 13px; color: #64748b; margin: 0 0 16px 0;">
+            Pilih bagaimana tanda tangan pimpinan ditampilkan pada lembar cetak / file PDF:
+        </p>
+
+        <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px;">
+            <label style="display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border: 1.5px solid #3b82f6; background: #eff6ff; border-radius: 10px; cursor: pointer;" id="label-opsi-tempel">
+                <input type="radio" name="pilihan_ttd_mode" value="tempel" checked onchange="updateOpsiTtdStyle()" style="margin-top: 3px; accent-color: #2563eb;">
+                <div>
+                    <div style="font-size: 13.5px; font-weight: 700; color: #1e3a8a;">
+                        🖼️ Tanda Tangan Tempel (Foto Digital) <span style="font-size: 11px; background: #dbeafe; color: #1d4ed8; padding: 1px 6px; border-radius: 4px; margin-left: 4px;">Default</span>
+                    </div>
+                    <div style="font-size: 12px; color: #3b82f6; margin-top: 2px;">
+                        Gambar tanda tangan pimpinan ikut dicetak otomatis pada dokumen.
+                    </div>
+                </div>
+            </label>
+
+            <label style="display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border: 1.5px solid #e2e8f0; background: #ffffff; border-radius: 10px; cursor: pointer;" id="label-opsi-basah">
+                <input type="radio" name="pilihan_ttd_mode" value="basah" onchange="updateOpsiTtdStyle()" style="margin-top: 3px; accent-color: #059669;">
+                <div>
+                    <div style="font-size: 13.5px; font-weight: 700; color: #0f172a;">
+                        ✍️ Tanda Tangan Basah (Kertas Kosong)
+                    </div>
+                    <div style="font-size: 12px; color: #64748b; margin-top: 2px;">
+                        Ruang tanda tangan dikosongkan agar pimpinan menandatangani langsung dengan pena di atas kertas.
+                    </div>
+                </div>
+            </label>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 10px;">
+            <button type="button" onclick="tutupModalCetakTtd()" style="padding: 8px 16px; background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;">
+                Batal
+            </button>
+            <button type="button" onclick="eksekusiCetakTtd()" style="padding: 8px 20px; background: #7c3aed; color: #fff; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+                <i class="bi bi-printer"></i> Buka Cetak / PDF
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    var urlTargetCetak = '';
+
+    function bukaModalCetakTtd(url) {
+        urlTargetCetak = url;
+        var modal = document.getElementById('modal-pilihan-ttd');
+        if (modal) {
+            modal.style.pointerEvents = 'all';
+            modal.classList.add('modal-visible');
+        }
+    }
+
+    function tutupModalCetakTtd() {
+        var modal = document.getElementById('modal-pilihan-ttd');
+        if (modal) {
+            modal.classList.remove('modal-visible');
+            modal.style.pointerEvents = 'none';
+        }
+    }
+
+    function updateOpsiTtdStyle() {
+        var mode = document.querySelector('input[name="pilihan_ttd_mode"]:checked').value;
+        var labelTempel = document.getElementById('label-opsi-tempel');
+        var labelBasah = document.getElementById('label-opsi-basah');
+
+        if (mode === 'tempel') {
+            labelTempel.style.borderColor = '#3b82f6';
+            labelTempel.style.background = '#eff6ff';
+            labelBasah.style.borderColor = '#e2e8f0';
+            labelBasah.style.background = '#ffffff';
+        } else {
+            labelBasah.style.borderColor = '#059669';
+            labelBasah.style.background = '#f0fdf4';
+            labelTempel.style.borderColor = '#e2e8f0';
+            labelTempel.style.background = '#ffffff';
+        }
+    }
+
+    function eksekusiCetakTtd() {
+        var mode = document.querySelector('input[name="pilihan_ttd_mode"]:checked').value;
+        var urlFinal = urlTargetCetak + (urlTargetCetak.indexOf('?') >= 0 ? '&' : '?') + 'ttd=' + mode;
+        window.open(urlFinal, '_blank');
+        tutupModalCetakTtd();
+    }
+
+    // Tutup saat klik di luar kartu dialog
+    document.addEventListener('DOMContentLoaded', function () {
+        var modal = document.getElementById('modal-pilihan-ttd');
+        if (modal) {
+            modal.addEventListener('click', function (e) {
+                if (e.target === modal) {
+                    tutupModalCetakTtd();
+                }
+            });
+        }
+    });
+</script>
+@endif
 @endsection

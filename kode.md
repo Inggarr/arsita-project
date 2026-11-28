@@ -7,7 +7,7 @@ B-0001/Un.30/R.III/PP.04/10/2026
 3. R.III = yang menandatangani surat
 4. 10/2026 = bulan & tahun
 
-
+w
 I. KODE JABATAN PENANDATANGAN
 A. Rektor dan Wakil Rektor
 - Rektor = R

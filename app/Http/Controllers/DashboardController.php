@@ -14,6 +14,9 @@ class DashboardController extends Controller
     public function index()
     {
         $user = Auth::user();
+        if ($user->isAdminRektorat()) {
+            return $this->adminDashboard();
+        }
         $isRektorat = $user->isAdminRektorat() || ($user->unit && $user->unit->level === 'rektorat');
         $role = $user->role ? $user->role->nama_role : '';
 
@@ -165,6 +168,83 @@ class DashboardController extends Controller
             'recentSuratKeluar',
             'activeDisposisi',
             'pendingAccList'
+        ));
+    }
+
+    private function adminDashboard()
+    {
+        $unitPerLevel = \App\Models\Unit::selectRaw('level, count(*) as total')
+            ->groupBy('level')
+            ->pluck('total', 'level');
+        $totalUnit = $unitPerLevel->sum();
+
+        $userPerStatus = User::selectRaw('status, count(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+        $totalPengguna = $userPerStatus->sum();
+        $penggunaAktif = (int) ($userPerStatus['aktif'] ?? 0);
+        $penggunaNonaktif = (int) ($userPerStatus['nonaktif'] ?? 0);
+
+        $userPerRole = User::join('roles', 'users.id_role', '=', 'roles.id_role')
+            ->selectRaw('roles.nama_role, count(*) as total')
+            ->groupBy('roles.nama_role')
+            ->pluck('total', 'nama_role');
+
+        $unitTanpaPimpinan = \App\Models\Unit::whereDoesntHave('users', function ($q) {
+            $q->where('id_role', 4)->where('status', 'aktif');
+        })->orderBy('nama_unit')->get(['id_unit', 'nama_unit', 'level']);
+
+        $smPerStatus = SuratMasuk::selectRaw('status_arsip, count(*) as total')
+            ->groupBy('status_arsip')
+            ->pluck('total', 'status_arsip');
+        $totalSuratMasuk = $smPerStatus->sum();
+
+        $skPerStatus = SuratKeluar::selectRaw('status_surat, count(*) as total')
+            ->groupBy('status_surat')
+            ->pluck('total', 'status_surat');
+        $totalSuratKeluar = $skPerStatus->sum();
+
+        $dispPerStatus = DisposisiTujuan::selectRaw('status, count(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+        $totalDisposisi = $dispPerStatus->sum();
+
+        $startDate = now()->subMonths(11)->startOfMonth()->toDateString();
+        $smDates = SuratMasuk::whereDate('tanggal_terima', '>=', $startDate)->pluck('tanggal_terima');
+        $skDates = SuratKeluar::whereDate('tanggal_draft', '>=', $startDate)->pluck('tanggal_draft');
+        $dispDates = \App\Models\Disposisi::whereDate('tanggal_kirim', '>=', $startDate)->pluck('tanggal_kirim');
+
+        $smByMonth = $smDates->groupBy(fn ($d) => \Carbon\Carbon::parse($d)->format('Y-m'))->map->count();
+        $skByMonth = $skDates->groupBy(fn ($d) => \Carbon\Carbon::parse($d)->format('Y-m'))->map->count();
+        $dispByMonth = $dispDates->groupBy(fn ($d) => \Carbon\Carbon::parse($d)->format('Y-m'))->map->count();
+
+        $trenBulanan = [];
+        for ($i = 11; $i >= 0; $i--) {
+            $dt = now()->subMonths($i);
+            $ym = $dt->format('Y-m');
+            $trenBulanan[] = [
+                'bulan' => $dt->translatedFormat('M Y'),
+                'sm' => (int) ($smByMonth[$ym] ?? 0),
+                'sk' => (int) ($skByMonth[$ym] ?? 0),
+                'disp' => (int) ($dispByMonth[$ym] ?? 0),
+            ];
+        }
+
+        return view('dashboard.admin', compact(
+            'unitPerLevel',
+            'totalUnit',
+            'totalPengguna',
+            'penggunaAktif',
+            'penggunaNonaktif',
+            'userPerRole',
+            'unitTanpaPimpinan',
+            'smPerStatus',
+            'totalSuratMasuk',
+            'skPerStatus',
+            'totalSuratKeluar',
+            'dispPerStatus',
+            'totalDisposisi',
+            'trenBulanan'
         ));
     }
 }

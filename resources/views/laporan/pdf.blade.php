@@ -258,6 +258,11 @@
             }
         }
     </style>
+<style>
+@page { size: A4 {{ $orientasi ?? 'landscape' }}; margin: 12mm; }
+thead { display: table-header-group; }
+tr { page-break-inside: avoid; }
+</style>
 </head>
 <body>
 

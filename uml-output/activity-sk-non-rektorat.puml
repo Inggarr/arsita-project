@@ -1,0 +1,77 @@
+@startuml
+' ==============================================================================
+' ARSITA - Activity Diagram Surat Keluar Unit Non-Rektorat
+' Sumber Kode: 
+'   - app/Http/Controllers/SuratKeluarController.php (baris 97-150, 581-663)
+'   - app/Http/Controllers/PersetujuanController.php (baris 85-360, 520-560)
+'   - app/Services/ArsitaService.php (baris 104-252, 445-470)
+' ==============================================================================
+
+skinparam roundcorner 8
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam swimlaneWrapTitleWidth 100
+
+|#F1F5F9|Staff TU / Admin Unit|
+|#EFF6FF|Sistem ARSITA|
+|#F0FDF4|Pimpinan Unit (Dekan/Kaprodi)|
+
+|Staff TU / Admin Unit|
+start
+:<b>AKN-01</b>: Input perihal, jenis, sifat, tujuan & unggah lampiran;
+
+|Sistem ARSITA|
+:<b>AKN-02</b>: Simpan draft naskah\n(status_surat = 'draft');
+
+|Staff TU / Admin Unit|
+:<b>AKN-03</b>: Klik tombol "Ajukan Persetujuan";
+
+|Sistem ARSITA|
+if (<b>AKN-04</b>: Status surat sebelumnya 'revisi'?) then (ya)
+    if (<b>AKN-05</b>: Draft sudah diedit perbaikan?) then (belum)
+        :<b>AKN-06</b>: Munculkan pesan error perbaiki draft;
+        |Staff TU / Admin Unit|
+        :<b>AKN-07</b>: Perbaiki isi draft surat;
+        detach
+    else (sudah)
+    endif
+else (tidak)
+endif
+
+:<b>AKN-08</b>: Buat 1 record acc_surat_keluar (tahap_ke = 1, status = 'menunggu');
+:<b>AKN-09</b>: Update status_surat = 'menunggu_acc';
+:<b>AKN-10</b>: Kirim notifikasi in-app & email ke Pimpinan Unit;
+
+|Pimpinan Unit (Dekan/Kaprodi)|
+:<b>AKN-11</b>: Buka menu Persetujuan & telaah isi draft;
+if (<b>AKN-12</b>: Keputusan Pimpinan?) then (Tolak / Revisi)
+    :<b>AKN-13</b>: Masukkan catatan alasan revisi;
+    |Sistem ARSITA|
+    :<b>AKN-14</b>: Update acc = 'ditolak', status_surat = 'revisi', sudah_direvisi = false;
+    :<b>AKN-15</b>: Kirim notifikasi revisi ke Staf TU;
+    |Staff TU / Admin Unit|
+    :<b>AKN-16</b>: Terima notifikasi & edit draft sesuai catatan;
+    detach
+else (Setuju / ACC)
+    |Pimpinan Unit (Dekan/Kaprodi)|
+    :<b>AKN-17</b>: Bubuhkan tanda tangan digital (ACC);
+endif
+
+|Sistem ARSITA|
+:<b>AKN-18</b>: Update acc = 'disetujui';
+:<b>AKN-19</b>: Eksekusi transaksi DB lockForUpdate()\nGenerate Nomor Surat Resmi;
+:<b>AKN-20</b>: Simpan record ke tabel nomor_surat;
+
+if (<b>AKN-21</b>: Ada tujuan unit internal?) then (ya)
+    :<b>AKN-22</b>: Generate surat_masuk otomatis di unit tujuan;
+    :<b>AKN-23</b>: Update status_surat = 'terkirim';
+else (tidak / eksternal)
+    :<b>AKN-24</b>: Update status_surat = 'disetujui';
+endif
+
+|Staff TU / Admin Unit|
+:<b>AKN-25</b>: Cetak naskah dinas resmi (opsi tempel / basah);
+stop
+
+@enduml

@@ -1,0 +1,46 @@
+%% ==============================================================================
+%% ARSITA - Flowchart Surat Keluar Unit Non-Rektorat (Fakultas / Prodi / Lembaga)
+%% Sumber Kode: 
+%%   - app/Http/Controllers/SuratKeluarController.php (baris 97-150, 581-663)
+%%   - app/Http/Controllers/PersetujuanController.php (baris 85-360, 520-560)
+%%   - app/Services/ArsitaService.php (baris 104-252, 445-470)
+%% ==============================================================================
+
+flowchart TD
+    %% Styling
+    classDef startEnd fill:#1e293b,stroke:#0f172a,stroke-width:2px,color:#fff;
+    classDef process fill:#f8fafc,stroke:#3b82f6,stroke-width:2px,color:#1e293b;
+    classDef decision fill:#eff6ff,stroke:#2563eb,stroke-width:2px,color:#1e293b;
+    classDef reject fill:#fef2f2,stroke:#ef4444,stroke-width:2px,color:#991b1b;
+    classDef approve fill:#f0fdf4,stroke:#22c55e,stroke-width:2px,color:#166534;
+
+    FKN01(["<b>Mulai</b>: Inisiasi Surat Keluar"]):::startEnd --> FKN02["<b>FKN-02</b>: Staf TU input data naskah, sifat, tujuan & unggah lampiran<br><i>(SuratKeluarController@store)</i>"]:::process
+    FKN02 --> FKN03["<b>FKN-03</b>: Sistem simpan naskah<br><b>status_surat = 'draft'</b>"]:::process
+    FKN03 --> FKN04["<b>FKN-04</b>: Staf TU klik 'Ajukan Persetujuan'<br><i>(SuratKeluarController@ajukan)</i>"]:::process
+    
+    FKN04 --> FKN05{"<b>FKN-05</b>: Apakah sebelumnya<br>berstatus 'revisi'?"}:::decision
+    FKN05 -- "Ya" --> FKN06{"<b>FKN-06</b>: Apakah draft<br>sudah diedit perbaikan?<br><i>(sudah_direvisi == true)</i>"}:::decision
+    FKN06 -- "Belum" --> FKN07["<b>FKN-07</b>: Tolak Pengajuan: Munculkan peringatan wajib perbaiki draft"]:::reject
+    FKN07 --> FKN03
+    FKN06 -- "Sudah" --> FKN08["<b>FKN-08</b>: Buat 1 record acc_surat_keluar (tahap_ke = 1)<br><i>(ArsitaService::hitungTahapAcc)</i>"]:::process
+    FKN05 -- "Tidak (Baru)" --> FKN08
+
+    FKN08 --> FKN09["<b>FKN-09</b>: Update <b>status_surat = 'menunggu_acc'</b><br>Kirim notifikasi in-app & email ke Pimpinan Unit"]:::process
+    FKN09 --> FKN10["<b>FKN-10</b>: Pimpinan Unit buka menu Persetujuan<br><i>(PersetujuanController@show)</i>"]:::process
+    FKN10 --> FKN11{"<b>FKN-11</b>: Keputusan Pimpinan Unit<br><i>(PersetujuanController@proses)</i>"}:::decision
+
+    FKN11 -- "Tolak / Revisi" --> FKN12["<b>FKN-12</b>: Pimpinan isi catatan revisi.<br>acc status = 'ditolak', <b>status_surat = 'revisi'</b>,<br>sudah_direvisi = false"]:::reject
+    FKN12 --> FKN13["<b>FKN-13</b>: Kirim notifikasi revisi ke Staf TU"]:::reject
+    FKN13 --> FKN03
+
+    FKN11 -- "Setuju (ACC)" --> FKN14["<b>FKN-14</b>: Bubuhkan TTD Digital Pimpinan<br>acc status = 'disetujui'"]:::approve
+    FKN14 --> FKN15["<b>FKN-15</b>: Jalankan transaksi kunci baris <b>lockForUpdate()</b><br>Generate Nomor Surat Resmi otomatis<br><i>(ArsitaService::generateNomorSurat)</i>"]:::approve
+    FKN15 --> FKN16["<b>FKN-16</b>: Simpan ke tabel <b>nomor_surat</b> & hubungkan ke surat_keluar"]:::approve
+
+    FKN16 --> FKN17{"<b>FKN-17</b>: Apakah ada tujuan<br>unit internal / tembusan?"}:::decision
+    FKN17 -- "Ya" --> FKN18["<b>FKN-18</b>: Buat <b>surat_masuk</b> otomatis di unit target.<br>Update <b>status_surat = 'terkirim'</b>"]:::approve
+    FKN17 -- "Tidak (Eksternal)" --> FKN19["<b>FKN-19</b>: Update <b>status_surat = 'disetujui'</b>"]:::approve
+
+    FKN18 --> FKN20["<b>FKN-20</b>: Surat sah, siap dicetak (mode tempel / basah)<br><i>(SuratKeluarController@cetak)</i>"]:::process
+    FKN19 --> FKN20
+    FKN20 --> FKN21(["<b>Selesai</b>"]):::startEnd

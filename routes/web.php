@@ -6,6 +6,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DisposisiController;
 use App\Http\Controllers\MasterDataController;
 use App\Http\Controllers\NotifikasiController;
+use App\Http\Controllers\PantauUnitController;
 use App\Http\Controllers\PengaturanController;
 use App\Http\Controllers\PenggunaController;
 use App\Http\Controllers\PersetujuanController;
@@ -51,12 +52,13 @@ Route::middleware('auth')->group(function () {
         Route::put('/{id}', [SuratKeluarController::class, 'update'])->name('update');
         Route::delete('/{id}', [SuratKeluarController::class, 'destroy'])->name('destroy');
         Route::post('/{id}/ajukan', [SuratKeluarController::class, 'ajukan'])->name('ajukan');
+        Route::delete('/{id}/lampiran/{id_lampiran}', [SuratKeluarController::class, 'hapusLampiran'])->name('lampiran.destroy');
         Route::post('/{id}/arsipkan', [SuratKeluarController::class, 'arsipkan'])->name('arsipkan');
         Route::get('/{id}/cetak', [SuratKeluarController::class, 'cetak'])->name('cetak');
     });
 
-    // Persetujuan / ACC Surat Keluar (Hanya Pimpinan & Admin Rektorat)
-    Route::prefix('persetujuan')->name('persetujuan.')->middleware('role:pimpinan,admin_rektorat')->group(function () {
+    // Persetujuan / ACC Surat Keluar (Hanya Pimpinan)
+    Route::prefix('persetujuan')->name('persetujuan.')->middleware('role:pimpinan')->group(function () {
         Route::get('/', [PersetujuanController::class, 'index'])->name('index');
         Route::get('/{id}', [PersetujuanController::class, 'show'])->name('show');
         Route::post('/{id}/proses', [PersetujuanController::class, 'proses'])->name('proses');
@@ -76,6 +78,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/buat/{surat_masuk_id}', [DisposisiController::class, 'create'])->name('create');
         Route::post('/', [DisposisiController::class, 'store'])->name('store');
         Route::get('/{id}', [DisposisiController::class, 'show'])->name('show');
+        Route::get('/{id}/surat', [DisposisiController::class, 'lihatSurat'])->name('surat');
         Route::get('/{id}/lacak', [DisposisiController::class, 'lacak'])->name('lacak');
         Route::post('/{id}/tindak-lanjut', [DisposisiController::class, 'tindakLanjut'])->name('tindak-lanjut');
         Route::post('/{id}/arsipkan', [DisposisiController::class, 'arsipkan'])->name('arsipkan');
@@ -113,20 +116,40 @@ Route::middleware('auth')->group(function () {
         Route::delete('/{id}', [PenggunaController::class, 'destroy'])->name('destroy');
     });
 
+    // Pemantauan per Unit (Hanya Admin Rektorat, Read-Only)
+    Route::prefix('admin/pantau')->name('admin.pantau.')->middleware('role:admin_rektorat')->group(function () {
+        Route::get('/surat-masuk', [PantauUnitController::class, 'suratMasukUnits'])->name('surat-masuk');
+        Route::get('/surat-masuk/{unit}', [PantauUnitController::class, 'suratMasukDetail'])->name('surat-masuk.unit');
+        Route::get('/surat-keluar', [PantauUnitController::class, 'suratKeluarUnits'])->name('surat-keluar');
+        Route::get('/surat-keluar/{unit}', [PantauUnitController::class, 'suratKeluarDetail'])->name('surat-keluar.unit');
+        Route::get('/disposisi', [PantauUnitController::class, 'disposisiUnits'])->name('disposisi');
+        Route::get('/disposisi/{unit}', [PantauUnitController::class, 'disposisiDetail'])->name('disposisi.unit');
+    });
+
     // Arsip (Bisa dibuka oleh seluruh staf yang terautentikasi sesuai unitnya)
     Route::get('/arsip', [ArsipLaporanController::class, 'arsip'])->name('arsip.index');
     Route::delete('/arsip/disposisi/bulk', [ArsipLaporanController::class, 'hapusArsipDisposisiBulk'])->name('arsip.disposisi.hapus-bulk');
     Route::delete('/arsip/disposisi/{id}', [ArsipLaporanController::class, 'hapusArsipDisposisi'])->name('arsip.disposisi.hapus');
 
     // Laporan & Rekap Ekspor (Pimpinan, Staff TU, & Administrator)
-    Route::middleware('role:pimpinan,admin_rektorat,admin_unit,staff_tu')->group(function () {
+    Route::middleware('role:pimpinan,admin_rektorat,staff_tu')->group(function () {
         Route::get('/laporan', [ArsipLaporanController::class, 'laporan'])->name('laporan.index');
         Route::get('/laporan/pdf', [ArsipLaporanController::class, 'laporanPdf'])->name('laporan.pdf');
         Route::get('/laporan/excel', [ArsipLaporanController::class, 'laporanExcel'])->name('laporan.excel');
     });
 
-    // Pengaturan Sistem (Admin Rektorat, Admin Unit & Staff TU / Sekretaris)
-    Route::prefix('pengaturan')->name('pengaturan.')->middleware('role:admin_rektorat,admin_unit,staff_tu')->group(function () {
+    // Unit Organisasi (Hanya Admin Rektorat)
+    Route::middleware('role:admin_rektorat')->group(function () {
+        Route::get('/unit-organisasi', [PengaturanController::class, 'unitOrganisasiIndex'])->name('unit-organisasi.index');
+        Route::get('/unit-organisasi/{id}', [PengaturanController::class, 'unitOrganisasiShow'])->name('unit-organisasi.show');
+        Route::get('/unit-organisasi/{id}/edit', [PengaturanController::class, 'unitOrganisasiEdit'])->name('unit-organisasi.edit');
+        Route::post('/pengaturan/unit', [PengaturanController::class, 'unitStore'])->name('pengaturan.unit.store');
+        Route::put('/pengaturan/unit/{id}', [PengaturanController::class, 'unitUpdate'])->name('pengaturan.unit.update');
+        Route::delete('/pengaturan/unit/{id}', [PengaturanController::class, 'unitDestroy'])->name('pengaturan.unit.destroy');
+    });
+
+    // Pengaturan Sistem (Admin Rektorat & Staff TU / Sekretaris)
+    Route::prefix('pengaturan')->name('pengaturan.')->middleware('role:admin_rektorat,staff_tu')->group(function () {
         Route::get('/', [PengaturanController::class, 'index'])->name('index');
         Route::post('/format-nomor', [PengaturanController::class, 'formatNomorStore'])->name('format-nomor.store');
         Route::put('/format-nomor/{id}', [PengaturanController::class, 'formatNomorUpdate'])->name('format-nomor.update');
@@ -134,6 +157,7 @@ Route::middleware('auth')->group(function () {
         Route::patch('/format-nomor/{id}/setel-nomor', [PengaturanController::class, 'setelNomorTerakhir'])->name('format-nomor.setel-nomor');
         Route::put('/kop-surat', [PengaturanController::class, 'updateKopSurat'])->name('kop-surat.update');
         Route::put('/format-surat', [PengaturanController::class, 'updateFormatSurat'])->name('format-surat.update');
+        Route::put('/tanggal-surat', [PengaturanController::class, 'updateTanggalSurat'])->name('tanggal-surat.update');
 
         // Kategori & Jenis Surat CRUD
         Route::post('/kategori', [PengaturanController::class, 'kategoriStore'])->name('kategori.store');
@@ -144,20 +168,28 @@ Route::middleware('auth')->group(function () {
         Route::put('/jenis/{id}', [PengaturanController::class, 'jenisUpdate'])->name('jenis.update');
         Route::delete('/jenis/{id}', [PengaturanController::class, 'jenisDestroy'])->name('jenis.destroy');
 
-        // Unit Organisasi CRUD
-        Route::post('/unit', [PengaturanController::class, 'unitStore'])->name('unit.store');
-        Route::put('/unit/{id}', [PengaturanController::class, 'unitUpdate'])->name('unit.update');
-        Route::delete('/unit/{id}', [PengaturanController::class, 'unitDestroy'])->name('unit.destroy');
+        // Unit Organisasi CRUD dipindahkan ke grup role:admin_rektorat di atas
 
         // Klasifikasi / Sifat Surat CRUD
         Route::post('/sifat', [PengaturanController::class, 'sifatStore'])->name('sifat.store');
         Route::put('/sifat/{id}', [PengaturanController::class, 'sifatUpdate'])->name('sifat.update');
         Route::delete('/sifat/{id}', [PengaturanController::class, 'sifatDestroy'])->name('sifat.destroy');
+
+        // Paraf Berjenjang Pengaturan CRUD
+        Route::post('/paraf-berjenjang/toggle', [PengaturanController::class, 'parafBerjenjangToggle'])->name('paraf-berjenjang.toggle');
+        Route::post('/paraf-berjenjang/rantai', [PengaturanController::class, 'rantaiParafStore'])->name('paraf-berjenjang.rantai.store');
+        Route::put('/paraf-berjenjang/rantai/{id}', [PengaturanController::class, 'rantaiParafUpdate'])->name('paraf-berjenjang.rantai.update');
+        Route::delete('/paraf-berjenjang/rantai/{id}', [PengaturanController::class, 'rantaiParafDestroy'])->name('paraf-berjenjang.rantai.destroy');
+        Route::post('/paraf-berjenjang/pemetaan', [PengaturanController::class, 'pemetaanWrStore'])->name('paraf-berjenjang.pemetaan.store');
+        Route::put('/paraf-berjenjang/pemetaan/{id}', [PengaturanController::class, 'pemetaanWrUpdate'])->name('paraf-berjenjang.pemetaan.update');
+        Route::delete('/paraf-berjenjang/pemetaan/{id}', [PengaturanController::class, 'pemetaanWrDestroy'])->name('paraf-berjenjang.pemetaan.destroy');
     });
 
-    // Profil & Tanda Tangan Digital Pimpinan
+    // Profil & Tanda Tangan / Paraf Digital Pimpinan
     Route::get('/profil', [ProfilController::class, 'index'])->name('profil.index');
     Route::put('/profil', [ProfilController::class, 'updateProfil'])->name('profil.update');
     Route::post('/profil/tanda-tangan', [ProfilController::class, 'updateTandaTangan'])->name('profil.tanda-tangan.store');
     Route::delete('/profil/tanda-tangan', [ProfilController::class, 'destroyTandaTangan'])->name('profil.tanda-tangan.destroy');
+    Route::post('/profil/paraf', [ProfilController::class, 'updateParaf'])->name('profil.paraf.store');
+    Route::delete('/profil/paraf', [ProfilController::class, 'destroyParaf'])->name('profil.paraf.destroy');
 });

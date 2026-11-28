@@ -1,0 +1,53 @@
+%% ==============================================================================
+%% ARSITA - Flowchart Surat Keluar Rektorat (Alur Paraf Berjenjang & TTD Pejabat)
+%% Sumber Kode: 
+%%   - app/Http/Controllers/SuratKeluarController.php (baris 581-663)
+%%   - app/Services/ArsitaService.php (baris 270-440, 104-252)
+%%   - app/Http/Controllers/PersetujuanController.php (baris 85-360, 520-560)
+%% ==============================================================================
+
+flowchart TD
+    %% Styling
+    classDef startEnd fill:#1e293b,stroke:#0f172a,stroke-width:2px,color:#fff;
+    classDef process fill:#f8fafc,stroke:#3b82f6,stroke-width:2px,color:#1e293b;
+    classDef decision fill:#eff6ff,stroke:#2563eb,stroke-width:2px,color:#1e293b;
+    classDef reject fill:#fef2f2,stroke:#ef4444,stroke-width:2px,color:#991b1b;
+    classDef approve fill:#f0fdf4,stroke:#22c55e,stroke-width:2px,color:#166534;
+
+    FKR01(["<b>Mulai</b>: Draft Surat Rektorat"]):::startEnd --> FKR02["<b>FKR-02</b>: Staf buat draft, tentukan penandatangan (Rektor/WR),<br>pilih tembusan, dan unggah berkas naskah"]:::process
+    FKR02 --> FKR03["<b>FKR-03</b>: Klik 'Ajukan Persetujuan'<br><i>(SuratKeluarController@ajukan)</i>"]:::process
+    
+    FKR03 --> FKR04["<b>FKR-04</b>: Sistem susun rencana rantai paraf dinamis:<br>1. Kabiro AUAK | 2. WR Bidang (via pemetaan) | 3. Penandatangan Akhir<br><i>(ArsitaService::buatRencanaTahapParaf)</i>"]:::process
+    FKR04 --> FKR05["<b>FKR-05</b>: Buat record <b>acc_surat_keluar</b> berjenjang.<br>Set status_surat = 'menunggu_acc', kirim notif ke Kabiro"]:::process
+
+    %% TAHAP 1: KABIRO
+    FKR05 --> FKR06["<b>FKR-06</b>: Kabiro AUAK telaah permohonan paraf Tahap 1"]:::process
+    FKR06 --> FKR07{"<b>FKR-07</b>: Keputusan Kabiro?"}:::decision
+    FKR07 -- "Tolak" --> FKR08["<b>FKR-08</b>: Isi catatan revisi, status_surat = 'revisi'.<br>Kirim notifikasi revisi ke Staf TU"]:::reject
+    FKR08 --> FKR02
+    FKR07 -- "Setuju" --> FKR09["<b>FKR-09</b>: Bubuhkan Paraf Digital Kabiro.<br>acc Tahap 1 = 'disetujui'"]:::approve
+
+    %% TAHAP 2: WR BIDANG
+    FKR09 --> FKR10{"<b>FKR-10</b>: Apakah Penandatangan Akhir<br>adalah WR Bidang yang sama?"}:::decision
+    FKR10 -- "Ya (Sama)" --> FKR13
+    FKR10 -- "Tidak (Beda/Rektor)" --> FKR11["<b>FKR-11</b>: Aktifkan Tahap 2: Notifikasi ke Wakil Rektor Bidang"]:::process
+    FKR11 --> FKR12{"<b>FKR-12</b>: Keputusan WR Bidang?"}:::decision
+    FKR12 -- "Tolak" --> FKR08
+    FKR12 -- "Setuju" --> FKR13["<b>FKR-13</b>: Bubuhkan Paraf Digital WR Bidang.<br>acc Tahap 2 = 'disetujui'"]:::approve
+
+    %% TAHAP 3: REKTOR / PEJABAT AKHIR
+    FKR13 --> FKR14["<b>FKR-14</b>: Aktifkan Tahap Akhir: Notifikasi ke Pejabat Penandatangan (Rektor)"]:::process
+    FKR14 --> FKR15{"<b>FKR-15</b>: Keputusan Pejabat Akhir?"}:::decision
+    FKR15 -- "Tolak" --> FKR08
+    FKR15 -- "Setuju (ACC)" --> FKR16["<b>FKR-16</b>: Bubuhkan Tanda Tangan Digital Pejabat Akhir.<br>acc Tahap Akhir = 'disetujui'"]:::approve
+
+    %% PENOMORAN OTOMATIS & DISTRIBUSI
+    FKR16 --> FKR17["<b>FKR-17</b>: Eksekusi transaksi DB dengan kunci <b>lockForUpdate()</b><br>Generate Nomor Surat Resmi format otomatis<br><i>(ArsitaService::generateNomorSurat)</i>"]:::approve
+    FKR17 --> FKR18{"<b>FKR-18</b>: Ada tujuan unit internal<br>atau tembusan unit/pejabat?"}:::decision
+    
+    FKR18 -- "Ya" --> FKR19["<b>FKR-19</b>: Generate otomatis <b>surat_masuk</b> di unit-unit target.<br>Update <b>status_surat = 'terkirim'</b>"]:::approve
+    FKR18 -- "Tidak (Eksternal)" --> FKR20["<b>FKR-20</b>: Update <b>status_surat = 'disetujui'</b>"]:::approve
+
+    FKR19 --> FKR21["<b>FKR-21</b>: Naskah resmi terbit, dapat dicetak dengan blok paraf ganda (WR di kiri, Kabiro di kanan)<br><i>(resources/views/surat_keluar/cetak.blade.php)</i>"]:::process
+    FKR20 --> FKR21
+    FKR21 --> FKR22(["<b>Selesai</b>"]):::startEnd

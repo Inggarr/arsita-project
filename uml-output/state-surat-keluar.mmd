@@ -1,0 +1,41 @@
+%% ==============================================================================
+%% ARSITA - State Machine Diagram Status Surat Keluar
+%% Sumber Kode: 
+%%   - app/Models/SuratKeluar.php (kolom status_surat)
+%%   - app/Http/Controllers/SuratKeluarController.php (baris 97-150, 440-520, 581-663, 727-744)
+%%   - app/Http/Controllers/PersetujuanController.php (baris 85-360, 520-560)
+%% ==============================================================================
+
+stateDiagram-v2
+    [*] --> Draft : Staf TU input naskah baru (store)
+
+    state Draft {
+        [*] --> DraftTersimpan
+        DraftTersimpan --> DraftTersimpan : Edit isi naskah / ganti lampiran (update)
+    }
+
+    Draft --> Menunggu_ACC : Klik "Ajukan Persetujuan" (ajukan)\n[Buat record acc_surat_keluar]
+    Draft --> [*] : Hapus draft naskah (destroy)
+
+    state Menunggu_ACC {
+        [*] --> PemeriksaanPimpinan
+        PemeriksaanPimpinan --> ParafBerjenjang : Paraf Tahap 1/2 Disetujui\n[Aktifkan tahap berikutnya]
+        ParafBerjenjang --> PemeriksaanPimpinan
+    }
+
+    Menunggu_ACC --> Revisi : Pimpinan menolak naskah (proses status='ditolak')\n[Isi catatan perbaikan, kirim notif revisi]
+
+    state Revisi {
+        [*] --> MenungguPerbaikan
+        MenungguPerbaikan --> DraftTelahDiperbaiki : Staf TU edit perbaikan naskah\n[Set sudah_direvisi = true, revisi_ke++]
+    }
+
+    Revisi --> Menunggu_ACC : Ajukan kembali setelah perbaikan (ajukan)\n[Wajib sudah_direvisi == true]
+
+    Menunggu_ACC --> Disetujui : Pejabat Akhir ACC (Tanda Tangan Final)\n[Generate Nomor Surat, Tujuan Eksternal Murni]
+    Menunggu_ACC --> Terkirim : Pejabat Akhir ACC (Tanda Tangan Final)\n[Generate Nomor Surat, Distribusi Otomatis ke Target Unit Internal]
+
+    Disetujui --> Diarsipkan : Staf / Admin arsipkan naskah (arsipkan)
+    Terkirim --> Diarsipkan : Staf / Admin arsipkan naskah (arsipkan)
+
+    Diarsipkan --> [*] : Tersimpan permanen di Pusat Arsip

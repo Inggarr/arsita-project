@@ -1,0 +1,95 @@
+%% ==============================================================================
+%% ARSITA - ERD Persuratan Keluar & Penomoran Otomatis
+%% Sumber: Migrasi 2026_10_15_102019, 2026_10_21_045051, 2026_11_07_073355, 
+%%         2026_11_09_073653, 2026_11_09_111012, dll.
+%% ==============================================================================
+
+erDiagram
+    SURAT_KELUAR {
+        bigint id_surat_keluar PK
+        string perihal "max 255"
+        text isi_ringkas "nullable"
+        date tanggal_surat
+        string sifat "default biasa"
+        int tujuan_unit_id FK "nullable"
+        text multi_tujuan_unit_ids "nullable, JSON"
+        int parent_surat_keluar_id "nullable"
+        string tujuan_eksternal "nullable, max 255"
+        text tembusan "nullable"
+        text tembusan_unit_ids "nullable, JSON"
+        text tembusan_jabatan_ids "nullable, JSON"
+        string file_surat "nullable, max 255"
+        enum status_surat "draft, menunggu_acc, disetujui, revisi, terkirim, diarsipkan"
+        string status_penerimaan "nullable, max 30"
+        timestamp diterima_pada "nullable"
+        int diterima_oleh FK "nullable"
+        boolean sudah_direvisi "default false"
+        text catatan_revisi_terakhir "nullable"
+        int revisi_ke "default 0"
+        bigint id_unit FK
+        bigint kategori_id FK "nullable"
+        bigint id_jenis_surat FK
+        int dibuat_oleh FK
+        int penandatangan_user_id FK "nullable"
+        int wakil_rektor_user_id FK "nullable"
+        text paraf_koordinasi_ids "nullable, JSON"
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    ACC_SURAT_KELUAR {
+        bigint id_acc PK
+        bigint id_surat_keluar FK
+        int tahap_ke "default 1"
+        int disetujui_oleh FK "nullable"
+        int user_id_tujuan FK "nullable"
+        string nama_tahap "nullable, max 100"
+        string tipe_tahap "nullable, max 50"
+        tinyint is_paralel "default 0"
+        int grup_tahap "nullable"
+        int revisi_ke "default 0"
+        enum status "menunggu, disetujui, ditolak"
+        text catatan "nullable"
+        timestamp tanggal_acc "nullable"
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    NOMOR_SURAT {
+        bigint id_nomor PK
+        bigint id_surat_keluar FK
+        string nomor_surat "max 100"
+        date tanggal_nomor "nullable"
+        int tahun "nullable"
+        bigint id_unit FK "nullable"
+        bigint id_jenis_surat FK "nullable"
+        bigint kategori_id FK "nullable"
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    FORMAT_NOMOR {
+        bigint id_format PK
+        bigint id_unit FK
+        bigint id_jenis_surat FK
+        bigint kategori_id FK "nullable"
+        string format_nomor "max 100"
+        int nomor_terakhir "default 0"
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    LAMPIRAN_SURAT_KELUAR {
+        bigint id_lampiran PK
+        int id_surat_keluar FK
+        string nama_file "max 255"
+        string nama_asli "max 255"
+        string mime_type "nullable, max 100"
+        bigint ukuran_file "default 0"
+        timestamp created_at
+    }
+
+    SURAT_KELUAR ||--o{ ACC_SURAT_KELUAR : "id_surat_keluar"
+    SURAT_KELUAR ||--|| NOMOR_SURAT : "id_surat_keluar"
+    SURAT_KELUAR ||--o{ LAMPIRAN_SURAT_KELUAR : "id_surat_keluar"
+    FORMAT_NOMOR ||--o{ NOMOR_SURAT : "pola_referensi"

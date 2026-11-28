@@ -1,0 +1,44 @@
+%% ==============================================================================
+%% ARSITA - ERD Ringkas (Seluruh Tabel Proyek & Hubungan Relasional)
+%% Sumber: Seluruh File Migrasi di database/migrations/
+%% ==============================================================================
+
+erDiagram
+    ROLES ||--o{ USERS : "id_role"
+    UNITS ||--o{ USERS : "id_unit"
+    UNITS ||--o{ UNITS : "parent_id"
+
+    UNITS ||--o{ SURAT_MASUK : "id_unit"
+    USERS ||--o{ SURAT_MASUK : "dicatat_oleh"
+    SURAT_MASUK ||--o{ SURAT_MASUK_BACA : "surat_masuk_id"
+    USERS ||--o{ SURAT_MASUK_BACA : "user_id"
+
+    UNITS ||--o{ SURAT_KELUAR : "id_unit"
+    USERS ||--o{ SURAT_KELUAR : "dibuat_oleh"
+    USERS ||--o{ SURAT_KELUAR : "penandatangan_user_id"
+    SURAT_KELUAR ||--o{ ACC_SURAT_KELUAR : "id_surat_keluar"
+    USERS ||--o{ ACC_SURAT_KELUAR : "disetujui_oleh"
+    SURAT_KELUAR ||--|| NOMOR_SURAT : "id_surat_keluar"
+    SURAT_KELUAR ||--o{ LAMPIRAN_SURAT_KELUAR : "id_surat_keluar"
+    SURAT_KELUAR ||--o{ SURAT_MASUK : "surat_keluar_id"
+
+    SURAT_MASUK ||--o{ DISPOSISI : "id_surat_masuk"
+    USERS ||--o{ DISPOSISI : "dari_user_id"
+    DISPOSISI ||--o{ DISPOSISI_TUJUAN : "id_disposisi"
+    USERS ||--o{ DISPOSISI_TUJUAN : "ke_user_id"
+    UNITS ||--o{ DISPOSISI_TUJUAN : "ke_unit_id"
+    DISPOSISI_TUJUAN ||--o{ TINDAK_LANJUT : "id_disposisi_tujuan"
+    DISPOSISI_TUJUAN ||--o{ SURAT_MASUK : "asal_disposisi_id"
+
+    USERS ||--o{ ARSIP_DISPOSISI : "id_user"
+    DISPOSISI ||--o{ ARSIP_DISPOSISI : "id_disposisi"
+    DISPOSISI_TUJUAN ||--o{ ARSIP_DISPOSISI : "id_disposisi_tujuan"
+
+    USERS ||--o{ NOTIFIKASI : "user_id"
+    UNITS ||--o{ FORMAT_NOMOR : "id_unit"
+    JENIS_SURAT ||--o{ FORMAT_NOMOR : "id_jenis_surat"
+    KATEGORI_SURAT ||--o{ JENIS_SURAT : "kategori_id"
+
+    UNITS ||--o{ PENGATURAN_RANTAI_PARAF : "id_unit"
+    UNITS ||--o{ PEMETAAN_BIDANG_WR : "id_unit"
+    UNITS ||--o{ PENGATURAN_SURAT : "id_unit"

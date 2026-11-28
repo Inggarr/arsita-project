@@ -14,7 +14,7 @@
             <div class="card-title">Data Surat Masuk {{ $unit_nama }}</div>
             <div class="card-subtitle">Kelola dan catat seluruh surat dinas yang diterima unit</div>
         </div>
-        @if(in_array($role, ['admin_rektorat', 'staff_tu', 'admin_unit']))
+        @if(in_array($role, ['staff_tu']))
             <a href="{{ route('surat-masuk.create') }}" class="btn btn-primary">
                 <i class="bi bi-file-earmark-plus"></i> Catat Surat Masuk
             </a>
@@ -42,8 +42,14 @@
             <option value="diarsipkan" {{ (request('status') == 'diarsipkan' || request('status_arsip') == 'diarsipkan') ? 'selected' : '' }}>Diarsipkan</option>
         </select>
 
+        <select name="tipe" style="flex:1;min-width:150px">
+            <option value="">Semua Tipe</option>
+            <option value="biasa" {{ request('tipe') == 'biasa' ? 'selected' : '' }}>Surat Biasa</option>
+            <option value="tembusan" {{ request('tipe') == 'tembusan' ? 'selected' : '' }}>Tembusan Sahaja</option>
+        </select>
+
         <button type="submit" class="btn btn-secondary">Filter</button>
-        @if(request('q') || request('kategori') || request('kategori_id') || request('status') || request('status_arsip'))
+        @if(request('q') || request('kategori') || request('kategori_id') || request('status') || request('status_arsip') || request('tipe'))
             <a href="{{ route('surat-masuk.index') }}" class="btn btn-secondary">Reset</a>
         @endif
     </form>
@@ -64,10 +70,13 @@
             </thead>
             <tbody>
                 @forelse($suratMasuk as $sm)
-                    <tr>
+                    <tr data-href="{{ route('surat-masuk.show', $sm->id_surat_masuk) }}" title="Klik untuk membuka detail surat masuk">
                         <td>{{ $loop->iteration + ($suratMasuk->currentPage() - 1) * $suratMasuk->perPage() }}</td>
                         <td>
                             <b>{{ $sm->no_surat_asal ?: '-' }}</b>
+                            @if($sm->is_tembusan)
+                                <br><span class="badge" style="background:#e0f2fe; color:#0369a1; border:1px solid #bae6fd; font-weight:600;"><i class="bi bi-info-circle"></i> Tembusan</span>
+                            @endif
                             @if($sm->asal_disposisi_id)
                                 <br><span class="badge badge-purple">Disposisi Atasan</span>
                             @endif
@@ -80,7 +89,7 @@
                         <td>{{ $sm->kategori->nama_kategori ?? 'Umum' }}</td>
                         <td>
                             {!! \App\Services\ArsitaService::badgeStatus($sm->status_arsip) !!}
-                            @if($sm->dibaca_pada)
+                            @if($sm->sudahDibacaOleh(Auth::user()))
                                 <br><small style="color: #059669; font-size: 11px; font-weight: 600;"><i class="bi bi-eye"></i> Sudah Dibaca</small>
                             @else
                                 <br><small style="color: #64748b; font-size: 11px; font-style: italic;"><i class="bi bi-eye-slash"></i> Belum Dibaca</small>
@@ -95,7 +104,7 @@
                                     <a href="{{ route('surat-masuk.edit', $sm->id_surat_masuk) }}" class="btn btn-secondary btn-sm" title="Edit Surat">
                                         <i class="bi bi-pencil"></i>
                                     </a>
-                                    <form action="{{ route('surat-masuk.destroy', $sm->id_surat_masuk) }}" method="POST" style="display:inline;" onsubmit="return confirm('Surat masuk ini akan dihapus secara permanen?')">
+                                    <form action="{{ route('surat-masuk.destroy', $sm->id_surat_masuk) }}" method="POST" style="display:inline;" data-confirm="Surat masuk ini akan dihapus secara permanen?" data-confirm-title="Hapus Surat" data-confirm-type="danger">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="btn btn-secondary btn-sm" style="color: var(--danger);" title="Hapus Surat">
@@ -103,34 +112,21 @@
                                         </button>
                                     </form>
                                 @endif
-                                @if(in_array($role, ['pimpinan', 'staff_tu', 'admin_rektorat', 'admin_unit']) && $sm->status_arsip !== 'diarsipkan')
+                                @if(in_array($role, ['pimpinan', 'staff_tu']) && $sm->status_arsip !== 'diarsipkan')
                                     @if($role === 'staff_tu')
-                                        @if($sm->sudah_diteruskan_ke_pimpinan)
-                                            <span class="badge" style="background: #e0f2fe; color: #0284c7; font-size: 11px; padding: 5px 8px; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px;" title="Surat sudah diteruskan ke pimpinan">
-                                                <i class="bi bi-check-circle-fill"></i> Diteruskan
-                                            </span>
-                                        @elseif($sm->dibaca_pada)
-                                            @if(isset($pimpinanUnit) && $pimpinanUnit->count() > 1)
-                                                <a href="{{ route('surat-masuk.show', $sm->id_surat_masuk) }}" class="btn btn-primary btn-sm" title="Buka detail untuk memilih pimpinan tujuan teruskan">
-                                                    <i class="bi bi-send"></i> Teruskan
-                                                </a>
-                                            @else
-                                                <form action="{{ route('surat-masuk.teruskan-pimpinan', $sm->id_surat_masuk) }}" method="POST" style="display:inline;">
-                                                    @csrf
-                                                    <button type="submit" class="btn btn-primary btn-sm"
-                                                        data-confirm="Teruskan surat masuk '{{ Str::limit($sm->perihal, 35) }}' langsung ke Pimpinan?"
-                                                        data-confirm-title="Teruskan ke Pimpinan"
-                                                        data-confirm-type="info"
-                                                        data-confirm-btn="Ya, Teruskan"
-                                                        title="Teruskan langsung ke pimpinan unit">
-                                                        <i class="bi bi-send"></i> Teruskan
-                                                    </button>
-                                                </form>
-                                            @endif
-                                        @else
-                                            <a href="{{ route('surat-masuk.show', $sm->id_surat_masuk) }}" class="btn btn-secondary btn-sm" style="color: #64748b; border-style: dashed;" title="Buka dan baca surat terlebih dahulu sebelum meneruskannya">
-                                                <i class="bi bi-eye"></i> Baca Dulu
-                                            </a>
+                                        {{-- Sesuai BUG 1: Surat masuk langsung terkirim ke pimpinan dan TU, tombol 'Teruskan' ditiadakan --}}
+                                        @if(!$sm->is_tembusan)
+                                            <form action="{{ route('surat-masuk.arsipkan', $sm->id_surat_masuk) }}" method="POST" style="display:inline;">
+                                                @csrf
+                                                <button type="submit" class="btn btn-secondary btn-sm"
+                                                    data-confirm="Arsipkan surat masuk '{{ Str::limit($sm->perihal, 35) }}'?"
+                                                    data-confirm-title="Arsipkan Surat"
+                                                    data-confirm-type="warning"
+                                                    data-confirm-btn="Ya, Arsipkan"
+                                                    title="Arsipkan surat masuk">
+                                                    <i class="bi bi-archive"></i> Arsip
+                                                </button>
+                                            </form>
                                         @endif
                                     @else
                                         @php
@@ -151,7 +147,22 @@
                                                 $bisaDiarsipkan = true;
                                             }
                                         @endphp
-                                        @if($sudahPernahDisposisi || $isProdiMenerimaDisposisi)
+                                        @if($sm->is_tembusan)
+                                            {{-- Surat Tembusan: HANYA untuk diketahui (baca), TIDAK BOLEH didisposisikan --}}
+                                            @if($sm->dibaca_pada)
+                                                <form action="{{ route('surat-masuk.arsipkan', $sm->id_surat_masuk) }}" method="POST" style="display:inline;">
+                                                    @csrf
+                                                    <button type="submit" class="btn btn-secondary btn-sm" style="color: #475569;"
+                                                        data-confirm="Arsipkan surat tembusan ini? Surat akan dipindahkan ke menu Pusat Arsip."
+                                                        data-confirm-title="Arsipkan Surat Tembusan"
+                                                        data-confirm-type="info"
+                                                        data-confirm-btn="Ya, Arsipkan"
+                                                        title="Arsipkan surat tembusan ini">
+                                                        <i class="bi bi-archive"></i> Arsipkan
+                                                    </button>
+                                                </form>
+                                            @endif
+                                        @elseif($sudahPernahDisposisi || $isProdiMenerimaDisposisi)
                                             @if($bisaDiarsipkan)
                                                 <form action="{{ route('surat-masuk.arsipkan', $sm->id_surat_masuk) }}" method="POST" style="display:inline;">
                                                     @csrf

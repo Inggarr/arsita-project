@@ -33,7 +33,7 @@
                         $sm = $d?->suratMasuk;
                         $tl = $dt->tindakLanjut->first(); // hasMany, ambil terbaru
                     @endphp
-                    <tr>
+                    <tr data-href="{{ route('disposisi.show', $dt->id_disposisi_tujuan) }}" title="Klik untuk membuka detail disposisi">
                         <td>{{ $loop->iteration + ($disposisiMasuk->currentPage() - 1) * $disposisiMasuk->perPage() }}</td>
                         <td>
                             <b>{{ $sm->perihal ?? '-' }}</b><br>

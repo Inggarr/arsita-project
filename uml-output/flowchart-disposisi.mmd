@@ -1,0 +1,53 @@
+%% ==============================================================================
+%% ARSITA - Flowchart Alur Disposisi Lengkap & Tindak Lanjut
+%% Sumber Kode: 
+%%   - app/Http/Controllers/DisposisiController.php (baris 125-410, 598-728, 733-836, 841-980)
+%%   - app/Services/ArsitaService.php (baris 574-680)
+%% ==============================================================================
+
+flowchart TD
+    %% Styling
+    classDef startEnd fill:#1e293b,stroke:#0f172a,stroke-width:2px,color:#fff;
+    classDef process fill:#f8fafc,stroke:#3b82f6,stroke-width:2px,color:#1e293b;
+    classDef decision fill:#eff6ff,stroke:#2563eb,stroke-width:2px,color:#1e293b;
+    classDef auto fill:#f0fdf4,stroke:#22c55e,stroke-width:2px,color:#166534;
+    classDef success fill:#dcfce7,stroke:#16a34a,stroke-width:2px,color:#14532d;
+
+    FDP01(["<b>Mulai</b>: Inisiasi Disposisi"]):::startEnd --> FDP02{"<b>FDP-02</b>: Posisi Unit Pembuat Disposisi?<br><i>(ArsitaService::getTujuanDisposisiValid)</i>"}:::decision
+    
+    %% KONDISI PRODI ESKALASI KE ATAS VS TOP DOWN
+    FDP02 -- "Unit Prodi" --> FDP03["<b>FDP-03 (Eskalasi ke Atas)</b>: Prodi memilih target Fakultas induknya<br><i>(ke_unit_id = parent_id)</i>"]:::process
+    FDP02 -- "Rektorat / Fakultas / Lembaga" --> FDP04["<b>FDP-04 (Top-Down)</b>: Memilih target unit bawahan dan/atau individu"]:::process
+
+    FDP03 --> FDP05["<b>FDP-05</b>: Tentukan instruksi, sifat, tenggat waktu, catatan & target multi-tujuan<br><i>(DisposisiController@store)</i>"]:::process
+    FDP04 --> FDP05
+
+    FDP05 --> FDP06["<b>FDP-06</b>: Simpan tabel <b>disposisi</b> & generate cabang di <b>disposisi_tujuan</b><br><i>status = 'belum_diproses'</i>"]:::process
+
+    FDP06 --> FDP07{"<b>FDP-07</b>: Tipe Target Disposisi?"}:::decision
+    FDP07 -- "Target Individu" --> FDP08["<b>FDP-08</b>: Notifikasi tugas masuk ke inbox pegawai individu bersangkutan"]:::process
+    FDP07 -- "Target Unit" --> FDP09["<b>FDP-09</b>: Sistem otomatis generate <b>surat_masuk</b> baru di unit tujuan<br><i>asal_disposisi_id = id_disposisi_tujuan</i>"]:::auto
+
+    FDP09 --> FDP10["<b>FDP-10</b>: Staf TU unit target teruskan ke pimpinan unitnya"]:::process
+    FDP10 --> FDP11["<b>FDP-11</b>: Pimpinan unit target menugaskan staf / melaksana"]:::process
+    FDP08 --> FDP12["<b>FDP-12</b>: Pelaksana menjalankan instruksi disposisi"]:::process
+    FDP11 --> FDP12
+
+    FDP12 --> FDP13["<b>FDP-13</b>: Pelaksana mengisi form Tindak Lanjut:<br>Catatan hasil & unggah berkas bukti ke <b>public/uploads/tindak_lanjut/</b><br><i>(DisposisiController@tindakLanjut)</i>"]:::process
+    FDP13 --> FDP14["<b>FDP-14</b>: Simpan catatan ke tabel <b>tindak_lanjut</b>"]:::process
+
+    FDP14 --> FDP15{"<b>FDP-15</b>: Status Akhir Tindak Lanjut?"}:::decision
+    FDP15 -- "Masih Berjalan" --> FDP16["<b>FDP-16</b>: Update status disposisi_tujuan = 'diproses'"]:::process
+    FDP16 --> FDP12
+
+    FDP15 -- "Selesai" --> FDP17["<b>FDP-17</b>: Update status disposisi_tujuan = <b>'selesai'</b>"]:::success
+    FDP17 --> FDP18{"<b>FDP-18</b>: Apakah SELURUH cabang target<br>pada lembar disposisi ini sudah 'selesai'?"}:::decision
+    
+    FDP18 -- "Belum Semua" --> FDP19["<b>FDP-19</b>: Lembar induk menunggu cabang lainnya rampung"]:::process
+    FDP18 -- "Semua Selesai" --> FDP20["<b>FDP-20 (Cascade Selesai)</b>: Update rantai induk menjadi selesai.<br>Kirim notifikasi penyelesaian tugas ke Pembuat Disposisi"]:::success
+
+    FDP19 --> FDP21["<b>FDP-21</b>: Pemantauan visual pohon disposisi via fitur Lacak<br><i>(DisposisiController@lacak)</i>"]:::process
+    FDP20 --> FDP21
+
+    FDP21 --> FDP22["<b>FDP-22</b>: Pengarsipan Disposisi: Hanya disposisi berstatus 'selesai' yang dapat diarsipkan<br><i>(DisposisiController@arsipkan)</i>"]:::process
+    FDP22 --> FDP23(["<b>Selesai</b>"]):::startEnd

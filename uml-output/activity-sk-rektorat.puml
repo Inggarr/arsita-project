@@ -1,0 +1,72 @@
+@startuml
+' ==============================================================================
+' ARSITA - Activity Diagram Surat Keluar Rektorat (Paraf Berjenjang)
+' Sumber Kode: 
+'   - app/Http/Controllers/SuratKeluarController.php (baris 581-663)
+'   - app/Services/ArsitaService.php (baris 270-440, 104-252)
+'   - app/Http/Controllers/PersetujuanController.php (baris 85-360, 520-560)
+' ==============================================================================
+
+skinparam roundcorner 8
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+
+|#F1F5F9|Staff TU Rektorat|
+|#EFF6FF|Sistem ARSITA|
+|#FEF3C7|Kabiro AUAK (Tahap 1)|
+|#FDE68A|Wakil Rektor (Tahap 2)|
+|#DCFCE7|Rektor / Pejabat Akhir|
+
+|Staff TU Rektorat|
+start
+:<b>AKR-01</b>: Susun draft surat keluar, pilih penandatangan (Rektor/WR), tembusan & lampiran;
+:<b>AKR-02</b>: Klik "Ajukan Persetujuan";
+
+|Sistem ARSITA|
+:<b>AKR-03</b>: Bentuk rantai paraf berjenjang dinamis\n(Kabiro -> WR Bidang -> Penandatangan Akhir);
+:<b>AKR-04</b>: Buat record acc_surat_keluar berjenjang;\nSet status_surat = 'menunggu_acc';
+:<b>AKR-05</b>: Kirim notifikasi tahap 1 ke Kabiro AUAK;
+
+|Kabiro AUAK (Tahap 1)|
+:<b>AKR-06</b>: Telaah naskah dinas;
+if (<b>AKR-07</b>: Keputusan Kabiro?) then (Tolak)
+    :<b>AKR-08</b>: Input catatan revisi;
+    |Sistem ARSITA|
+    :<b>AKR-09</b>: Update status_surat = 'revisi';
+    |Staff TU Rektorat|
+    :<b>AKR-10</b>: Perbaiki draf surat;
+    detach
+else (Setuju)
+    |Kabiro AUAK (Tahap 1)|
+    :<b>AKR-11</b>: Bubuhkan paraf digital Kabiro;
+endif
+
+|Sistem ARSITA|
+:<b>AKR-12</b>: Update acc Tahap 1 = 'disetujui';
+if (<b>AKR-13</b>: Penandatangan akhir adalah WR yang sama?) then (ya)
+    ' Skip tahap 2
+else (tidak)
+    :<b>AKR-14</b>: Aktifkan Tahap 2 & kirim notifikasi ke WR Bidang;
+    |Wakil Rektor (Tahap 2)|
+    :<b>AKR-15</b>: Telaah naskah & bubuhkan paraf digital WR;
+    |Sistem ARSITA|
+    :<b>AKR-16</b>: Update acc Tahap 2 = 'disetujui';
+endif
+
+:<b>AKR-17</b>: Aktifkan Tahap Akhir & kirim notifikasi ke Rektor;
+
+|Rektor / Pejabat Akhir|
+:<b>AKR-18</b>: Telaah akhir & bubuhkan Tanda Tangan Digital Rektor;
+
+|Sistem ARSITA|
+:<b>AKR-19</b>: Update acc akhir = 'disetujui';
+:<b>AKR-20</b>: Eksekusi transaksi DB lockForUpdate()\nGenerate Nomor Surat Otomatis;
+:<b>AKR-21</b>: Distribusi otomatis surat_masuk jika ada target internal/tembusan;
+:<b>AKR-22</b>: Update status_surat = 'terkirim' / 'disetujui';
+
+|Staff TU Rektorat|
+:<b>AKR-23</b>: Cetak surat dinas resmi dengan layout paraf ganda (WR kiri, Kabiro kanan);
+stop
+
+@enduml

@@ -7,7 +7,10 @@ use App\Models\ArsipDisposisi;
 use App\Models\Disposisi;
 use App\Models\DisposisiTujuan;
 use App\Models\Notifikasi;
+use App\Models\PengaturanSurat;
+use App\Models\SuratKeluar;
 use App\Models\SuratMasuk;
+use App\Models\SuratMasukBaca;
 use App\Models\TindakLanjut;
 use App\Models\Unit;
 use App\Models\User;
@@ -25,6 +28,9 @@ class DisposisiController extends Controller
     public function index(Request $request)
     {
         $user = Auth::user();
+        if ($user->isAdminRektorat()) {
+            return redirect()->route('admin.pantau.disposisi');
+        }
 
         // Disposisi masuk:
         // 1. Disposisi individu (ke_user_id = user ini)
@@ -155,8 +161,25 @@ class DisposisiController extends Controller
 
     public function create($surat_masuk_id)
     {
-        $surat = SuratMasuk::findOrFail($surat_masuk_id);
         $user = Auth::user();
+        if ($user->isAdminRektorat()) {
+            abort(403, 'Akses ditolak.');
+        }
+        $surat = SuratMasuk::findOrFail($surat_masuk_id);
+
+        // Validasi: Surat tembusan bersifat informasi dan tidak dapat didisposisikan
+        if ($surat->is_tembusan) {
+            abort(403, 'Surat tembusan hanya untuk diketahui dan tidak dapat didisposisikan.');
+        }
+
+        // Validasi idempoten: User tidak dapat mendisposisikan surat yang sudah pernah didisposisikannya
+        $sudahDidisposisikan = Disposisi::where('id_surat_masuk', $surat->id_surat_masuk)
+            ->where('dari_user_id', $user->id_user)
+            ->exists();
+        if ($sudahDidisposisikan) {
+            return redirect()->route('disposisi.riwayat')
+                ->with('info', 'Anda sudah mendisposisikan naskah surat ini sebelumnya.');
+        }
 
         // Validasi: Surat masuk harus dibaca terlebih dahulu sebelum didisposisikan
         if ($surat->asal_disposisi_id && ! $surat->dibaca_pada) {
@@ -208,11 +231,22 @@ class DisposisiController extends Controller
             }
         }
 
-        return view('disposisi.create', compact('surat', 'unitList', 'userList', 'catatanAlur', 'levelPengirim', 'disposisiAsal', 'matchedUnitIds'));
+        $allUnits = Unit::orderBy('nama_unit', 'asc')->get();
+
+        return view('disposisi.create', compact('surat', 'unitList', 'userList', 'catatanAlur', 'levelPengirim', 'disposisiAsal', 'matchedUnitIds', 'allUnits'));
     }
 
     public function store(Request $request)
     {
+        if (Auth::user()->isAdminRektorat()) {
+            abort(403, 'Akses ditolak.');
+        }
+
+        // Aturan: Disposisi tidak boleh memiliki tembusan (tembusan hanya berlaku untuk surat keluar)
+        if ($request->has('tembusan_unit_ids') || $request->has('tembusan')) {
+            abort(403, 'Disposisi tidak boleh memiliki tembusan. Tembusan hanya berlaku untuk surat keluar.');
+        }
+
         $request->validate([
             'id_surat_masuk' => 'required|exists:surat_masuk,id_surat_masuk',
             'instruksi' => 'required|string',
@@ -229,6 +263,22 @@ class DisposisiController extends Controller
         ]);
 
         $suratAsal = SuratMasuk::findOrFail($request->id_surat_masuk);
+
+        // Validasi: Surat tembusan bersifat informasi dan tidak dapat didisposisikan
+        if ($suratAsal->is_tembusan) {
+            abort(403, 'Surat tembusan hanya untuk diketahui dan tidak dapat didisposisikan.');
+        }
+
+        $user = Auth::user();
+
+        // Validasi idempoten backend: User tidak dapat mendisposisikan surat yang sudah pernah didisposisikannya
+        $sudahDidisposisikan = Disposisi::where('id_surat_masuk', $suratAsal->id_surat_masuk)
+            ->where('dari_user_id', $user->id_user)
+            ->exists();
+        if ($sudahDidisposisikan) {
+            abort(403, 'Akses ditolak. Anda sudah mendisposisikan naskah surat ini sebelumnya.');
+        }
+
         if (! $suratAsal->dibaca_pada) {
             return redirect()->route('surat-masuk.show', $suratAsal->id_surat_masuk)
                 ->with('error', 'Surat masuk belum dibaca. Silakan telaah isi surat terlebih dahulu sebelum mendisposisikan.');
@@ -291,6 +341,7 @@ class DisposisiController extends Controller
             'sifat' => $request->sifat,
             'tenggat_waktu' => $request->tenggat_waktu,
             'catatan' => $request->catatan,
+            'tembusan_unit_ids' => null,
             'tanggal_kirim' => now(),
         ]);
 
@@ -368,7 +419,7 @@ class DisposisiController extends Controller
                 $penerimaAwal = User::where('id_unit', $targetUnitId)
                     ->where('status', 'aktif')
                     ->whereHas('role', function ($r) {
-                        $r->whereIn('nama_role', ['staff_tu', 'admin_unit']);
+                        $r->whereIn('nama_role', ['staff_tu']);
                     })->get();
 
                 if ($penerimaAwal->isEmpty()) {
@@ -455,10 +506,13 @@ class DisposisiController extends Controller
 
         $user = Auth::user();
 
-        // Otorisasi: hanya penerima (user/unit), pengirim disposisi, atau admin rektorat yang boleh melihat
+        // Otorisasi: hanya penerima (user/unit), pengirim disposisi (termasuk staf TU unit pengirim), atau admin rektorat yang boleh melihat
         $isPenerimaIndividu = $disposisiTujuan->ke_user_id === $user->id_user;
         $isPenerimaUnit = $disposisiTujuan->ke_unit_id && $disposisiTujuan->ke_unit_id === $user->id_unit;
-        $isPengirim = $disposisiTujuan->disposisi && $disposisiTujuan->disposisi->dari_user_id === $user->id_user;
+        $isPengirim = $disposisiTujuan->disposisi && (
+            $disposisiTujuan->disposisi->dari_user_id === $user->id_user
+            || ($user->id_unit && $disposisiTujuan->disposisi->pengirim && $user->id_unit === $disposisiTujuan->disposisi->pengirim->id_unit)
+        );
 
         if (! $user->isAdminRektorat() && ! $isPenerimaIndividu && ! $isPenerimaUnit && ! $isPengirim) {
             abort(403, 'Akses ditolak. Lembar disposisi ini bukan ditujukan untuk akun atau unit kerja Anda.');
@@ -497,10 +551,67 @@ class DisposisiController extends Controller
         return view('disposisi.show', compact('disposisiTujuan', 'pimpinanUnit'));
     }
 
+    /**
+     * Tampilan pratinjau surat asli dari alur disposisi (BACA SAJA)
+     * Dapat diakses oleh seluruh pihak yang terlibat dalam rantai alur disposisi.
+     */
+    public function lihatSurat($id)
+    {
+        $user = Auth::user();
+
+        // Parameter $id bisa berupa id_disposisi_tujuan atau id_disposisi
+        $dt = DisposisiTujuan::with(['disposisi.suratMasuk'])->find($id);
+        if ($dt) {
+            $disposisi = $dt->disposisi;
+        } else {
+            $disposisi = Disposisi::with('suratMasuk')->findOrFail($id);
+        }
+
+        if (! $disposisi->canViewSuratAsliBy($user)) {
+            abort(403, 'Akses ditolak. Anda tidak terlibat dalam rantai alur disposisi surat ini.');
+        }
+
+        $suratMasukUtama = $disposisi->getSuratMasukUtama();
+        if (! $suratMasukUtama) {
+            abort(404, 'Naskah surat asli tidak ditemukan.');
+        }
+
+        // Catat pembacaan secara independen untuk user ini sesuai aturan status baca per penerima
+        SuratMasukBaca::firstOrCreate(
+            [
+                'surat_masuk_id' => $suratMasukUtama->id_surat_masuk,
+                'user_id' => $user->id_user,
+            ],
+            [
+                'dibaca_pada' => now(),
+            ]
+        );
+
+        $surat = $suratMasukUtama->load(['unit', 'kategori', 'jenisSurat', 'pencatat']);
+
+        // Data surat keluar asal jika surat ini merupakan surat pengiriman internal
+        $skAsal = $surat->suratKeluarAsal;
+        if (! $skAsal && $surat->no_surat_asal) {
+            $skAsal = SuratKeluar::whereHas('nomorSurat', function ($q) use ($surat) {
+                $q->where('nomor_surat', $surat->no_surat_asal);
+            })->first();
+        }
+
+        $unitPengirim = $skAsal ? $skAsal->unit : null;
+        $kop = PengaturanSurat::where('id_unit', $unitPengirim ? $unitPengirim->id_unit : 1)
+            ->where('group', 'kop')
+            ->pluck('value', 'key');
+
+        return view('disposisi.lihat_surat', compact('surat', 'disposisi', 'dt', 'skAsal', 'unitPengirim', 'kop'));
+    }
+
     public function tindakLanjut(Request $request, $id)
     {
-        $disposisiTujuan = DisposisiTujuan::findOrFail($id);
         $user = Auth::user();
+        if ($user->isAdminRektorat()) {
+            abort(403, 'Akses ditolak.');
+        }
+        $disposisiTujuan = DisposisiTujuan::findOrFail($id);
 
         // Otorisasi: hanya penerima (user/unit) atau admin rektorat yang berhak mengisi tindak lanjut
         $isPenerimaIndividu = $disposisiTujuan->ke_user_id === $user->id_user;
@@ -635,6 +746,9 @@ class DisposisiController extends Controller
     public function arsipkan(Request $request, $id)
     {
         $user = Auth::user();
+        if ($user->isAdminRektorat()) {
+            abort(403, 'Akses ditolak.');
+        }
         $asalArsip = $request->input('asal_arsip'); // 'disposisi_masuk' atau 'disposisi_keluar'
 
         // 1. Cek apakah ini berasal dari Disposisi Masuk (ID adalah id_disposisi_tujuan)
@@ -710,6 +824,9 @@ class DisposisiController extends Controller
     public function kembalikanArsip(Request $request, $id)
     {
         $user = Auth::user();
+        if ($user->isAdminRektorat()) {
+            abort(403, 'Akses ditolak.');
+        }
         $asalArsip = $request->input('asal_arsip'); // 'disposisi_masuk' atau 'disposisi_keluar'
 
         $query = ArsipDisposisi::where('id_user', $user->id_user);
@@ -915,13 +1032,9 @@ class DisposisiController extends Controller
         }
 
         // 3. Hak Akses Otorisasi Tracking:
-        // HANYA PENGAJU AWAL yang diizinkan mengakses tracking disposisi.
-        // Pihak perantara, TU, dan unit tujuan TIDAK BOLEH mengakses tracking.
-        $isPengajuAwal = ($user->id_user === $rootDisposisi->dari_user_id)
-            || ($user->id_unit && $rootDisposisi->pengirim && $user->id_unit === $rootDisposisi->pengirim->id_unit);
-
-        if (! $isPengajuAwal && ! $user->isAdminRektorat()) {
-            abort(403, 'Akses ditolak. Halaman lacak disposisi hanya dapat diakses oleh pengaju awal surat.');
+        // Menggunakan method canBeTrackedBy terpusat
+        if (! $disposisi->canBeTrackedBy($user)) {
+            abort(403, 'Akses ditolak. Pelacakan alur disposisi hanya dapat diakses oleh pimpinan pengaju dan staf TU dari unit kerja pengaju awal.');
         }
 
         // 4. Hitung Posisi Terkini & Durasi

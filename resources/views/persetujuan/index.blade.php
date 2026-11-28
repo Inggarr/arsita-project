@@ -35,12 +35,17 @@
             <tbody>
                 @forelse($daftarAcc as $acc)
                     @php $sk = $acc->suratKeluar; @endphp
-                    <tr>
+                    <tr data-href="{{ route('persetujuan.show', $acc->id_acc) }}" title="Klik untuk meninjau surat persetujuan">
                         <td>{{ $loop->iteration }}</td>
                         <td>
                             <span style="background: #fef3c7; color: #b45309; padding: 3px 8px; border-radius: 4px; font-weight: 700; font-size: 11px;">
-                                Tahap {{ $acc->tahap_ke }}
+                                {{ $acc->nama_tahap ?: 'Tahap ' . $acc->tahap_ke }}
                             </span>
+                            @if($acc->is_paralel)
+                                <span class="badge" style="background: #e0e7ff; color: #3730a3; font-size: 10px; padding: 2px 5px; margin-top: 3px; display: inline-block;">
+                                    Paralel
+                                </span>
+                            @endif
                         </td>
                         <td>
                             <b>{{ $sk?->perihal ?? '-' }}</b><br>
@@ -89,7 +94,7 @@
             <tbody>
                 @forelse($riwayatAcc as $r)
                     @php $sk = $r->suratKeluar; @endphp
-                    <tr>
+                    <tr data-href="{{ route('persetujuan.show', $r->id_acc) }}" title="Klik untuk melihat detail persetujuan">
                         <td>{{ $r->tanggal ? date('d/m/Y H:i', strtotime($r->tanggal)) : '-' }}</td>
                         <td><b>{{ $sk?->perihal ?? '-' }}</b></td>
                         <td>{!! \App\Services\ArsitaService::badgeStatus($r->status) !!}</td>

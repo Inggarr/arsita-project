@@ -14,7 +14,7 @@
             <div class="card-title">Daftar Surat Keluar {{ $unit_nama }}</div>
             <div class="card-subtitle">Pengelolaan draft, persetujuan (ACC), penomoran otomatis, dan cetak dokumen resmi</div>
         </div>
-        @if(in_array($role, ['admin_rektorat', 'staff_tu', 'admin_unit']))
+        @if(in_array($role, ['staff_tu']))
             <a href="{{ route('surat-keluar.create') }}" class="btn btn-primary">
                 <i class="bi bi-pencil-square"></i> Buat Surat Keluar Baru
             </a>
@@ -62,7 +62,7 @@
             </thead>
             <tbody>
                 @forelse($suratKeluar as $sk)
-                    <tr>
+                    <tr data-href="{{ route('surat-keluar.show', $sk->id_surat_keluar) }}" title="Klik untuk membuka detail surat keluar">
                         <td>{{ $loop->iteration + ($suratKeluar->currentPage() - 1) * $suratKeluar->perPage() }}</td>
                         <td>
                             @if($sk->nomorSurat && $sk->nomorSurat->nomor_surat)
@@ -100,10 +100,16 @@
                         <td>
                             <div class="d-flex gap-2 flex-wrap">
                                 <a href="{{ route('surat-keluar.show', $sk->id_surat_keluar) }}" class="btn btn-secondary btn-sm">Detail</a>
-                                <a href="{{ route('surat-keluar.cetak', $sk->id_surat_keluar) }}" target="_blank" class="btn btn-secondary btn-sm" title="Cetak Surat">
-                                    <i class="bi bi-printer"></i>
-                                </a>
-                                @if(in_array($sk->status_surat, ['draft', 'revisi']) && ($sk->dibuat_oleh == $user->id_user || $role === 'admin_rektorat'))
+                                @if($sk->sudahDiAcc())
+                                    <button type="button" onclick="bukaModalCetakTtdIndex('{{ route('surat-keluar.cetak', $sk->id_surat_keluar) }}')" class="btn btn-secondary btn-sm" title="Cetak Surat">
+                                        <i class="bi bi-printer"></i>
+                                    </button>
+                                @else
+                                    <button type="button" disabled class="btn btn-secondary btn-sm" style="opacity: 0.55; cursor: not-allowed;" title="Dapat dicetak setelah disetujui (ACC)">
+                                        <i class="bi bi-lock-fill"></i>
+                                    </button>
+                                @endif
+                                @if(in_array($sk->status_surat, ['draft', 'revisi']) && $sk->dibuat_oleh == $user->id_user && $role !== 'admin_rektorat')
                                     @if($sk->status_surat === 'draft' || ($sk->status_surat === 'revisi' && $sk->sudah_direvisi))
                                         <form action="{{ route('surat-keluar.ajukan', $sk->id_surat_keluar) }}" method="POST" style="display: inline;">
                                             @csrf
@@ -157,4 +163,112 @@
         </div>
     @endif
 </div>
+
+{{-- Modal Dialog Pilihan Jenis Tanda Tangan Cetak --}}
+<div id="modal-pilihan-ttd-index" class="arsita-modal-overlay" style="pointer-events: none;">
+    <div class="arsita-modal-card" style="max-width: 480px; text-align: left; padding: 24px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #e2e8f0;">
+            <div style="font-size: 16px; font-weight: 700; color: #0f172a; display: flex; align-items: center; gap: 8px;">
+                <i class="bi bi-printer-fill" style="color: #7c3aed;"></i> Pilihan Tanda Tangan Cetak
+            </div>
+            <button type="button" onclick="tutupModalCetakTtdIndex()" style="background: none; border: none; font-size: 20px; color: #94a3b8; cursor: pointer; padding: 0; line-height: 1;">&times;</button>
+        </div>
+
+        <p style="font-size: 13px; color: #64748b; margin: 0 0 16px 0;">
+            Pilih bagaimana tanda tangan pimpinan ditampilkan pada lembar cetak / file PDF:
+        </p>
+
+        <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px;">
+            <label style="display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border: 1.5px solid #3b82f6; background: #eff6ff; border-radius: 10px; cursor: pointer;" id="label-opsi-tempel-idx">
+                <input type="radio" name="pilihan_ttd_mode_idx" value="tempel" checked onchange="updateOpsiTtdStyleIndex()" style="margin-top: 3px; accent-color: #2563eb;">
+                <div>
+                    <div style="font-size: 13.5px; font-weight: 700; color: #1e3a8a;">
+                        🖼️ Tanda Tangan Tempel (Foto Digital) <span style="font-size: 11px; background: #dbeafe; color: #1d4ed8; padding: 1px 6px; border-radius: 4px; margin-left: 4px;">Default</span>
+                    </div>
+                    <div style="font-size: 12px; color: #3b82f6; margin-top: 2px;">
+                        Gambar tanda tangan pimpinan ikut dicetak otomatis pada dokumen.
+                    </div>
+                </div>
+            </label>
+
+            <label style="display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border: 1.5px solid #e2e8f0; background: #ffffff; border-radius: 10px; cursor: pointer;" id="label-opsi-basah-idx">
+                <input type="radio" name="pilihan_ttd_mode_idx" value="basah" onchange="updateOpsiTtdStyleIndex()" style="margin-top: 3px; accent-color: #059669;">
+                <div>
+                    <div style="font-size: 13.5px; font-weight: 700; color: #0f172a;">
+                        ✍️ Tanda Tangan Basah (Kertas Kosong)
+                    </div>
+                    <div style="font-size: 12px; color: #64748b; margin-top: 2px;">
+                        Ruang tanda tangan dikosongkan agar pimpinan menandatangani langsung dengan pena di atas kertas.
+                    </div>
+                </div>
+            </label>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 10px;">
+            <button type="button" onclick="tutupModalCetakTtdIndex()" style="padding: 8px 16px; background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;">
+                Batal
+            </button>
+            <button type="button" onclick="eksekusiCetakTtdIndex()" style="padding: 8px 20px; background: #7c3aed; color: #fff; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+                <i class="bi bi-printer"></i> Buka Cetak / PDF
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    var urlTargetCetakIndex = '';
+
+    function bukaModalCetakTtdIndex(url) {
+        urlTargetCetakIndex = url;
+        var modal = document.getElementById('modal-pilihan-ttd-index');
+        if (modal) {
+            modal.style.pointerEvents = 'all';
+            modal.classList.add('modal-visible');
+        }
+    }
+
+    function tutupModalCetakTtdIndex() {
+        var modal = document.getElementById('modal-pilihan-ttd-index');
+        if (modal) {
+            modal.classList.remove('modal-visible');
+            modal.style.pointerEvents = 'none';
+        }
+    }
+
+    function updateOpsiTtdStyleIndex() {
+        var mode = document.querySelector('input[name="pilihan_ttd_mode_idx"]:checked').value;
+        var labelTempel = document.getElementById('label-opsi-tempel-idx');
+        var labelBasah = document.getElementById('label-opsi-basah-idx');
+
+        if (mode === 'tempel') {
+            labelTempel.style.borderColor = '#3b82f6';
+            labelTempel.style.background = '#eff6ff';
+            labelBasah.style.borderColor = '#e2e8f0';
+            labelBasah.style.background = '#ffffff';
+        } else {
+            labelBasah.style.borderColor = '#059669';
+            labelBasah.style.background = '#f0fdf4';
+            labelTempel.style.borderColor = '#e2e8f0';
+            labelTempel.style.background = '#ffffff';
+        }
+    }
+
+    function eksekusiCetakTtdIndex() {
+        var mode = document.querySelector('input[name="pilihan_ttd_mode_idx"]:checked').value;
+        var urlFinal = urlTargetCetakIndex + (urlTargetCetakIndex.indexOf('?') >= 0 ? '&' : '?') + 'ttd=' + mode;
+        window.open(urlFinal, '_blank');
+        tutupModalCetakTtdIndex();
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        var modal = document.getElementById('modal-pilihan-ttd-index');
+        if (modal) {
+            modal.addEventListener('click', function (e) {
+                if (e.target === modal) {
+                    tutupModalCetakTtdIndex();
+                }
+            });
+        }
+    });
+</script>
 @endsection

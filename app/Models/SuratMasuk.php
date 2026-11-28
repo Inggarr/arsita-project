@@ -24,6 +24,8 @@ class SuratMasuk extends Model
         'file_surat',
         'keterangan',
         'asal_disposisi_id',
+        'is_tembusan',
+        'surat_keluar_id',
         'status_arsip',
         'dibaca_pada',
         'dibaca_oleh',
@@ -40,6 +42,7 @@ class SuratMasuk extends Model
         'dibaca_pada' => 'datetime',
         'diteruskan_pada' => 'datetime',
         'sudah_diteruskan_ke_pimpinan' => 'boolean',
+        'is_tembusan' => 'boolean',
     ];
 
     public function unit()
@@ -89,6 +92,24 @@ class SuratMasuk extends Model
         );
     }
 
+    public function riwayatBaca()
+    {
+        return $this->hasMany(SuratMasukBaca::class, 'surat_masuk_id', 'id_surat_masuk');
+    }
+
+    public function sudahDibacaOleh(?User $user): bool
+    {
+        if (! $user) {
+            return false;
+        }
+
+        if ($this->relationLoaded('riwayatBaca')) {
+            return $this->riwayatBaca->contains('user_id', $user->id_user);
+        }
+
+        return $this->riwayatBaca()->where('user_id', $user->id_user)->exists();
+    }
+
     public function isDariUnitLain(): bool
     {
         // 1. Jika berasal dari alur disposisi atasan/unit lain
@@ -126,7 +147,7 @@ class SuratMasuk extends Model
         }
 
         // Hanya staf TU atau admin unit yang mencatat suratnya sendiri di unitnya yang berhak edit
-        if ($user->isStaffTu() || $user->isAdminUnit()) {
+        if ($user->isStaffTu()) {
             return $user->id_unit == $this->id_unit && ($user->id_user == $this->dicatat_oleh || ! $this->dicatat_oleh);
         }
 

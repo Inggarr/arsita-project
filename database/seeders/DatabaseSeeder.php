@@ -16,7 +16,6 @@ class DatabaseSeeder extends Seeder
         // 1. Roles
         $roles = [
             ['id_role' => 1, 'nama_role' => 'admin_rektorat', 'deskripsi' => 'Kelola data master global, oversight semua unit'],
-            ['id_role' => 2, 'nama_role' => 'admin_unit', 'deskripsi' => 'Kelola akun dan master data unit sendiri'],
             ['id_role' => 3, 'nama_role' => 'staff_tu', 'deskripsi' => 'Input surat masuk, buat draft surat keluar'],
             ['id_role' => 4, 'nama_role' => 'pimpinan', 'deskripsi' => 'ACC surat keluar, buat disposisi, tinjau surat masuk'],
         ];
@@ -76,7 +75,6 @@ class DatabaseSeeder extends Seeder
             ['nama' => 'Staff TU Rektorat', 'username' => 'staff_rektorat', 'password' => $defaultPassword, 'email' => 'tu_rektorat@uinssc.ac.id', 'id_unit' => 1, 'id_role' => 3, 'status' => 'aktif'],
             ['nama' => 'Prof. Dr. Rektor (Pimpinan)', 'username' => 'rektor', 'password' => $defaultPassword, 'email' => 'rektor@uinssc.ac.id', 'id_unit' => 1, 'id_role' => 4, 'status' => 'aktif'],
             ['nama' => 'Kabag Rektorat (Pimpinan)', 'username' => 'kabag', 'password' => $defaultPassword, 'email' => 'kabag@uinssc.ac.id', 'id_unit' => 1, 'id_role' => 4, 'status' => 'aktif'],
-            ['nama' => 'Kasubbag Rektorat (Pimpinan)', 'username' => 'kasubbag', 'password' => $defaultPassword, 'email' => 'kasubbag@uinssc.ac.id', 'id_unit' => 1, 'id_role' => 4, 'status' => 'aktif'],
             ['nama' => 'Staff TU Fakultas', 'username' => 'staff_fakultas', 'password' => $defaultPassword, 'email' => 'tu_fitk@uinssc.ac.id', 'id_unit' => 2, 'id_role' => 3, 'status' => 'aktif'],
             ['nama' => 'Dekan FITK (Pimpinan)', 'username' => 'dekan', 'password' => $defaultPassword, 'email' => 'dekan_fitk@uinssc.ac.id', 'id_unit' => 2, 'id_role' => 4, 'status' => 'aktif'],
             ['nama' => 'Staff TU Prodi', 'username' => 'staff_prodi', 'password' => $defaultPassword, 'email' => 'tu_ti@uinssc.ac.id', 'id_unit' => 3, 'id_role' => 3, 'status' => 'aktif'],

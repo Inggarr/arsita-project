@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class AccSuratKeluar extends Model
 {
@@ -16,6 +17,12 @@ class AccSuratKeluar extends Model
         'id_surat_keluar',
         'tahap_ke',
         'disetujui_oleh',
+        'user_id_tujuan',
+        'nama_tahap',
+        'tipe_tahap',
+        'is_paralel',
+        'grup_tahap',
+        'revisi_ke',
         'status',
         'catatan_penolakan',
         'tanggal',
@@ -23,6 +30,8 @@ class AccSuratKeluar extends Model
 
     protected $casts = [
         'tanggal' => 'datetime',
+        'is_paralel' => 'boolean',
+        'revisi_ke' => 'integer',
     ];
 
     public function suratKeluar()
@@ -33,5 +42,10 @@ class AccSuratKeluar extends Model
     public function pemeriksa()
     {
         return $this->belongsTo(User::class, 'disetujui_oleh', 'id_user');
+    }
+
+    public function userTujuan(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id_tujuan', 'id_user');
     }
 }

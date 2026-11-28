@@ -1,0 +1,50 @@
+%% ==============================================================================
+%% ARSITA - Flowchart Penerimaan & Pengelolaan Surat Masuk
+%% Sumber Kode: 
+%%   - app/Http/Controllers/SuratMasukController.php (baris 117-175, 180-240, 360-395, 400-420)
+%%   - app/Http/Controllers/PersetujuanController.php (baris 294, 546)
+%%   - app/Http/Controllers/DisposisiController.php (baris 300-340)
+%% ==============================================================================
+
+flowchart TD
+    %% Styling
+    classDef startEnd fill:#1e293b,stroke:#0f172a,stroke-width:2px,color:#fff;
+    classDef process fill:#f8fafc,stroke:#3b82f6,stroke-width:2px,color:#1e293b;
+    classDef decision fill:#eff6ff,stroke:#2563eb,stroke-width:2px,color:#1e293b;
+    classDef auto fill:#f0fdf4,stroke:#22c55e,stroke-width:2px,color:#166534;
+    classDef warning fill:#fffbeb,stroke:#f59e0b,stroke-width:2px,color:#b45309;
+
+    FSM01(["<b>Mulai</b>: Alur Masuk Naskah Dinas"]):::startEnd --> FSM02{"<b>FSM-02</b>: Asal / Sumber Naskah?"}:::decision
+    
+    %% JALUR EKSTERNAL (MANUAL)
+    FSM02 -- "Eksternal (Manual)" --> FSM03["<b>FSM-03</b>: Staf TU input naskah fisik eksternal<br><i>(SuratMasukController@store)</i>"]:::process
+    FSM03 --> FSM04["<b>FSM-04</b>: Input nomor asal, pengirim instansi, tanggal, perihal & upload scan PDF"]:::process
+    FSM04 --> FSM05["<b>FSM-05</b>: Simpan berkas fisik ke <b>public/uploads/surat_masuk/</b><br>Simpan data ke tabel <b>surat_masuk</b>"]:::process
+
+    %% JALUR INTERNAL (OTOMATIS)
+    FSM02 -- "Internal (Otomatis)" --> FSM06{"<b>FSM-06</b>: Pemicu Internal Otomatis?"}:::decision
+    FSM06 -- "Hasil ACC Surat Keluar" --> FSM07["<b>FSM-07</b>: Pemicu: Final ACC Surat Keluar dari unit lain<br><i>(PersetujuanController)</i>"]:::auto
+    FSM06 -- "Disposisi Unit Atasan" --> FSM08["<b>FSM-08</b>: Pemicu: Disposisi target unit dari pimpinan<br><i>(DisposisiController)</i>"]:::auto
+    
+    FSM07 --> FSM09["<b>FSM-09</b>: Sistem otomatis insert ke <b>surat_masuk</b> unit target<br>Tautkan <b>surat_keluar_id</b> / <b>asal_disposisi_id</b>"]:::auto
+    FSM08 --> FSM09
+
+    FSM05 --> FSM10["<b>FSM-10</b>: Surat masuk tercatat pada Inbox Unit & Notifikasi in-app terkirim"]:::process
+    FSM09 --> FSM10
+
+    FSM10 --> FSM11["<b>FSM-11</b>: Staf TU / Pimpinan membuka detail surat masuk<br><i>(SuratMasukController@show)</i>"]:::process
+    FSM11 --> FSM12["<b>FSM-12</b>: Sistem otomatis rekam waktu & user di tabel <b>surat_masuk_baca</b>"]:::process
+
+    FSM12 --> FSM13{"<b>FSM-13</b>: Apakah sudah diteruskan<br>ke Pimpinan Unit?"}:::decision
+    FSM13 -- "Belum" --> FSM14["<b>FSM-14</b>: Staf TU klik 'Teruskan ke Pimpinan'<br><i>(SuratMasukController@teruskanKePimpinan)</i>"]:::process
+    FSM14 --> FSM15["<b>FSM-15</b>: Set <b>sudah_diteruskan_ke_pimpinan = true</b>,<br>catat diteruskan_oleh & kirim notif ke Pimpinan"]:::process
+    FSM15 --> FSM16["<b>FSM-16</b>: Pimpinan telaah surat masuk di dashboard"]:::process
+    FSM13 -- "Sudah / Otomatis" --> FSM16
+
+    FSM16 --> FSM17{"<b>FSM-17</b>: Apakah surat tembusan?<br><i>(is_tembusan == true)</i>"}:::decision
+    FSM17 -- "Ya (Tembusan)" --> FSM18["<b>FSM-18</b>: Bersifat tembusan/informasi saja.<br>Tombol 'Disposisi' dinonaktifkan sistem"]:::warning
+    FSM17 -- "Bukan (Asli)" --> FSM19["<b>FSM-19</b>: Pimpinan dapat klik 'Buat Disposisi'<br><i>(Menuju Alur Disposisi)</i>"]:::process
+
+    FSM18 --> FSM20["<b>FSM-20</b>: Pengarsipan Naskah Masuk<br><i>(SuratMasukController@arsipkan)</i>"]:::process
+    FSM19 --> FSM20
+    FSM20 --> FSM21(["<b>Selesai</b>"]):::startEnd

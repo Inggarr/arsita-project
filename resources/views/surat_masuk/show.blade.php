@@ -3,7 +3,11 @@
 @section('content')
 <div style="max-width: 900px;">
 <div style="margin-bottom: 16px;">
-    <a href="{{ route('surat-masuk.index') }}" style="color: #64748b; text-decoration: none; font-size: 13px;">← Kembali ke Daftar Surat Masuk</a>
+    @if(Auth::user()->isAdminRektorat())
+        <a href="{{ $surat->id_unit ? route('admin.pantau.surat-masuk.unit', $surat->id_unit) : route('admin.pantau.surat-masuk') }}" style="color: #64748b; text-decoration: none; font-size: 13px;">← Kembali ke Pemantauan Surat Masuk</a>
+    @else
+        <a href="{{ route('surat-masuk.index') }}" style="color: #64748b; text-decoration: none; font-size: 13px;">← Kembali ke Daftar Surat Masuk</a>
+    @endif
 </div>
 
 <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 28px; margin-bottom: 20px;">
@@ -13,6 +17,11 @@
             <p style="color: #64748b; font-size: 13px; margin: 0;">No. Surat Asal: <strong>{{ $surat->no_surat_asal }}</strong></p>
         </div>
         <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+            @if($surat->is_tembusan)
+                <span style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; font-size: 12px; font-weight: 700; border-radius: 9999px; background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd;">
+                    <i class="bi bi-info-circle-fill"></i> TEMBUSAN (Hanya Informasi)
+                </span>
+            @endif
             @if($surat->dibaca_pada)
                 <span style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; font-size: 12px; font-weight: 600; border-radius: 9999px; background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0;" title="Dibaca pada {{ $surat->dibaca_pada->format('d/m/Y H:i') }}">
                     <i class="bi bi-eye-fill"></i> Sudah Dibaca ({{ $surat->dibaca_pada->format('d/m/Y H:i') }})
@@ -86,7 +95,7 @@
         $unitPengirim = $skAsal ? $skAsal->unit : null;
         $pejabatPenandatangan = $skAsal ? $skAsal->pejabat_penandatangan : null;
         $pejabatTtd = $pejabatPenandatangan ? ($pejabatPenandatangan->nama ?? $pejabatPenandatangan->name) : ($skAsal && $skAsal->pembuat ? ($skAsal->pembuat->nama ?? $skAsal->pembuat->name) : 'Pejabat Pengirim');
-        $tembusanTeks = $skAsal ? $skAsal->tembusan : null;
+        $tembusanTeks = $skAsal ? $skAsal->tembusan_formatted : null;
         $sifatSurat = $skAsal ? $skAsal->sifat : 'biasa';
         $lampiranSurat = $skAsal ? $skAsal->lampiran : '-';
     @endphp
@@ -216,12 +225,10 @@
                                 @endif
                             </div>
 
-                            {{-- Gambar TTD Digital Resmi Pejabat Pengirim --}}
-                            <div style="display: flex; align-items: center; justify-content: center; margin: 0; padding: 0; line-height: 1;">
+                            {{-- Ruang TTD Digital Resmi Pejabat Pengirim (Tinggi ruang 2.5cm, max-h 2.2cm, max-w 5.5cm) --}}
+                            <div style="height: 2.5cm; display: flex; align-items: center; justify-content: center; margin: 0; padding: 0;">
                                 @if($pejabatPenandatangan && $pejabatPenandatangan->tanda_tangan && file_exists(public_path('uploads/tanda_tangan/' . $pejabatPenandatangan->tanda_tangan)))
-                                    <img src="{{ asset('uploads/tanda_tangan/' . $pejabatPenandatangan->tanda_tangan) }}" alt="Tanda Tangan Digital" style="max-height: 85px; max-width: 230px; object-fit: contain; display: block; margin: -4px 0 -4px 0;">
-                                @else
-                                    <div style="height: 50px;"></div>
+                                    <img src="{{ asset('uploads/tanda_tangan/' . $pejabatPenandatangan->tanda_tangan) }}" alt="Tanda Tangan Digital" style="max-height: 2.2cm; max-width: 5.5cm; object-fit: contain; display: block;">
                                 @endif
                             </div>
 
@@ -246,15 +253,48 @@
                 <div style="font-size: 13px; color: #64748b;">Surat masuk ini dicatat tanpa mengunggah lampiran dokumen scan (PDF / JPG / PNG).</div>
             </div>
         @endif
+
+        {{-- Berkas Lampiran Pendukung Jika Surat Berasal dari Surat Keluar Internal (Item 8) --}}
+        @if($skAsal && $skAsal->berkasLampiran && $skAsal->berkasLampiran->count() > 0)
+            <div style="margin-top: 18px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px;">
+                <div style="font-size: 14px; font-weight: 700; color: #0f172a; margin-bottom: 10px; display: flex; align-items: center; gap: 8px;">
+                    <i class="bi bi-paperclip text-primary"></i> Berkas Lampiran Terkait ({{ $skAsal->berkasLampiran->count() }} Berkas)
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px;">
+                    @foreach($skAsal->berkasLampiran as $lampSk)
+                        <div style="display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border: 1px solid #e2e8f0; border-radius: 6px; background: #f8fafc;">
+                            <div style="min-width: 0; flex: 1; margin-right: 8px;">
+                                <div style="font-size: 12.5px; font-weight: 600; color: #1e293b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="{{ $lampSk->nama_asli }}">
+                                    {{ $lampSk->nama_asli }}
+                                </div>
+                                <div style="font-size: 11px; color: #64748b;">{{ $lampSk->formatted_ukuran }}</div>
+                            </div>
+                            <a href="{{ $lampSk->file_url }}" target="_blank" download="{{ $lampSk->nama_asli }}" style="padding: 4px 8px; background: #2563eb; color: #fff; border-radius: 4px; font-size: 11.5px; text-decoration: none; font-weight: 600; flex-shrink: 0;">
+                                <i class="bi bi-download"></i> Unduh
+                            </a>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        @endif
     </div>
 
     <!-- Action Buttons -->
     <div style="margin-top: 24px; display: flex; gap: 12px; flex-wrap: wrap; align-items: center;">
+        @if($surat->is_tembusan)
+            <div style="width: 100%; margin-bottom: 8px; padding: 14px 18px; background: #e0f2fe; border: 1.5px solid #7dd3fc; border-radius: 8px; color: #0369a1; font-size: 13.5px; font-weight: 500;">
+                <div style="display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; margin-bottom: 4px;">
+                    <i class="bi bi-info-circle-fill" style="font-size: 16px;"></i> Surat Tembusan (Hanya untuk Diketahui)
+                </div>
+                <div>Surat ini adalah tembusan, hanya untuk diketahui dan tidak dapat didisposisikan. Tidak ada kewajiban tindak lanjut atau pembuatan laporan.</div>
+            </div>
+        @endif
+
         @if($surat->canBeEditedBy(Auth::user()))
             <a href="{{ route('surat-masuk.edit', $surat->id_surat_masuk) }}" style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; background: #059669; color: #fff; border-radius: 8px; font-size: 13px; font-weight: 600; text-decoration: none;">
                 <i class="bi bi-pencil-fill"></i> Edit Data
             </a>
-            <form action="{{ route('surat-masuk.destroy', $surat->id_surat_masuk) }}" method="POST" style="display: inline;" onsubmit="return confirm('Yakin hapus surat ini?')">
+            <form action="{{ route('surat-masuk.destroy', $surat->id_surat_masuk) }}" method="POST" style="display: inline;" data-confirm="Yakin hapus surat ini?" data-confirm-title="Hapus Surat" data-confirm-type="danger">
                 @csrf @method('DELETE')
                 <button type="submit" style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; background: #dc2626; color: #fff; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;">
                     <i class="bi bi-trash-fill"></i> Hapus
@@ -266,33 +306,8 @@
             </span>
         @endif
 
-        @if(Auth::user()->isStaffTu() && $surat->status_arsip !== 'diarsipkan')
-            @if($surat->sudah_diteruskan_ke_pimpinan)
-                <span style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; background: #e0f2fe; color: #0369a1; border-radius: 8px; font-size: 13px; font-weight: 600;">
-                    <i class="bi bi-check-circle-fill" style="color: #0284c7;"></i> Sudah Diteruskan {{ $surat->diteruskanKe ? 'ke ' . ($surat->diteruskanKe->nama ?: $surat->diteruskanKe->name) : 'ke Pimpinan' }}
-                </span>
-            @else
-                <form action="{{ route('surat-masuk.teruskan-pimpinan', $surat->id_surat_masuk) }}" method="POST" style="display: inline-flex; align-items: center; gap: 8px;">
-                    @csrf
-                    @if(isset($pimpinanUnit) && $pimpinanUnit->count() > 1)
-                        <select name="diteruskan_ke_user_id" required style="padding: 9px 12px; border: 1.5px solid #0284c7; border-radius: 8px; font-size: 13px; font-weight: 600; color: #0f172a; background: #ffffff;">
-                            <option value="">-- Pilih Pimpinan Tujuan --</option>
-                            @foreach($pimpinanUnit as $pim)
-                                <option value="{{ $pim->id_user }}">{{ $pim->nama ?: $pim->name }}</option>
-                            @endforeach
-                        </select>
-                    @endif
-                    <button type="submit" class="btn btn-primary"
-                        data-confirm="Teruskan surat masuk ini langsung ke pimpinan unit?"
-                        data-confirm-title="Teruskan ke Pimpinan"
-                        data-confirm-type="info"
-                        data-confirm-btn="Ya, Teruskan"
-                        style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; background: #0284c7; color: #fff; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;">
-                        <i class="bi bi-send-fill"></i> Teruskan ke Pimpinan
-                    </button>
-                </form>
-            @endif
-        @elseif((Auth::user()->isPimpinan() || Auth::user()->isAdminRektorat() || Auth::user()->isAdminUnit()) && $surat->status_arsip !== 'diarsipkan')
+        {{-- Tombol aksi pimpinan: Buat Disposisi / Status Disposisi --}}
+        @if(!$surat->is_tembusan && Auth::user()->isPimpinan() && $surat->status_arsip !== 'diarsipkan')
             @php
                 $isProdiMenerimaDisposisi = $surat->asal_disposisi_id && Auth::user()->unit?->level === 'prodi';
                 $sudahPernahDisposisi = $surat->disposisi->where('dari_user_id', Auth::id())->isNotEmpty() || $surat->status_arsip === 'didisposisikan';
@@ -336,7 +351,7 @@
             }
         @endphp
 
-        @if($surat->status_arsip !== 'diarsipkan')
+        @if($surat->status_arsip !== 'diarsipkan' && !Auth::user()->isAdminRektorat())
             @if($bisaDiarsipkan)
                 <form action="{{ route('surat-masuk.arsipkan', $surat->id_surat_masuk) }}" method="POST" style="display: inline;">
                     @csrf

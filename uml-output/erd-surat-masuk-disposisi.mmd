@@ -1,0 +1,89 @@
+%% ==============================================================================
+%% ARSITA - ERD Persuratan Masuk & Disposisi Multi-Tujuan
+%% Sumber: Migrasi 2026_10_15_102019, 2026_10_27_053718, 2026_11_05_073932,
+%%         2026_11_06_074205, 2026_11_06_110910, 2026_11_09_071358, dll.
+%% ==============================================================================
+
+erDiagram
+    SURAT_MASUK {
+        bigint id_surat_masuk PK
+        string nomor_surat "max 100"
+        string pengirim "max 150"
+        date tanggal_surat
+        date tanggal_terima
+        string perihal "max 255"
+        text isi_ringkas "nullable"
+        string sifat "default biasa"
+        string file_surat "nullable, max 255"
+        boolean status_arsip "default false"
+        timestamp dibaca_pada "nullable"
+        int dibaca_oleh FK "nullable"
+        bigint asal_disposisi_id FK "nullable"
+        boolean sudah_diteruskan_ke_pimpinan "default false"
+        int diteruskan_oleh FK "nullable"
+        int diteruskan_ke_user_id FK "nullable"
+        timestamp diteruskan_pada "nullable"
+        boolean is_tembusan "default false"
+        int surat_keluar_id FK "nullable"
+        bigint id_unit FK
+        bigint kategori_id FK "nullable"
+        int dicatat_oleh FK "nullable"
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    SURAT_MASUK_BACA {
+        bigint id PK
+        int surat_masuk_id FK
+        int user_id FK
+        timestamp dibaca_pada "current_timestamp"
+    }
+
+    DISPOSISI {
+        bigint id_disposisi PK
+        bigint id_surat_masuk FK
+        bigint dari_user_id FK "nullable"
+        text instruksi "nullable"
+        string sifat "default biasa, max 20"
+        date tenggat_waktu "nullable"
+        text catatan "nullable"
+        text tembusan_unit_ids "nullable, JSON"
+        timestamp tanggal_kirim "current_timestamp"
+    }
+
+    DISPOSISI_TUJUAN {
+        bigint id_disposisi_tujuan PK
+        bigint id_disposisi FK
+        string tujuan_tipe "individu, unit"
+        bigint ke_user_id FK "nullable"
+        bigint ke_unit_id FK "nullable"
+        string status "default belum_diproses"
+    }
+
+    TINDAK_LANJUT {
+        bigint id_tindak_lanjut PK
+        bigint id_disposisi_tujuan FK
+        text catatan "nullable"
+        string lampiran "nullable, max 255"
+        timestamp tanggal_update "current_timestamp"
+    }
+
+    ARSIP_DISPOSISI {
+        bigint id_arsip_disposisi PK
+        bigint id_user FK
+        bigint id_unit FK "nullable"
+        bigint id_disposisi FK "nullable"
+        bigint id_disposisi_tujuan FK "nullable"
+        string asal_arsip "disposisi_masuk, disposisi_keluar"
+        timestamp tanggal_arsip "current_timestamp"
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    SURAT_MASUK ||--o{ SURAT_MASUK_BACA : "surat_masuk_id"
+    SURAT_MASUK ||--o{ DISPOSISI : "id_surat_masuk"
+    DISPOSISI ||--o{ DISPOSISI_TUJUAN : "id_disposisi"
+    DISPOSISI_TUJUAN ||--o{ TINDAK_LANJUT : "id_disposisi_tujuan"
+    DISPOSISI_TUJUAN ||--o{ SURAT_MASUK : "asal_disposisi_id"
+    DISPOSISI ||--o{ ARSIP_DISPOSISI : "id_disposisi"
+    DISPOSISI_TUJUAN ||--o{ ARSIP_DISPOSISI : "id_disposisi_tujuan"

@@ -1,0 +1,38 @@
+%% ==============================================================================
+%% ARSITA - State Machine Diagram Status Surat Masuk
+%% Sumber Kode: 
+%%   - app/Models/SuratMasuk.php (kolom status_arsip, sudah_diteruskan_ke_pimpinan, dibaca_pada, is_tembusan)
+%%   - app/Http/Controllers/SuratMasukController.php (baris 117-175, 220-270, 375-407, 440-595)
+%%   - app/Http/Controllers/DisposisiController.php (baris 230-360)
+%% ==============================================================================
+
+stateDiagram-v2
+    [*] --> Diterima : Input Naskah Baru (Staff TU)\n/ Distribusi Otomatis Surat Keluar\n/ Terusan Disposisi Lintas Unit
+
+    state Diterima {
+        [*] --> Belum_Ditinjau : status_arsip = 'belum_ditinjau'\nsudah_diteruskan = false\ndibaca_pada = null
+        Belum_Ditinjau --> Dibaca_StafTU : Staf TU buka detail surat\n[Catat surat_masuk_baca]
+    }
+
+    Diterima --> Diteruskan_Ke_Pimpinan : Staf TU klik "Teruskan ke Pimpinan"\n[sudah_diteruskan_ke_pimpinan = true]\n[Kirim Notifikasi ke Pimpinan]
+
+    state Diteruskan_Ke_Pimpinan {
+        [*] --> Menunggu_Respon_Pimpinan : Status baca pimpinan di-reset\n(dibaca_pada pimpinan = null)
+        Menunggu_Respon_Pimpinan --> Dibaca_Pimpinan : Pimpinan buka naskah surat\n[Catat dibaca_oleh & dibaca_pada]
+    }
+
+    Diteruskan_Ke_Pimpinan --> Didisposisikan : Pimpinan buat instruksi Disposisi\n[Bukan surat tembusan]\n[Terbit lembar disposisi baru]
+    Diteruskan_Ke_Pimpinan --> Diarsipkan : Pimpinan/TU arsipkan surat tembusan/informasi\n[is_tembusan == true]
+
+    state Didisposisikan {
+        [*] --> Menunggu_Tindak_Lanjut : Disposisi berjalan di tabel disposisi_tujuan
+        Menunggu_Tindak_Lanjut --> Tindak_Lanjut_Selesai : Seluruh pelaksana tuntaskan disposisi\n[status disposisi = 'selesai']
+    }
+
+    Didisposisikan --> Diarsipkan : Klik "Arsipkan Surat"\n[Syarat Mutlak: Seluruh Disposisi Terkait Berstatus Selesai]
+
+    state Diarsipkan {
+        [*] --> Tersimpan_Pusat_Arsip : status_arsip = 'diarsipkan'\nSembunyi dari inbox aktif\nNotifikasi terkait ditandai read
+    }
+
+    Diarsipkan --> [*] : Naskah tersimpan permanen di Arsip Surat Masuk

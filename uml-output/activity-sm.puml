@@ -1,0 +1,60 @@
+@startuml
+' ==============================================================================
+' ARSITA - Activity Diagram Pengelolaan Surat Masuk
+' Sumber Kode: 
+'   - app/Http/Controllers/SuratMasukController.php (baris 117-175, 180-240, 360-395, 400-420)
+'   - app/Http/Controllers/PersetujuanController.php (baris 294, 546)
+'   - app/Http/Controllers/DisposisiController.php (baris 300-340)
+' ==============================================================================
+
+skinparam roundcorner 8
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+
+|#F1F5F9|Staff TU Unit|
+|#EFF6FF|Sistem ARSITA|
+|#F0FDF4|Pimpinan Unit|
+
+|Staff TU Unit|
+start
+if (<b>ASM-01</b>: Asal Dokumen Masuk?) then (Eksternal Fisik)
+    :<b>ASM-02</b>: Terima naskah fisik dari kurir/pos;
+    :<b>ASM-03</b>: Buka form Tambah Surat Masuk;
+    :<b>ASM-04</b>: Input nomor asal, pengirim, perihal & unggah scan PDF;
+    |Sistem ARSITA|
+    :<b>ASM-05</b>: Simpan berkas ke public/uploads/surat_masuk/\nInsert record ke tabel surat_masuk;
+else (Internal Otomatis)
+    |Sistem ARSITA|
+    :<b>ASM-06</b>: Pemicu: Final ACC Surat Keluar atau Disposisi Unit;
+    :<b>ASM-07</b>: Sistem otomatis generate record surat_masuk baru;
+endif
+
+:<b>ASM-08</b>: Munculkan surat di Inbox & kirim notifikasi;
+
+|Staff TU Unit|
+:<b>ASM-09</b>: Buka detail naskah surat masuk;
+
+|Sistem ARSITA|
+:<b>ASM-10</b>: Catat timestamp pembaca di tabel surat_masuk_baca;
+
+|Staff TU Unit|
+:<b>ASM-11</b>: Klik tombol "Teruskan ke Pimpinan";
+
+|Sistem ARSITA|
+:<b>ASM-12</b>: Update sudah_diteruskan_ke_pimpinan = true\nKirim notifikasi in-app ke Pimpinan Unit;
+
+|Pimpinan Unit|
+:<b>ASM-13</b>: Terima notifikasi & telaah naskah masuk;
+
+if (<b>ASM-14</b>: Naskah merupakan tembusan?) then (ya)
+    :<b>ASM-15</b>: Telaah informasi naskah (Disposisi tidak diizinkan);
+else (bukan / asli)
+    :<b>ASM-16</b>: Buat lembar disposisi instruksi ke bawahan;
+endif
+
+|Staff TU Unit|
+:<b>ASM-17</b>: Pindahkan naskah ke Pusat Arsip Surat Masuk;
+stop
+
+@enduml

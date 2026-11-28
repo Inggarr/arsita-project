@@ -204,3 +204,82 @@
     });
 })();
 
+
+/* ═══════════════════════════════════════════
+   6. GLOBAL CLICKABLE ROWS & CARDS
+   Klik baris tabel atau kartu mobile langsung membuka detail
+   ═══════════════════════════════════════════ */
+(function () {
+    function initClickableElements() {
+        var clickableRows = document.querySelectorAll('tr[data-href], .clickable-row[data-href], .clickable-card[data-href]');
+
+        clickableRows.forEach(function (row) {
+            // Hindari inisialisasi ganda
+            if (row.dataset.clickableBound) return;
+            row.dataset.clickableBound = 'true';
+
+            // Berikan tabindex jika belum ada agar bisa diakses keyboard
+            if (!row.hasAttribute('tabindex')) {
+                row.setAttribute('tabindex', '0');
+            }
+
+            // Keyboard navigation (Enter)
+            row.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') {
+                    // Cek jika fokus bukan pada child interaktif
+                    var interactive = e.target.closest('a, button, input, select, textarea, label, [role="button"]');
+                    if (interactive && interactive !== row) {
+                        return;
+                    }
+                    var url = row.getAttribute('data-href');
+                    if (url) {
+                        e.preventDefault();
+                        window.location.href = url;
+                    }
+                }
+            });
+
+            // Click navigation
+            row.addEventListener('click', function (e) {
+                // Cek jika klik berasal dari elemen interaktif (tombol, tautan, form, dropdown, dsb.)
+                var interactive = e.target.closest('a, button, input, select, textarea, label, [role="button"], [onclick], .btn, .dropdown, form');
+                if (interactive && interactive !== row) {
+                    return;
+                }
+
+                var url = row.getAttribute('data-href');
+                if (!url) return;
+
+                // Dukung Ctrl-Click, Cmd-Click, Shift-Click atau middle click untuk tab baru
+                if (e.ctrlKey || e.metaKey || e.button === 1) {
+                    window.open(url, '_blank');
+                } else if (e.button === 0) {
+                    window.location.href = url;
+                }
+            });
+
+            // Dukung middle click (auxclick)
+            row.addEventListener('auxclick', function (e) {
+                if (e.button === 1) {
+                    var interactive = e.target.closest('a, button, input, select, textarea, label, [role="button"], [onclick], .btn, .dropdown, form');
+                    if (interactive && interactive !== row) {
+                        return;
+                    }
+                    var url = row.getAttribute('data-href');
+                    if (url) {
+                        e.preventDefault();
+                        window.open(url, '_blank');
+                    }
+                }
+            });
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initClickableElements);
+    } else {
+        initClickableElements();
+    }
+})();
+
+

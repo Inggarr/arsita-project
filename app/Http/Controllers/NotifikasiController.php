@@ -3,44 +3,45 @@
 namespace App\Http\Controllers;
 
 use App\Models\Notifikasi;
+use App\Services\ArsitaService;
 use Illuminate\Support\Facades\Auth;
 
 class NotifikasiController extends Controller
 {
     /**
-     * Ambil data notifikasi user saat ini (untuk polling realtime lonceng)
+     * Ambil data notifikasi sentral user saat ini (untuk polling realtime lonceng & sidebar)
      */
     public function getNotifications()
     {
         $user = Auth::user();
         if (! $user) {
-            return response()->json(['unread_count' => 0, 'data' => []]);
+            return response()->json([
+                'counts' => [
+                    'surat_masuk' => 0,
+                    'disposisi_masuk' => 0,
+                    'surat_keluar' => 0,
+                    'disposisi_keluar' => 0,
+                    'persetujuan_acc' => 0,
+                    'total' => 0,
+                ],
+                'unread_count' => 0,
+                'data' => [],
+            ]);
         }
 
-        $notifikasi = Notifikasi::with('pengirim')
-            ->where('user_id', $user->id_user)
-            ->latest('id_notifikasi')
-            ->limit(15)
-            ->get();
-
-        $unreadCount = Notifikasi::where('user_id', $user->id_user)
-            ->where('is_read', false)
-            ->count();
+        $summary = ArsitaService::hitungNotifikasi($user);
 
         return response()->json([
-            'unread_count' => $unreadCount,
-            'data' => $notifikasi->map(function ($item) {
-                return [
-                    'id' => $item->id_notifikasi,
-                    'judul' => $item->judul,
-                    'pesan' => $item->pesan,
-                    'url' => $item->url ?: '#',
-                    'tipe' => $item->tipe,
-                    'is_read' => (bool) $item->is_read,
-                    'waktu' => $item->created_at ? $item->created_at->diffForHumans() : 'Baru saja',
-                    'pengirim' => $item->pengirim ? ($item->pengirim->nama ?: $item->pengirim->name) : 'Sistem',
-                ];
-            }),
+            'counts' => [
+                'surat_masuk' => $summary['surat_masuk'],
+                'disposisi_masuk' => $summary['disposisi_masuk'],
+                'surat_keluar' => $summary['surat_keluar'],
+                'disposisi_keluar' => $summary['disposisi_keluar'],
+                'persetujuan_acc' => $summary['persetujuan_acc'] ?? 0,
+                'total' => $summary['total'],
+            ],
+            'unread_count' => $summary['total'],
+            'data' => $summary['items'],
         ]);
     }
 

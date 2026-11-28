@@ -21,7 +21,10 @@
         <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px;">
             <div>
                 <div style="display: inline-block; background: #fef3c7; color: #b45309; padding: 4px 10px; border-radius: 6px; font-weight: 700; font-size: 12px; margin-bottom: 8px;">
-                    Tahap Persetujuan ke-{{ $acc->tahap_ke }}
+                    {{ $acc->nama_tahap ?: 'Tahap Persetujuan ke-' . $acc->tahap_ke }}
+                    @if($acc->is_paralel)
+                        <span style="background: #e0e7ff; color: #3730a3; padding: 1px 6px; border-radius: 4px; font-size: 11px; margin-left: 4px;">Paralel</span>
+                    @endif
                 </div>
                 <h1 style="font-size: 20px; font-weight: 700; color: #0f172a; margin: 0 0 6px 0;">{{ $surat?->perihal }}</h1>
                 <p style="color: #64748b; font-size: 13px; margin: 0;">
@@ -61,9 +64,15 @@
                 <div style="font-size: 14px; font-weight: 700; color: #0f172a;">
                     <i class="bi bi-file-earmark-text-fill" style="color: #2563eb;"></i> Pratinjau Naskah Dinas Lengkap
                 </div>
-                <a href="{{ route('surat-keluar.cetak', $surat->id_surat_keluar) }}" target="_blank" style="font-size: 12px; color: #2563eb; text-decoration: none; font-weight: 600;">
-                    <i class="bi bi-arrows-fullscreen"></i> Buka Tampilan Cetak / PDF Fullscreen →
-                </a>
+                @if($surat->sudahDiAcc())
+                    <a href="{{ route('surat-keluar.cetak', $surat->id_surat_keluar) }}" target="_blank" style="font-size: 12px; color: #2563eb; text-decoration: none; font-weight: 600;">
+                        <i class="bi bi-arrows-fullscreen"></i> Buka Tampilan Cetak / PDF Fullscreen →
+                    </a>
+                @else
+                    <span style="font-size: 12px; color: #94a3b8; font-weight: 500; display: inline-flex; align-items: center; gap: 4px;" title="Naskah cetak dan unduh PDF hanya tersedia setelah surat disetujui (ACC).">
+                        <i class="bi bi-lock-fill"></i> Cetak/PDF tersedia setelah disetujui
+                    </span>
+                @endif
             </div>
 
         <div style="background: #e2e8f0; border-radius: 12px; padding: 24px 16px; display: flex; justify-content: center; overflow-x: auto;">
@@ -121,33 +130,82 @@
 
                 <!-- Tanda Tangan Resmi Pejabat -->
                 @php
-                    $pejabatTtd = $surat?->pejabat_penandatangan ?? $user;
+                    $pejabatTtd = $surat?->pejabat_penandatangan;
+                    $sudahAcc = $surat?->sudahDiAcc();
+
+                    $unitSurat = $surat?->unit;
+                    $isParafRektoratAktif = ($unitSurat && ($unitSurat->level === 'rektorat' || $unitSurat->id_unit === 1))
+                        && $surat && \App\Services\ArsitaService::isParafBerjenjangAktif($surat->id_unit);
+
+                    $parafStages = ($isParafRektoratAktif && $surat)
+                        ? $surat->persetujuan
+                            ->where('tipe_tahap', 'paraf')
+                            ->where('status', 'disetujui')
+                            ->sortBy('tahap_ke')
+                            ->values()
+                        : collect();
+
+                    $wrParaf = null;
+                    $kabiroParaf = null;
+
+                    foreach ($parafStages as $pStage) {
+                        $pemaraf = $pStage->pemeriksa ?: \App\Models\User::find($pStage->disetujui_oleh);
+                        if ($pemaraf && $pemaraf->paraf && file_exists(public_path('uploads/paraf/' . $pemaraf->paraf))) {
+                            $isWr = (stripos($pStage->nama_tahap, 'wakil rektor') !== false)
+                                || (str_starts_with((string) $pemaraf->kode_jabatan, 'R.') && $pemaraf->kode_jabatan !== 'R')
+                                || (stripos((string) $pemaraf->nama, 'Wakil Rektor') !== false);
+
+                            if ($isWr) {
+                                $wrParaf = $pemaraf;
+                            } else {
+                                $kabiroParaf = $pemaraf;
+                            }
+                        }
+                    }
                 @endphp
                 <div style="display: flex; justify-content: flex-end; margin-top: 40px;">
                     <div style="text-align: center; min-width: 240px; font-size: 12pt;">
                         <div>{{ $surat?->unit ? $surat->unit->nama_unit : 'UINSSC' }},</div>
-                        <div style="font-weight: bold; margin-bottom: 0;">
-                            @if($surat?->unit && $surat->unit->level === 'rektorat')
-                                Rektor
-                            @elseif($surat?->unit && $surat->unit->level === 'fakultas')
-                                Dekan
-                            @elseif($surat?->unit && $surat->unit->level === 'lembaga')
-                                Ketua Lembaga / Kepala
-                            @elseif($surat?->unit && in_array($surat->unit->level, ['upt', 'pusat']))
-                                Kepala {{ $surat->unit->nama_unit }}
-                            @else
-                                Ketua Program Studi
+                        <div style="display: inline-flex; align-items: center; justify-content: center; position: relative; width: 100%;">
+                            {{-- Paraf Wakil Rektor (di sebelah kiri jabatan Rektor jika ada) --}}
+                            @if($wrParaf)
+                                <div style="display: inline-flex; align-items: center; justify-content: center; position: absolute; top: calc(50% + 8px); transform: translateY(-50%); right: calc(100% + 10px);" title="Paraf {{ $wrParaf->nama }}">
+                                    <img src="{{ asset('uploads/paraf/' . $wrParaf->paraf) }}" alt="Paraf WR" style="height: 30px; max-width: 70px; object-fit: contain; display: block;">
+                                </div>
+                            @endif
+
+                            <div style="font-weight: bold; margin-bottom: 0; display: inline-block;">
+                                @if($surat?->unit && $surat->unit->level === 'rektorat')
+                                    @if($pejabatTtd && (stripos($pejabatTtd->nama, 'Wakil Rektor') !== false || (str_starts_with((string)$pejabatTtd->kode_jabatan, 'R.') && $pejabatTtd->kode_jabatan !== 'R')))
+                                        Wakil Rektor
+                                    @else
+                                        Rektor
+                                    @endif
+                                @elseif($surat?->unit && $surat->unit->level === 'fakultas')
+                                    Dekan
+                                @elseif($surat?->unit && $surat->unit->level === 'lembaga')
+                                    Ketua Lembaga / Kepala
+                                @elseif($surat?->unit && in_array($surat->unit->level, ['upt', 'pusat']))
+                                    Kepala {{ $surat->unit->nama_unit }}
+                                @else
+                                    Ketua Program Studi
+                                @endif
+                            </div>
+
+                            {{-- Paraf Kabiro (di sebelah kanan jabatan Rektor / Wakil Rektor jika ada) --}}
+                            @if($kabiroParaf)
+                                <div style="display: inline-flex; align-items: center; justify-content: center; position: absolute; top: calc(50% + 8px); transform: translateY(-50%); left: calc(100% + 10px);" title="Paraf {{ $kabiroParaf->nama }}">
+                                    <img src="{{ asset('uploads/paraf/' . $kabiroParaf->paraf) }}" alt="Paraf Kabiro" style="height: 30px; max-width: 70px; object-fit: contain; display: block;">
+                                </div>
                             @endif
                         </div>
 
-                        {{-- TTD Preview Pimpinan (Ukuran Besar & Sangat Rapat) --}}
-                        <div style="display: flex; align-items: center; justify-content: center; margin: 0; padding: 0; line-height: 1;">
-                            @if($user->tanda_tangan && file_exists(public_path('uploads/tanda_tangan/' . $user->tanda_tangan)))
-                                <img src="{{ asset('uploads/tanda_tangan/' . $user->tanda_tangan) }}" alt="Tanda Tangan Digital" style="max-height: 85px; max-width: 230px; object-fit: contain; display: block; margin: -4px 0 -4px 0;">
-                            @elseif($pejabatTtd && $pejabatTtd->tanda_tangan && file_exists(public_path('uploads/tanda_tangan/' . $pejabatTtd->tanda_tangan)))
-                                <img src="{{ asset('uploads/tanda_tangan/' . $pejabatTtd->tanda_tangan) }}" alt="Tanda Tangan Digital" style="max-height: 85px; max-width: 230px; object-fit: contain; display: block; margin: -4px 0 -4px 0;">
+                        {{-- Ruang TTD Digital Transparan (Tinggi ruang 2.5cm, max-h 2.2cm, max-w 5.5cm) --}}
+                        <div style="height: 2.5cm; display: flex; align-items: center; justify-content: center; margin: 0; padding: 0;">
+                            @if($sudahAcc && $pejabatTtd && $pejabatTtd->tanda_tangan && file_exists(public_path('uploads/tanda_tangan/' . $pejabatTtd->tanda_tangan)))
+                                <img src="{{ asset('uploads/tanda_tangan/' . $pejabatTtd->tanda_tangan) }}" alt="Tanda Tangan Digital" style="max-height: 2.2cm; max-width: 5.5cm; object-fit: contain; display: block;">
                             @else
-                                <div style="height: 50px; display: flex; align-items: center; justify-content: center;">
+                                <div style="display: flex; align-items: center; justify-content: center;">
                                     <span style="font-size: 11px; color: #94a3b8; font-style: italic; border: 1px dashed #cbd5e1; padding: 4px 10px; border-radius: 6px;">[Scan TTD otomatis muncul saat ACC]</span>
                                 </div>
                             @endif
@@ -171,11 +229,26 @@
         </div>
 
         <!-- Form Keputusan Persetujuan -->
+        @if(isset($isMyTurn) && !$isMyTurn)
+            <div style="margin-top: 28px; padding: 18px 20px; background: #fefce8; border: 1.5px solid #fef08a; border-radius: 10px; color: #854d0e; font-size: 13.5px; display: flex; align-items: center; gap: 12px;">
+                <i class="bi bi-hourglass-split" style="font-size: 24px; color: #ca8a04;"></i>
+                <div>
+                    <strong>Belum Giliran Anda:</strong> Tahap ini ({{ $acc->nama_tahap ?: 'Tahap ' . $acc->tahap_ke }}) sedang menunggu penyelesaian tahap sebelumnya dalam alur paraf berjenjang. Anda hanya dapat memaraf setelah naskah diparaf oleh pejabat pada tahap sebelum Anda.
+                </div>
+            </div>
+        @else
+        @if(!Auth::user()->isAdminRektorat())
         <div style="margin-top: 28px; padding-top: 24px; border-top: 1px solid #e2e8f0;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
                 <div>
-                    <h3 style="font-size: 16px; font-weight: 700; color: #0f172a; margin: 0 0 4px 0;">Keputusan Pimpinan (ACC)</h3>
-                    <p style="font-size: 13px; color: #64748b; margin: 0;">Pilih persetujuan untuk menerbitkan nomor surat resmi atau tolak jika membutuhkan revisi.</p>
+                    <h3 style="font-size: 16px; font-weight: 700; color: #0f172a; margin: 0 0 4px 0;">Keputusan Pemeriksa / Pimpinan</h3>
+                    <p style="font-size: 13px; color: #64748b; margin: 0;">
+                        @if($acc->tipe_tahap === 'tanda_tangan')
+                            Pilih setujui untuk menandatangani naskah, menerbitkan nomor dinas resmi, dan mendistribusikan surat.
+                        @else
+                            Pilih setujui untuk membubuhkan paraf pertanggungjawaban dan meneruskan naskah ke tahap berikutnya.
+                        @endif
+                    </p>
                 </div>
             </div>
 
@@ -185,16 +258,18 @@
                     @csrf
                     <input type="hidden" name="aksi" value="setuju">
                     <button type="button" id="btn-trigger-acc-setuju" style="display: inline-flex; align-items: center; gap: 10px; padding: 12px 26px; background: linear-gradient(135deg, #16a34a, #15803d); color: #fff; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; box-shadow: 0 4px 12px rgba(22, 163, 74, 0.25); transition: all 0.2s ease;">
-                        <i class="bi bi-patch-check-fill" style="font-size: 18px;"></i> Setujui Surat (ACC)
+                        <i class="bi bi-patch-check-fill" style="font-size: 18px;"></i>
+                        {{ $acc->tipe_tahap === 'tanda_tangan' ? 'Tandatangani Surat (ACC Akhir)' : 'Paraf & Teruskan (ACC)' }}
                     </button>
                 </form>
 
                 <!-- Tombol Tolak / Minta Revisi -->
                 <button type="button" onclick="bukaModalTolak()" style="display: inline-flex; align-items: center; gap: 10px; padding: 12px 22px; background: #fff; color: #dc2626; border: 1.5px solid #fecaca; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s ease;">
-                    <i class="bi bi-x-circle-fill" style="font-size: 17px; color: #dc2626;"></i> Tolak / Minta Revisi
+                    <i class="bi bi-x-circle-fill" style="font-size: 17px; color: #dc2626;"></i> Tolak / Kembalikan ke TU
                 </button>
             </div>
         </div>
+        @endif
     </div>
 </div>
 
@@ -227,38 +302,49 @@
         </form>
     </div>
 </div>
+@endif
 
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     var btnSetuju = document.getElementById('btn-trigger-acc-setuju');
-    var adaTtd = {{ $user->tanda_tangan ? 'true' : 'false' }};
+    var isTtdTahap = {{ ($acc->tipe_tahap === 'tanda_tangan' || empty($acc->tipe_tahap)) ? 'true' : 'false' }};
+    var adaTtd = {{ ($user->tanda_tangan && file_exists(public_path('uploads/tanda_tangan/' . $user->tanda_tangan))) ? 'true' : 'false' }};
+
+    function submitAccForm() {
+        if (btnSetuju) {
+            btnSetuju.disabled = true;
+            btnSetuju.style.opacity = '0.65';
+            btnSetuju.style.cursor = 'not-allowed';
+            btnSetuju.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Memproses Persetujuan...';
+        }
+        document.getElementById('form-acc-setuju').submit();
+    }
 
     if (btnSetuju) {
         btnSetuju.addEventListener('click', function(e) {
             e.preventDefault();
 
-            if (!adaTtd) {
+            // Jika tahap tanda tangan dan belum ada TTD digital valid
+            if (isTtdTahap && !adaTtd) {
                 if (typeof arsitaConfirm === 'function') {
                     arsitaConfirm({
-                        title: 'Tanda Tangan Belum Diisi',
-                        message: 'Anda belum mengupload spesimen tanda tangan digital. Apakah Anda ingin mengupload tanda tangan terlebih dahulu agar otomatis menempel pada lembar surat ini?',
-                        type: 'warning',
-                        confirmText: 'Upload TTD Sekarang',
-                        cancelText: 'Lanjutkan Tanpa TTD',
-                        confirmClass: 'btn-warning',
+                        title: 'Tanda Tangan Belum Diunggah',
+                        message: 'Anda belum mengunggah spesimen tanda tangan digital pada profil akun Anda. Sesuai aturan, Anda wajib mengunggah tanda tangan terlebih dahulu sebelum dapat menandatangani / meng-ACC surat ini.',
+                        type: 'danger',
+                        confirmText: 'Unggah Tanda Tangan Sekarang',
+                        cancelText: 'Tutup / Batal',
+                        confirmClass: 'btn-danger',
                         onConfirm: function() {
                             window.location.href = "{{ route('profil.index') }}";
                         },
                         onCancel: function() {
-                            document.getElementById('form-acc-setuju').submit();
+                            // Tutup dialog tanpa melakukan aksi/submit apa pun
                         }
                     });
                 } else {
-                    if (confirm('Anda belum mengupload tanda tangan. Buka menu profil untuk upload TTD sekarang?')) {
+                    if (confirm('Anda belum mengunggah tanda tangan digital. Anda wajib mengunggahnya terlebih dahulu di profil. Buka menu profil sekarang?')) {
                         window.location.href = "{{ route('profil.index') }}";
-                    } else {
-                        document.getElementById('form-acc-setuju').submit();
                     }
                 }
                 return;
@@ -273,12 +359,12 @@ document.addEventListener('DOMContentLoaded', function() {
                     cancelText: 'Periksa Kembali',
                     confirmClass: 'btn-success',
                     onConfirm: function() {
-                        document.getElementById('form-acc-setuju').submit();
+                        submitAccForm();
                     }
                 });
             } else {
                 if (confirm('Apakah Anda yakin menyetujui surat ini?')) {
-                    document.getElementById('form-acc-setuju').submit();
+                    submitAccForm();
                 }
             }
         });

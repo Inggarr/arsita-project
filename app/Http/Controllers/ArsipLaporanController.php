@@ -19,6 +19,9 @@ class ArsipLaporanController extends Controller
     public function arsip(Request $request)
     {
         $user = Auth::user();
+        if ($user->isAdminRektorat()) {
+            abort(403, 'Akses ditolak.');
+        }
         $q = trim((string) $request->get('q', ''));
         $tipe = $request->get('tipe', 'semua') ?: 'semua'; // 'semua', 'masuk', 'keluar'
         $kategori_id = $request->get('kategori');
@@ -261,6 +264,47 @@ class ArsipLaporanController extends Controller
         $listMasuk = $queryM->get();
         $listKeluar = $queryK->get();
 
+        if ($user->isAdminRektorat()) {
+            $jenis = $request->get('jenis', 'semua');
+            $listDisposisi = \App\Models\Disposisi::with(['suratMasuk.unit', 'pengirim.unit', 'tujuan'])
+                ->whereBetween('tanggal_kirim', [$startDate, $endDate])
+                ->get();
+
+            $listGabungan = collect();
+            if ($jenis === 'semua') {
+                foreach ($listMasuk as $sm) {
+                    $listGabungan->push([
+                        'jenis' => 'Surat Masuk',
+                        'nomor_perihal' => ($sm->no_surat_asal ?: '-') . ' — ' . $sm->perihal,
+                        'unit' => $sm->unit?->nama_unit ?? '-',
+                        'tanggal' => $sm->tanggal_terima?->format('Y-m-d') ?? '-',
+                        'status' => $sm->status_arsip,
+                    ]);
+                }
+                foreach ($listKeluar as $sk) {
+                    $listGabungan->push([
+                        'jenis' => 'Surat Keluar',
+                        'nomor_perihal' => ($sk->nomorSurat?->nomor_surat_lengkap ?? '-') . ' — ' . $sk->perihal,
+                        'unit' => $sk->unit?->nama_unit ?? '-',
+                        'tanggal' => $sk->tanggal_draft?->format('Y-m-d') ?? '-',
+                        'status' => $sk->status_surat,
+                    ]);
+                }
+                foreach ($listDisposisi as $d) {
+                    $listGabungan->push([
+                        'jenis' => 'Disposisi',
+                        'nomor_perihal' => ($d->suratMasuk?->no_surat_asal ?? '-') . ' — ' . $d->instruksi,
+                        'unit' => $d->pengirim?->unit?->nama_unit ?? ($d->suratMasuk?->unit?->nama_unit ?? '-'),
+                        'tanggal' => $d->tanggal_kirim?->format('Y-m-d') ?? '-',
+                        'status' => $d->tujuan->pluck('status')->implode(', ') ?: '-',
+                    ]);
+                }
+                $listGabungan = $listGabungan->sortByDesc('tanggal')->values();
+            }
+
+            return view('laporan.index', compact('listMasuk', 'listKeluar', 'listDisposisi', 'listGabungan', 'jenis', 'startDate', 'endDate'));
+        }
+
         return view('laporan.index', compact('listMasuk', 'listKeluar', 'startDate', 'endDate'));
     }
 
@@ -284,7 +328,11 @@ class ArsipLaporanController extends Controller
         $listMasuk = $queryM->get();
         $listKeluar = $queryK->get();
 
-        return view('laporan.pdf', compact('listMasuk', 'listKeluar', 'startDate', 'endDate'));
+        $orientasi = in_array($request->get('orientasi'), ['portrait', 'landscape'], true)
+            ? $request->get('orientasi')
+            : 'landscape';
+
+        return view('laporan.pdf', compact('listMasuk', 'listKeluar', 'startDate', 'endDate', 'orientasi'));
     }
 
     public function laporanExcel(Request $request)
@@ -323,6 +371,9 @@ class ArsipLaporanController extends Controller
     public function hapusArsipDisposisi(int $id)
     {
         $user = Auth::user();
+        if ($user->isAdminRektorat()) {
+            abort(403, 'Akses ditolak.');
+        }
 
         /** @var ArsipDisposisi|null $arsip */
         $arsip = ArsipDisposisi::where('id_arsip_disposisi', $id)
@@ -375,6 +426,9 @@ class ArsipLaporanController extends Controller
     public function hapusArsipDisposisiBulk(Request $request)
     {
         $user = Auth::user();
+        if ($user->isAdminRektorat()) {
+            abort(403, 'Akses ditolak.');
+        }
         $ids = $request->input('ids', []);
 
         if (empty($ids) || ! is_array($ids)) {
