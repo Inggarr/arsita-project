@@ -334,6 +334,7 @@ $user->isPemarafRektorat(); // pejabat pemaraf dalam rantai paraf rektorat
 - Lampiran file: unggah dokumen terkait surat (`lampiran_surat_keluar`)
 - Pengajuan ke pimpinan untuk ACC
 - **Paraf berjenjang** (khusus Rektorat, jika diaktifkan): Kabiro → Wakil Rektor Bidang → Rektor/Penandatangan
+- **Pilihan Penandatangan Khusus Fakultas**: Staf TU Fakultas wajib memilih penandatangan (`Dekan` atau `Wakil Dekan` aktif di Fakultas tersebut) pada form buat/edit (`penandatangan_user_id`). Jika Wakil Dekan dipilih, hanya Wakil Dekan tersebut yang dapat menyetujui dan menandatangani (Dekan dan Wakil Dekan lain ditolak `403`), lalu nomor terbit langsung lewat mekanisme yang sudah ada.
 - Cetak surat (browser print) dengan kop surat, TTD, dan paraf
 - Arsip surat yang sudah terkirim
 
@@ -419,15 +420,14 @@ $user->isPemarafRektorat(); // pejabat pemaraf dalam rantai paraf rektorat
 
 ### 5.3 Modul Disposisi
 
-**Alur:** Pimpinan/Staff TU membuat disposisi dari surat masuk → Tujuan menerima → Tindak lanjut
-
-**Fitur:**
-- Disposisi individu (ke user tertentu) atau unit (ke unit bawahan)
-- Instruksi, sifat disposisi, tenggat waktu, catatan
-- Tindak lanjut: catatan + lampiran
-- Arsip disposisi (masuk/keluar) ke `arsip_disposisi`
-- Tembusan disposisi ke unit lain
-- Hierarki disposisi: Rektorat → Fakultas/Lembaga → Prodi (tidak boleh ke atas)
+- **Status (`disposisi_tujuan.status`)**: `belum_diproses` → `diproses` → `selesai`.
+- **Sifat**: `biasa`, `segera`, `sangat_segera`, `rahasia` (default `biasa`).
+- **Tujuan (`tujuan_tipe`)**: `individu` (`ke_user_id`) atau `unit` (`ke_unit_id`).
+- **Eskalasi / Hierarki**: Rektorat → Fakultas/Lembaga/UPT/Pusat → Prodi; Prodi hanya bisa disposisi unit ke Fakultas induk atau individu internal Prodi (tidak boleh ke atasan).
+- **Tembusan**: `tembusan_unit_ids` (JSON IDs unit tembusan).
+- **Tindak lanjut**: Catatan + file lampiran disimpan ke `tindak_lanjut`.
+- **Arsip**: Disposisi masuk/keluar dapat diarsipkan per user ke `arsip_disposisi` (`asal_arsip`: `disposisi_masuk` / `disposisi_keluar`) serta dipulihkan atau dihapus permanen dari Pusat Arsip.
+- **Hak akses**: Pimpinan membuat disposisi dari surat masuk non-tembusan (`disposisi.create`); Staff TU meneruskan lembar disposisi masuk ke Pimpinan unit (`surat-masuk.teruskan-pimpinan`). Admin Rektorat hanya memantau (`admin.pantau.disposisi`).
 
 ### 5.4 Modul ACC (Persetujuan Surat Keluar)
 
@@ -466,36 +466,32 @@ $user->isPemarafRektorat(); // pejabat pemaraf dalam rantai paraf rektorat
 
 ### 5.6 Modul Pengaturan
 
-Diakses oleh `admin_rektorat` (global) dan `staff_tu` (unit sendiri).
+Diakses oleh `admin_rektorat` (global & semua unit) dan `staff_tu` (hanya Kop Surat & Format Nomor unit sendiri).
 
-**Grup pengaturan:**
-- **Kop Surat**: nama instansi, alamat, logo, dsb. (per unit)
-- **Format Surat**: ukuran kertas, font, margin, spasi (global)
-- **Format Nomor**: template nomor per unit+jenis+kategori
-- **Tanggal Surat**: global (`tanggal_surat_otomatis`) dan per unit (`tanggal_surat_mode`)
-- **Paraf Berjenjang**: aktif/nonaktif per unit (`paraf_berjenjang_aktif`)
-- **Rantai Paraf**: konfigurasi urutan paraf per unit (`pengaturan_rantai_paraf`)
-- **Pemetaan WR Bidang**: mapping jenis/kategori surat ke WR terkait (`pemetaan_bidang_wr`)
+**Tab / Bagian Pengaturan:**
+- **Kop Surat**: nama instansi, singkatan, alamat, kota, kode pos, telepon, email, website, logo (per unit via `id_unit`). Saat logo diunggah, background otomatis dihapus (transparan via PHP GD) dan ukuran disesuaikan.
+- **Format Surat**: ukuran kertas, orientasi, font, ukuran font, margin, spasi (global).
+- **Format Nomor**: template nomor per unit+jenis+kategori dengan token (`{sifat_kode}`, `{nomor}`, `{nomor4}`, `{kode_jenis}`, `{kode_unit}`, `{kode_jabatan}`, `{kode_arsip}`, `{bulan}`, `{bulan_romawi}`, `{tahun}`), `lockForUpdate()`, `nomor_terakhir + 1`, dan rollback transaksi. *Keterbatasan:* nomor yang sama dapat muncul antar jenis surat bila template tidak memuat `{kode_jenis}` dan tidak ada unique index pada `nomor_surat.nomor_surat`.
+- **Tanggal Surat** *(khusus `admin_rektorat`)*: pengaturan global (`tanggal_surat_otomatis`) dan per unit (`tanggal_surat_mode`: *Ikut global* / *Selalu otomatis* / *Selalu manual*), dilengkapi pencarian unit dan pengelompokan unit. Tanggal manual tidak boleh mundur dari hari ini (`Carbon::now('Asia/Jakarta')`).
+- **Paraf Berjenjang & Pemetaan WR** *(khusus `admin_rektorat`)*: saklar `paraf_berjenjang_aktif`, urutan rantai paraf (`pengaturan_rantai_paraf`), dan pemetaan bidang Wakil Rektor (`pemetaan_bidang_wr`).
 
-### 5.7 Modul Pengguna & Unit Organisasi
+### 5.7 Modul Pengguna, Unit Organisasi & Pantau Admin
 
-- CRUD pengguna (admin_rektorat): nama, `kode_jabatan`, `username`, `email` (nullable saat tambah, required & unique saat edit), `password`, `id_unit`, `id_role`, `status`
-- CRUD unit organisasi (admin_rektorat): nama, kode, level, parent
-- Level unit: `rektorat`, `fakultas`, `prodi`, `lembaga`, `upt`, `pusat`
+- **Pengguna (`admin_rektorat`)**: CRUD pengguna (`nama`, `kode_jabatan`, `username`, `email` nullable saat tambah / required & unique saat edit, `password`, `id_unit`, `id_role`, `status`), dikelompokkan per unit dalam accordion `<details>` dengan pencarian real-time. Aturan: maksimal satu pimpinan aktif per unit pada level `prodi`.
+- **Unit Organisasi (`admin_rektorat`)**: CRUD lengkap (`unit-organisasi.*`), dikelompokkan per induk (`id_parent`), dengan validasi hapus (tidak dapat menghapus unit yang masih memiliki sub-unit atau pengguna aktif).
+- **Pantau Admin (`admin.pantau.*`)**: Monitoring read-only seluruh unit untuk Surat Masuk, Surat Keluar, dan Disposisi.
 
 ### 5.8 Modul Arsip & Laporan
 
 - **Arsip**: pencarian terpadu surat masuk, surat keluar, disposisi (tab `semua`, `masuk`, `keluar`, `disposisi`). Hasil dikelompokkan per **Tahun** → **Bulan** (Bahasa Indonesia, terbaru ke terlama) dalam panel accordion `<details>` dengan jumlah surat per periode; data tanpa tanggal masuk kelompok `Tanpa Tanggal` di paling bawah. Dasar tanggal: `tanggal_surat` (surat masuk), `tanggal_surat ?? tanggal_draft` (surat keluar), `tanggal_kirim` (disposisi). Tombol Reset membersihkan seluruh parameter filter (`q`, `kategori`, `tgl_mulai`, `tgl_selesai`) sambil mempertahankan tab aktif (`tipe`).
 - **Arsip Disposisi**: personal per user, dibedakan `disposisi_masuk` / `disposisi_keluar`
-- **Laporan**: rekap statistik per periode, export Excel (via maatwebsite/excel v4)
-  - 3 file export: `LaporanExport`, `SuratKeluarSheet`, `SuratMasukSheet`
+- **Laporan**: rekap statistik per periode dengan jenis laporan (`Semua`, `Surat Masuk`, `Surat Keluar`, `Disposisi` untuk admin), filter tanggal & kategori, cetak PDF A4 (`laporan/pdf.blade.php`) dengan pilihan orientasi **Portrait / Landscape**, serta ekspor Excel (`maatwebsite/excel` v4) dalam 2 sheet (`SuratMasukSheet`, `SuratKeluarSheet`; *keterbatasan:* disposisi belum memiliki sheet terpisah di ekspor Excel).
 
 ### 5.9 Modul Notifikasi
 
-- In-app notification via tabel `notifikasi`
-- Tipe: `revisi`, `info`, `warning`, `success`
-- Badge notifikasi real-time di sidebar dan topbar
-- Dihitung via `ArsitaService::hitungNotifikasi(User)`
+- **In-app notification**: tabel `notifikasi` (tipe: `revisi`, `info`, `warning`, `success`), badge real-time di sidebar dan topbar via `ArsitaService::hitungNotifikasi(User)` + polling endpoint.
+- **Email notification**: `SuratMasukBaruMail` (SMTP Gmail), `DisposisiMasukMail`, dan `PermohonanAccSuratMail`.
+- **Notifikasi aksi UI**: Toast notification dan modal konfirmasi (`assets/css/notifications.css`) untuk aksi hapus, arsip, kirim, dan persetujuan.
 
 ### 5.10 Modul Profil
 
@@ -508,50 +504,51 @@ Diakses oleh `admin_rektorat` (global) dan `staff_tu` (unit sendiri).
 
 ## 6. Use Case per Role
 
-### 6.1 Admin Rektorat
+Total: **29 Use Case** (Admin Rektorat: 9, Staff TU: 11, Pimpinan: 9).
 
-1. Login → Dashboard statistik global
-2. Pantau semua surat masuk/keluar/disposisi semua unit (read-only per unit via `admin.pantau.surat-masuk` dan `admin.pantau.surat-masuk.unit`)
-3. CRUD pengguna: tambah, edit, nonaktifkan user
-4. CRUD unit organisasi
-5. Kelola format nomor surat per unit
-6. Kelola kategori & jenis surat
-7. Konfigurasi kop surat global & per unit
-8. Konfigurasi format surat
-9. Konfigurasi tanggal surat (global + per unit)
-10. Konfigurasi rantai paraf & pemetaan WR
-11. Export laporan Excel
+### 6.1 Admin Rektorat (9 Use Case)
 
-### 6.2 Staff TU
+| Kode | Nama Use Case | Deskripsi Singkat | Route Terkait |
+|---|---|---|---|
+| `UC-ADM-01` | Dashboard Monitoring | Melihat statistik global unit, pengguna, tren 12 bulan | `dashboard` |
+| `UC-ADM-02` | Pantau Surat Masuk | Monitoring read-only surat masuk per unit | `admin.pantau.surat-masuk`, `admin.pantau.surat-masuk.unit` |
+| `UC-ADM-03` | Pantau Surat Keluar | Monitoring read-only surat keluar per unit | `admin.pantau.surat-keluar`, `admin.pantau.surat-keluar.unit` |
+| `UC-ADM-04` | Pantau Disposisi | Monitoring read-only disposisi per unit | `admin.pantau.disposisi`, `admin.pantau.disposisi.unit` |
+| `UC-ADM-05` | Kelola Pengguna | CRUD pengguna + aturan 1 pimpinan aktif per prodi | `pengguna.*` |
+| `UC-ADM-06` | Kelola Unit Organisasi | CRUD unit organisasi (dikelompokkan per induk) | `unit-organisasi.*` |
+| `UC-ADM-07` | Kelola Pengaturan Sistem | Kop surat, format surat, tanggal surat, paraf berjenjang | `pengaturan.*` |
+| `UC-ADM-08` | Kelola Master Data | Format nomor, jenis surat, kategori surat | `format-nomor.*`, `jenis-surat.*`, `kategori-surat.*` |
+| `UC-ADM-09` | Laporan & Ekspor | Rekap laporan semua jenis & ekspor Excel/PDF | `laporan.index`, `laporan.export`, `laporan.admin` |
 
-1. Login → Dashboard unit
-2. Catat surat masuk yang diterima unit (notifikasi langsung ke Staff TU & Pimpinan)
-3. Arsipkan surat masuk (jika tanpa disposisi atau seluruh disposisi turunan sudah selesai)
-4. Buat draft surat keluar (isi, lampiran, kota, tanggal)
-5. Ajukan draft surat keluar ke pimpinan untuk ACC
-6. Revisi surat jika diminta pimpinan
-7. Lihat status surat keluar yang diajukan
-8. Disposisi surat masuk ke pimpinan unit
-9. Tindak lanjut disposisi yang diterima
-10. Arsip surat dan disposisi
-11. Kelola pengaturan kop surat unit sendiri
-12. Konfigurasi tanggal surat unit sendiri
-13. Kelola format nomor unit sendiri
-14. Export laporan unit
+### 6.2 Staff TU (11 Use Case)
 
-### 6.3 Pimpinan
+| Kode | Nama Use Case | Deskripsi Singkat | Route Terkait |
+|---|---|---|---|
+| `UC-TU-01` | Dashboard Unit | Melihat ringkasan surat masuk, keluar, disposisi unit | `dashboard` |
+| `UC-TU-02` | Catat Surat Masuk | Input surat masuk baru (notifikasi langsung ke TU & Pimpinan) | `surat-masuk.create`, `surat-masuk.store` |
+| `UC-TU-03` | Kelola Surat Masuk | Lihat, edit, hapus, arsipkan surat masuk unit | `surat-masuk.index`, `show`, `edit`, `update`, `destroy`, `arsipkan` |
+| `UC-TU-04` | Buat & Ajukan Surat Keluar | Buat draft, lampiran, kota, tanggal, lalu ajukan ACC | `surat-keluar.create`, `store`, `edit`, `update`, `ajukan` |
+| `UC-TU-05` | Kirim, Cetak & Arsip Surat Keluar | Kirim surat disetujui, cetak browser print, arsipkan | `surat-keluar.kirim`, `cetak`, `arsip` |
+| `UC-TU-06` | Teruskan Disposisi Masuk | Meneruskan lembar disposisi masuk ke Pimpinan unit | `surat-masuk.teruskan-pimpinan` |
+| `UC-TU-07` | Tindak Lanjut & Arsip Disposisi | Memproses disposisi masuk & mengarsipkan disposisi | `disposisi.index`, `tindak-lanjut`, `arsip.disposisi` |
+| `UC-TU-08` | Pusat Arsip | Pencarian arsip terpadu (tahun/bulan) & Reset filter | `arsip.index` |
+| `UC-TU-09` | Laporan Unit | Rekap laporan & ekspor Excel/PDF unit sendiri | `laporan.index`, `laporan.export` |
+| `UC-TU-10` | Pengaturan Kop & Nomor Unit | Kelola kop surat & format nomor unit sendiri | `pengaturan.index`, `pengaturan.kop.update` |
+| `UC-TU-11` | Kelola Profil | Edit nama, email, dan password profil | `profil.index`, `profil.update` |
 
-1. Login → Dashboard unit
-2. Lihat surat masuk unit secara langsung (badge notifikasi) dan pelacakan baca per penerima
-3. Buat disposisi atas surat masuk non-tembusan ke bawahan/unit, atau arsipkan langsung surat masuk
-4. ACC atau tolak surat keluar yang diajukan staff TU
-5. Paraf berjenjang (Rektorat): setujui/tolak setiap tahap
-6. Tanda tangan surat (via TTD digital di profil)
-7. Lihat riwayat disposisi keluar
-8. Tindak lanjut disposisi masuk
-9. Arsip disposisi
-10. Export laporan
-11. Kelola profil & unggah TTD/paraf
+### 6.3 Pimpinan (9 Use Case)
+
+| Kode | Nama Use Case | Deskripsi Singkat | Route Terkait |
+|---|---|---|---|
+| `UC-PIM-01` | Dashboard Pimpinan | Melihat ringkasan surat & antrean persetujuan/disposisi | `dashboard` |
+| `UC-PIM-02` | Lihat & Arsip Surat Masuk | Melihat surat masuk langsung & mengarsipkan (bila selesai) | `surat-masuk.index`, `show`, `arsipkan` |
+| `UC-PIM-03` | Buat Disposisi | Mendisposisikan surat masuk non-tembusan ke bawahan/unit | `disposisi.create`, `disposisi.store` |
+| `UC-PIM-04` | Tindak Lanjut & Riwayat Disposisi | Memproses disposisi masuk & memantau disposisi keluar | `disposisi.index`, `riwayat`, `tindak-lanjut` |
+| `UC-PIM-05` | Persetujuan (ACC) Surat Keluar | Menyetujui/menolak (revisi) draft surat keluar & paraf berjenjang | `persetujuan.index`, `setujui`, `tolak` |
+| `UC-PIM-06` | Pusat Arsip | Pencarian arsip terpadu (tahun/bulan) & Reset filter | `arsip.index` |
+| `UC-PIM-07` | Arsip Disposisi | Mengarsipkan, memulihkan, atau menghapus arsip disposisi | `arsip.disposisi`, `disposisi.kembalikan-arsip` |
+| `UC-PIM-08` | Laporan Unit | Rekap laporan & ekspor Excel/PDF unit sendiri | `laporan.index`, `laporan.export` |
+| `UC-PIM-09` | Kelola Profil, TTD & Paraf | Edit profil, email, unggah TTD & paraf digital | `profil.index`, `profil.ttd.*`, `profil.paraf.*` |
 
 ---
 
@@ -638,6 +635,53 @@ stateDiagram-v2
     belum_ditinjau --> didisposisikan : Pimpinan buat disposisi
     belum_ditinjau --> diarsipkan : TU/Pimpinan arsip langsung
     didisposisikan --> diarsipkan : Semua disposisi selesai
+```
+
+### 7.6 State Diagram Disposisi
+
+```mermaid
+stateDiagram-v2
+    [*] --> belum_diproses : Disposisi dikirim ke tujuan
+    belum_diproses --> diproses : Penerima isi tindak lanjut
+    diproses --> selesai : Tindak lanjut diselesaikan
+    selesai --> diarsipkan : Diarsipkan ke arsip_disposisi
+```
+
+### 7.7 Alur Penomoran Otomatis
+
+```mermaid
+flowchart TD
+    A([ACC Tahap Terakhir Disetujui]) --> B[DB Transaction + lockForUpdate]
+    B --> C{Sudah Ada Nomor?}
+    C -->|Ya| D[Kembalikan Nomor Eksisting]
+    C -->|Tidak| E[Cari FormatNomor: Unit+Jenis+Kategori]
+    E --> F[Hitung urutan = nomor_terakhir + count + 1]
+    F --> G[Ganti Token Template]
+    G --> H[Simpan ke tabel nomor_surat]
+    H --> I[Commit / Rollback jika gagal]
+```
+
+### 7.8 Alur Penentuan Mode Tanggal Surat Efektif
+
+```mermaid
+flowchart TD
+    A([Form / Proses Surat Keluar]) --> B{Cek tanggal_surat_mode Unit}
+    B -->|otomatis| C[Mode Otomatis: ditetapkan saat nomor terbit]
+    B -->|manual| D[Mode Manual: input >= hari ini Asia/Jakarta]
+    B -->|ikut_global / kosong| E{Cek Global tanggal_surat_otomatis}
+    E -->|1 / aktif| C
+    E -->|0 / nonaktif| D
+```
+
+### 7.9 Alur Manajemen Pengguna (Aturan Pimpinan Prodi)
+
+```mermaid
+flowchart TD
+    A([Admin Tambah/Edit User]) --> B{Role = pimpinan & Level Unit = prodi?}
+    B -->|Tidak| C[Simpan User]
+    B -->|Ya, Status = aktif| D{Sudah ada pimpinan aktif di prodi ini?}
+    D -->|Ya| E[Tolak dengan Pesan Validasi]
+    D -->|Tidak| C
 ```
 
 ---
@@ -871,6 +915,36 @@ stateDiagram-v2
 | `mime_type` | varchar(100) | nullable |
 | `ukuran_file` | bigint | Ukuran bytes, default 0 |
 | `created_at` | timestamp | useCurrent |
+
+#### Tabel `tindak_lanjut`
+| Kolom | Tipe | Keterangan |
+|---|---|---|
+| `id_tindak_lanjut` | bigint PK auto | |
+| `id_disposisi_tujuan` | bigint FK→disposisi_tujuan | |
+| `catatan` | text | nullable |
+| `lampiran` | varchar(255) | nullable |
+| `tanggal_update` | timestamp | useCurrent |
+
+#### Tabel `notifikasi`
+| Kolom | Tipe | Keterangan |
+|---|---|---|
+| `id_notifikasi` | bigint PK auto | |
+| `user_id` | int FK→users | Penerima notifikasi (index `[user_id, is_read]`) |
+| `sender_id` | int FK→users | Pengirim, nullable |
+| `judul` | varchar(150) | |
+| `pesan` | text | |
+| `url` | varchar(255) | nullable |
+| `tipe` | varchar(30) | default 'info' |
+| `is_read` | boolean | default false |
+| `created_at`, `updated_at` | timestamp | |
+
+#### Tabel Sistem Laravel (`sessions`, `cache`, `cache_locks`, `password_reset_tokens`, `jobs`, `migrations`)
+- **`sessions`**: `id` (varchar PK), `user_id` (bigint nullable index), `ip_address` (varchar 45 nullable), `user_agent` (text nullable), `payload` (longtext), `last_activity` (int index).
+- **`cache`**: `key` (varchar PK), `value` (mediumtext), `expiration` (int).
+- **`cache_locks`**: `key` (varchar PK), `owner` (varchar), `expiration` (int).
+- **`password_reset_tokens`**: `email` (varchar PK), `token` (varchar), `created_at` (timestamp nullable).
+- **`jobs`**: `id` (bigint PK), `queue` (varchar index), `payload` (longtext), `attempts` (tinyint), `reserved_at` (int nullable), `available_at` (int), `created_at` (int).
+- **`migrations`**: `id` (int PK), `migration` (varchar), `batch` (int).
 
 ### 8.2b Relasi Deklaratif vs Relasi Logis
 
@@ -1222,15 +1296,28 @@ Sumber: `routes/web.php` (`php artisan route:list --json`). Total **110 routes**
 - Data dari `PengaturanSurat::getKop($idUnit)`
 - Menampilkan: logo (transparan), nama instansi, alamat, telepon, website, garis pembatas
 
-### 10.4 Halaman Surat Keluar
+### 10.4 Daftar Lengkap File View (45 File)
 
-| File | Fungsi |
+| Folder | File Blade |
 |---|---|
-| `surat_keluar/index.blade.php` | Daftar surat keluar dengan filter & pagination |
-| `surat_keluar/create.blade.php` | Form buat draft: rich text, lampiran, kota, tanggal |
-| `surat_keluar/edit.blade.php` | Form edit draft |
-| `surat_keluar/show.blade.php` | Detail surat + status ACC |
-| `surat_keluar/cetak.blade.php` | Halaman cetak (browser print): kop, isi, TTD |
+| `arsip/` | `index.blade.php` |
+| `auth/` | `login.blade.php` |
+| `components/` | `kop_surat.blade.php` |
+| `dashboard/` | `admin.blade.php`, `index.blade.php` |
+| `disposisi/` | `create.blade.php`, `index.blade.php`, `lacak.blade.php`, `lihat_surat.blade.php`, `riwayat.blade.php`, `show.blade.php` |
+| `emails/` | `disposisi_masuk.blade.php`, `permohonan_acc.blade.php`, `surat_masuk_baru.blade.php` |
+| `laporan/` | `index.blade.php`, `pdf.blade.php` |
+| `layouts/` | `app.blade.php` |
+| `master_data/` | `index.blade.php` |
+| `pantau_unit/` | `detail_disp.blade.php`, `detail_sk.blade.php`, `detail_sm.blade.php`, `index.blade.php`, `show.blade.php`, `units_disp.blade.php`, `units_sk.blade.php`, `units_sm.blade.php` |
+| `pengaturan/` | `_form_format_nomor.blade.php`, `index.blade.php` |
+| `pengguna/` | `edit.blade.php`, `index.blade.php` |
+| `persetujuan/` | `index.blade.php`, `show.blade.php` |
+| `profil/` | `index.blade.php` |
+| `surat_keluar/` | `cetak.blade.php`, `create.blade.php`, `edit.blade.php`, `index.blade.php`, `show.blade.php` |
+| `surat_masuk/` | `create.blade.php`, `edit.blade.php`, `index.blade.php`, `show.blade.php` |
+| `unit_organisasi/` | `edit.blade.php`, `index.blade.php`, `show.blade.php` |
+| *(root)* | `welcome.blade.php` |
 
 ### 10.5 Desain UI
 
@@ -1322,7 +1409,8 @@ Jika ada error "Unable to locate file in Vite manifest": jalankan `npm run build
 | 5 | `ArsipSearchTest.php` | Fungsi pencarian arsip |
 | 6 | `DisposisiIdempotenTest.php` | Idempoten pembuatan disposisi |
 | 7 | `DisposisiTanpaTembusanTest.php` | Disposisi tanpa tembusan |
-| 8 | `ExampleTest.php` | Contoh test bawaan (Feature & Unit) |
+| 9 | `ExampleTest.php` | Contoh test bawaan (Feature & Unit) |
+| 10 | `FakultasPenandatanganSuratKeluarTest.php` | Pilihan penandatangan Dekan/Wakil Dekan khusus unit Fakultas |
 | 9 | `FormatNomorAccessTest.php` | Hak akses format nomor |
 | 10 | `FormatNomorDefaultTest.php` | Format nomor default |
 | 11 | `KopSuratLogoTest.php` | Upload & proses logo kop surat |
@@ -1420,28 +1508,21 @@ Dijalankan pada **28 November 2026** menggunakan `php artisan test --compact`:
 
 ## 14. Riwayat Perubahan
 
-Sumber: `git log` (15 commit terakhir, diverifikasi dari `scratch/git_log.txt`).
+Sumber: `git log --date=short` (`scratch/git_log_full.txt`).
 
-| Tanggal | Deskripsi Perubahan |
+| Tanggal Commit | Deskripsi Perubahan |
 |---|---|
-| 2026-11-28 | Pusat Arsip: pengelompokan hasil per tahun dan bulan dalam panel accordion, serta perbaikan tombol Reset mempertahankan tab aktif |
-| 2026-11-28 | Sembunyikan isian teruskan di form surat masuk, hapus opsi `ditinjau` dari filter, blokir `pimpinan` di `create`/`store` surat masuk (403), aktifkan notifikasi email SMTP Gmail (`SuratMasukBaruMail`) |
-| 2026-11-28 | Perbaikan dokumentasi bagian surat masuk agar sesuai kode |
-| 2026-11-28 | Tambah kolom `kota_surat` dan `tanggal_surat` di `surat_keluar`; fitur kota manual dan tanggal otomatis/manual per unit; perbaikan pengaturan tanggal surat (duplikasi tabel, pengelompokan, pencarian unit, penyimpanan benar) |
-| 2026-11-19 | Perbaikan akun uji coba Wakil Dekan FUA dan FDKI di halaman login; perbaiki tampilan kop surat logo (hapus background transparan via GD, auto-resize) |
-| 2026-11-09 | Tambah lampiran surat keluar, multi tujuan unit, tembusan jabatan, tracking baca surat masuk per user, paraf di profil user |
-| 2026-11-07 | Paraf berjenjang: tabel `pengaturan_rantai_paraf`, `pemetaan_bidang_wr`; kolom paraf di surat_keluar dan acc_surat_keluar |
-| 2026-11-06 | Arsip disposisi, pengaturan per unit, tembusan di surat masuk |
-| 2026-11-05 | Perbaikan cache, tracking terusan surat masuk ke pimpinan |
-| 2026-11-04 | Tanda tangan digital di profil user |
-| 2026-11-03 | Tabel sifat surat (B/T/R/SR) dinamis |
-| 2026-11-02 | Kode jabatan di users, kode kategori, kategori di jenis surat |
-| 2026-10-28 | Update level dan kode unit |
-| 2026-10-27 | Tracking penerimaan surat keluar dan baca surat masuk |
-| 2026-10-24 | Tabel pengaturan surat + seed kop & format default |
-| 2026-10-23 | Notifikasi, field revisi surat keluar |
-| 2026-10-21 | Tujuan unit di surat keluar |
-| 2026-10-15 | **Initial commit**: Tabel inti ARSITA (roles, units, users, kategori, jenis, format_nomor, surat_masuk, surat_keluar, acc, nomor_surat, disposisi, tindak_lanjut) |
+| 2026-11-29 *(kerja lokal)* | Perbaikan validasi tembusan Fakultas di `store()` & `update()` agar Dekan/Kabiro diterima saat Wakil Dekan menjadi penandatangan |
+| 2026-11-29 *(kerja lokal)* | Khusus Fakultas: daftar tembusan memuat pejabat Rektorat (termasuk Kabiro) + Dekan/Wadek sesuai penandatangan terpilih, serta pemindahan blok Penandatangan di atas Pratinjau |
+| 2026-11-29 *(kerja lokal)* | Perbaikan idempoten `AccSuratKeluar` & deduplikasi daftar Persetujuan; pejabat peserta rantai paraf/ACC dapat melihat & mencetak surat keluar yang sudah selesai (read-only) |
+| 2026-11-29 *(kerja lokal)* | Sembunyikan tombol aksi persetujuan (ACC/Tolak) di `persetujuan/show` saat bukan giliran user atau surat tidak berstatus `menunggu_acc` |
+| 2026-11-29 *(kerja lokal)* | Perbaikan regresi `$user` di `SuratKeluarController::update()`, sinkronisasi angka Persetujuan Dashboard dengan `ArsitaService::hitungNotifikasi()`, validasi penandatangan tidak boleh menjadi tembusan |
+| 2026-11-29 *(kerja lokal)* | Alur surat keluar khusus unit Fakultas: Staf TU memilih penandatangan (Dekan / Wakil Dekan), hanya pejabat terpilih yang dapat ACC (`403` untuk lainnya) |
+| 2026-11-28 *(kerja lokal belum di-commit)* | Pusat Arsip: pengelompokan hasil per tahun dan bulan dalam panel accordion, serta perbaikan tombol Reset mempertahankan tab aktif |
+| 2026-11-28 *(kerja lokal belum di-commit)* | Sembunyikan isian teruskan di form surat masuk, hapus opsi `ditinjau` dari filter, blokir `pimpinan` di `create`/`store` surat masuk (403), aktifkan notifikasi email SMTP Gmail (`SuratMasukBaruMail`) |
+| 2026-11-28 | `252ba59`: Kop surat logo transparan otomatis (GD), kota & tanggal surat otomatis/manual per unit, TTD proporsional, pengaturan admin |
+| 2026-11-06 | `cb12839`, `f2a3be1`, `a5b6afe`, `cfb0eee`, `0106db1`, `64ec08d`, `944e288`, `51b7af1`: Layout mobile-friendly, kop & format per unit, setel nomor terakhir, hapus arsip disposisi, tracking timeline disposisi, daftar akun demo lengkap di login |
+| 2026-11-05 | `89d9fcd`, `a1ade6f`, `ae5cf21`, `e70aac0`, `6bbb5e2`: Integrasi arsip, filter disposisi masuk, opsi teruskan langsung ke pimpinan |
 
 ---
 

@@ -135,6 +135,7 @@ class LampiranFileTest extends TestCase
             'perihal' => 'Draft dengan Lampiran',
             'isi_surat' => 'Isi...',
             'tanggal_draft' => now()->toDateString(),
+            'penandatangan_user_id' => User::where('id_unit', 2)->where('id_role', 4)->where('status', 'aktif')->value('id_user'),
             'submit_action' => 'draft',
             'lampiran' => '-',
             'lampiran_files' => [$file1, $file2],

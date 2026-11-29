@@ -64,7 +64,7 @@ class PersetujuanController extends Controller
             }
 
             return true;
-        });
+        })->unique(fn ($acc) => $acc->id_surat_keluar.'-'.$acc->tahap_ke)->values();
 
         // Riwayat persetujuan terakhir
         $riwayatQuery = AccSuratKeluar::with(['suratKeluar.nomorSurat', 'suratKeluar.unit'])
@@ -98,14 +98,17 @@ class PersetujuanController extends Controller
             }
         }
 
-        // Cek apakah gilirannya sudah tiba
-        $isMyTurn = true;
-        if ($acc->user_id_tujuan && $acc->status === 'menunggu') {
-            $minTahap = AccSuratKeluar::where('id_surat_keluar', $acc->id_surat_keluar)
-                ->where('status', 'menunggu')
-                ->min('tahap_ke');
-            if ((int) $acc->tahap_ke !== (int) $minTahap) {
-                $isMyTurn = false;
+        // Cek apakah surat benar-benar sedang menunggu giliran user yang login
+        $isMyTurn = false;
+        if ($acc->status === 'menunggu' && $acc->suratKeluar && $acc->suratKeluar->status_surat === 'menunggu_acc') {
+            if ($acc->user_id_tujuan) {
+                $minTahap = AccSuratKeluar::where('id_surat_keluar', $acc->id_surat_keluar)
+                    ->where('status', 'menunggu')
+                    ->min('tahap_ke');
+                $isMyTurn = ((int) $acc->user_id_tujuan === (int) $user->id_user)
+                    && ((int) $acc->tahap_ke === (int) $minTahap);
+            } else {
+                $isMyTurn = ! $acc->disetujui_oleh || (int) $acc->disetujui_oleh === (int) $user->id_user;
             }
         }
 
@@ -156,6 +159,17 @@ class PersetujuanController extends Controller
         $tahapAktif = $tahapAktifQuery->first();
 
         if (! $tahapAktif) {
+            $hasOtherAssignedUser = $surat->persetujuan()
+                ->where('status', 'menunggu')
+                ->where('tahap_ke', $minTahapKe)
+                ->whereNotNull('user_id_tujuan')
+                ->where('user_id_tujuan', '!=', $user->id_user)
+                ->exists();
+
+            if ($hasOtherAssignedUser) {
+                abort(403, 'Anda bukan pejabat yang ditugaskan untuk menyetujui surat ini.');
+            }
+
             return back()->with('error', 'Belum giliran Anda atau Anda tidak memiliki wewenang untuk tahap persetujuan ini.');
         }
 

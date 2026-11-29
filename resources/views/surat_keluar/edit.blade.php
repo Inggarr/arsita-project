@@ -234,10 +234,12 @@
     @endphp
     <div style="max-height: 180px; overflow-y: auto; border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px 14px; background: #fff; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px;">
         @forelse($tembusanJabatanList as $tj)
-            <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #1e293b; cursor: pointer; margin: 0; padding: 4px 6px; border-radius: 4px; transition: background 0.15s;" onmouseover="this.style.background='#f1f5f9'" onmouseout="this.style.background='transparent'">
+            @if(!empty(trim((string) $tj->nama)) && $tj->nama_jabatan !== 'Rektorat')
+            <label class="tembusan-jabatan-item" data-user-id="{{ $tj->id_user }}" data-is-wadek="{{ str_contains(strtolower((string) $tj->nama), 'wakil dekan') ? '1' : '0' }}" style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #1e293b; cursor: pointer; margin: 0; padding: 4px 6px; border-radius: 4px; transition: background 0.15s;" onmouseover="this.style.background='#f1f5f9'" onmouseout="this.style.background='transparent'">
                 <input type="checkbox" name="tembusan_jabatan_ids[]" value="{{ $tj->id_user }}" data-jabatan="{{ $tj->nama_jabatan }}" class="check-tembusan-jabatan" {{ in_array($tj->id_user, $selectedTembusanJabatan) ? 'checked' : '' }} style="cursor: pointer; accent-color: #0284c7;">
                 <span><strong>{{ $tj->nama_jabatan }}</strong> <small style="color: #64748b;">({{ $tj->unit?->nama_unit ?? 'Rektorat' }})</small></span>
             </label>
+            @endif
         @empty
             <div style="grid-column: 1 / -1; font-size: 12.5px; color: #64748b; padding: 8px 0; text-align: center; font-style: italic;">
                 Tidak ada pimpinan di hierarki atas untuk unit ini.
@@ -349,6 +351,26 @@
     <label style="display: block; font-size: 12.5px; font-weight: 600; color: #64748b; margin-bottom: 4px;">File Naskah Lengkap / Draft Fisik Pemindai (opsional)</label>
     <input type="file" name="file_draft" accept=".pdf,.doc,.docx" style="width: 100%; padding: 8px 12px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 13px; box-sizing: border-box; background: #fff;">
 </div>
+
+{{-- Penandatangan Khusus Unit Fakultas (Dekan / Wakil Dekan) --}}
+@if(isset($isFakultas) && $isFakultas)
+    <div style="margin-top: 20px; margin-bottom: 20px; padding: 18px; background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 10px;">
+        <label style="display: block; font-size: 13px; font-weight: 700; color: #0f172a; margin-bottom: 6px;">
+            Penandatangan *
+        </label>
+        <select name="penandatangan_user_id" required style="width: 100%; padding: 10px 12px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 13.5px; background: #fff;">
+            <option value="">-- Pilih Penandatangan (Dekan / Wakil Dekan) --</option>
+            @foreach($fakultasSigners as $signer)
+                <option value="{{ $signer->id_user }}" data-is-wadek="{{ str_contains(strtolower((string) $signer->nama), 'wakil dekan') ? '1' : '0' }}" {{ old('penandatangan_user_id', $surat->penandatangan_user_id) == $signer->id_user ? 'selected' : '' }}>
+                    {{ $signer->nama }} — {{ $signer->nama_jabatan }}
+                </option>
+            @endforeach
+        </select>
+        <span style="font-size: 11.5px; color: #64748b; margin-top: 4px; display: block;">
+            Pilih Dekan atau Wakil Dekan yang akan menyetujui dan menandatangani surat keluar ini.
+        </span>
+    </div>
+@endif
 
 <!-- Live Preview Lembar Fisik Kertas A4 Word Real-time -->
 <div style="margin-top: 30px; border-top: 2px dashed #cbd5e1; padding-top: 24px;">
@@ -899,5 +921,35 @@ function hapusLampiranAjx(url) {
     document.body.appendChild(form);
     form.submit();
 }
+</script>
+<script>
+    (function () {
+        function syncTembusanWithSigner() {
+            const signerEl = document.querySelector('select[name="penandatangan_user_id"]');
+            const selectedId = signerEl ? String(signerEl.value || '') : '';
+            const selectedOpt = signerEl && signerEl.selectedIndex >= 0 ? signerEl.options[signerEl.selectedIndex] : null;
+            const isWadekSelected = selectedOpt ? selectedOpt.getAttribute('data-is-wadek') === '1' : false;
+
+            document.querySelectorAll('.tembusan-jabatan-item').forEach(function (label) {
+                const uid = String(label.getAttribute('data-user-id') || '');
+                const itemIsWadek = label.getAttribute('data-is-wadek') === '1';
+                const cb = label.querySelector('.check-tembusan-jabatan');
+                const hideItem = (selectedId && uid === selectedId) || (isWadekSelected && itemIsWadek);
+                if (hideItem) {
+                    label.style.display = 'none';
+                    if (cb && cb.checked) {
+                        cb.checked = false;
+                    }
+                } else {
+                    label.style.display = 'flex';
+                }
+            });
+        }
+        const signerSelect = document.querySelector('select[name="penandatangan_user_id"]');
+        if (signerSelect) {
+            signerSelect.addEventListener('change', syncTembusanWithSigner);
+            syncTembusanWithSigner();
+        }
+    })();
 </script>
 @endsection

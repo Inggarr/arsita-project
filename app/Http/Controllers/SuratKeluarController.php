@@ -33,8 +33,26 @@ class SuratKeluarController extends Controller
         }
         $query = SuratKeluar::with(['unit', 'kategori', 'jenisSurat', 'pembuat', 'nomorSurat', 'persetujuan']);
 
-        if (! $user->isAdminRektorat() && $user->id_unit) {
-            $query->where('id_unit', $user->id_unit);
+        if (! $user->isAdminRektorat()) {
+            $query->where(function ($scope) use ($user) {
+                if ($user->id_unit) {
+                    $scope->where('id_unit', $user->id_unit);
+                }
+                $scope->orWhere(function ($chain) use ($user) {
+                    $chain->whereIn('status_surat', ['disetujui', 'terkirim', 'sudah_dibaca', 'diarsipkan'])
+                        ->whereHas('nomorSurat')
+                        ->where(function ($p) use ($user) {
+                            $p->where('penandatangan_user_id', $user->id_user)
+                                ->orWhereHas('persetujuan', function ($acc) use ($user) {
+                                    $acc->where('status', 'disetujui')
+                                        ->where(function ($u) use ($user) {
+                                            $u->where('disetujui_oleh', $user->id_user)
+                                                ->orWhere('user_id_tujuan', $user->id_user);
+                                        });
+                                });
+                        });
+                });
+            });
         }
 
         if ($request->filled('q')) {
@@ -92,11 +110,16 @@ class SuratKeluarController extends Controller
         $wrList = User::where('id_unit', 1)->where('id_role', 4)->where('kode_jabatan', 'like', 'R.%')->where('status', 'aktif')->orderBy('kode_jabatan')->get();
         $rektorUser = User::where('id_unit', 1)->where('kode_jabatan', 'R')->where('status', 'aktif')->first();
         $pemetaanWrList = PemetaanBidangWr::with(['wakilRektor'])->where('id_unit', 1)->get();
-        $tembusanJabatanList = ArsitaService::getTembusanJabatanAtasanValid($idUnitKerja);
+        $isFakultas = $user->unit?->level === 'fakultas';
+        $fakultasSigners = $isFakultas ? $this->getFakultasSigners($idUnitKerja) : collect();
+        $tembusanJabatanList = $isFakultas
+            ? $this->getTembusanFakultasValid($idUnitKerja)
+            : ArsitaService::getTembusanJabatanAtasanValid($idUnitKerja);
 
         return view('surat_keluar.create', compact(
             'kategoriList', 'jenisList', 'unitList', 'sifatList', 'user', 'kop', 'format',
-            'isParafAktif', 'rektoratLeaders', 'wrList', 'rektorUser', 'pemetaanWrList', 'tembusanJabatanList'
+            'isParafAktif', 'rektoratLeaders', 'wrList', 'rektorUser', 'pemetaanWrList', 'tembusanJabatanList',
+            'isFakultas', 'fakultasSigners'
         ));
     }
 
@@ -176,6 +199,33 @@ class SuratKeluarController extends Controller
         }
 
         $penandatanganId = $request->penandatangan_user_id ?: null;
+        $targetUnitId = (int) (Auth::user()->isAdminRektorat() && $request->filled('id_unit') ? $request->id_unit : Auth::user()->id_unit);
+        $unitPembuat = Unit::find($targetUnitId);
+        if ($unitPembuat && $unitPembuat->level === 'fakultas') {
+            $request->validate([
+                'penandatangan_user_id' => 'required|exists:users,id_user',
+            ]);
+            $validSigner = User::where('id_user', $penandatanganId)
+                ->where('id_unit', $targetUnitId)
+                ->where('id_role', 4)
+                ->where('status', 'aktif')
+                ->first();
+            if (! $validSigner) {
+                return back()->withErrors(['penandatangan_user_id' => 'Penandatangan harus pimpinan aktif dari Fakultas yang sama.'])->withInput();
+            }
+        }
+        if ($request->filled('tembusan_jabatan_ids') && is_array($request->tembusan_jabatan_ids) && $penandatanganId) {
+            $tembusanJabIds = array_map('intval', $request->tembusan_jabatan_ids);
+            if (in_array((int) $penandatanganId, $tembusanJabIds, true)) {
+                return back()->withErrors(['tembusan_jabatan_ids' => 'Penandatangan akhir surat tidak boleh dipilih sebagai tembusan.'])->withInput();
+            }
+            if (($unitPembuat ?? $surat->unit)?->level === 'fakultas') {
+                $allowedTembusanIds = $this->getAllowedTembusanIdsForFakultas((int) ($unitPembuat->id_unit ?? $surat->id_unit), (int) $penandatanganId);
+                if (! empty(array_diff($tembusanJabIds, $allowedTembusanIds))) {
+                    return back()->withErrors(['tembusan_jabatan_ids' => 'Pilihan tembusan tidak valid untuk penandatangan yang dipilih.'])->withInput();
+                }
+            }
+        }
         $wrBidangId = $request->wakil_rektor_user_id ?: null;
 
         // Validasi backend: Jika penandatangan adalah Wakil Rektor, maka WR tersebut otomatis menjadi WR bidang surat
@@ -188,7 +238,10 @@ class SuratKeluarController extends Controller
 
         // Validasi: Tembusan hanya boleh ke pimpinan atasan (hierarki ke atas)
         if ($request->filled('tembusan_jabatan_ids')) {
-            $validPejabatIds = ArsitaService::getTembusanJabatanAtasanValid($unitId)->pluck('id_user')->map(fn ($id) => (int) $id)->toArray();
+            $unitTembusan = Unit::find($unitId);
+            $validPejabatIds = ($unitTembusan && $unitTembusan->level === 'fakultas' && $penandatanganId)
+                ? $this->getAllowedTembusanIdsForFakultas((int) $unitId, (int) $penandatanganId)
+                : ArsitaService::getTembusanJabatanAtasanValid($unitId)->pluck('id_user')->map(fn ($id) => (int) $id)->toArray();
             foreach ($request->tembusan_jabatan_ids as $tjId) {
                 if (! in_array((int) $tjId, $validPejabatIds, true)) {
                     return back()->withInput()->with('error', 'Pilihan tembusan tidak valid. Tembusan surat hanya diperbolehkan ke hierarki jabatan atasan.');
@@ -309,13 +362,33 @@ class SuratKeluarController extends Controller
                     }
                 } else {
                     $totalTahap = ArsitaService::hitungTahapAcc($surat->unit, $surat);
+                    $isFakultasWithSigner = $surat->unit?->level === 'fakultas' && $surat->penandatangan_user_id;
                     for ($i = 1; $i <= $totalTahap; $i++) {
-                        AccSuratKeluar::create([
-                            'id_surat_keluar' => $surat->id_surat_keluar,
-                            'tahap_ke' => $i,
-                            'status' => 'menunggu',
-                            'revisi_ke' => 0,
-                        ]);
+                        $accCreated = AccSuratKeluar::firstOrCreate(
+                            [
+                                'id_surat_keluar' => $surat->id_surat_keluar,
+                                'tahap_ke' => $i,
+                                'revisi_ke' => 0,
+                            ],
+                            [
+                                'user_id_tujuan' => $isFakultasWithSigner ? $surat->penandatangan_user_id : null,
+                                'nama_tahap' => $isFakultasWithSigner ? 'Persetujuan & Tanda Tangan' : null,
+                                'tipe_tahap' => $isFakultasWithSigner ? 'tanda_tangan' : null,
+                                'status' => 'menunggu',
+                            ]
+                        );
+
+                        if ($isFakultasWithSigner && $i === 1) {
+                            Notifikasi::create([
+                                'user_id' => $surat->penandatangan_user_id,
+                                'sender_id' => $user->id_user,
+                                'judul' => 'Permohonan ACC Surat Keluar',
+                                'pesan' => "Draft surat keluar '{$surat->perihal}' menunggu persetujuan dan tanda tangan Anda.",
+                                'url' => route('persetujuan.show', $accCreated->id_acc),
+                                'tipe' => 'info',
+                                'is_read' => false,
+                            ]);
+                        }
                     }
                 }
 
@@ -388,11 +461,16 @@ class SuratKeluarController extends Controller
         $wrList = User::where('id_unit', 1)->where('id_role', 4)->where('kode_jabatan', 'like', 'R.%')->where('status', 'aktif')->orderBy('kode_jabatan')->get();
         $rektorUser = User::where('id_unit', 1)->where('kode_jabatan', 'R')->where('status', 'aktif')->first();
         $pemetaanWrList = PemetaanBidangWr::with(['wakilRektor'])->where('id_unit', 1)->get();
-        $tembusanJabatanList = ArsitaService::getTembusanJabatanAtasanValid($surat->id_unit ?: 1);
+        $isFakultas = $surat->unit?->level === 'fakultas';
+        $fakultasSigners = $isFakultas ? $this->getFakultasSigners($surat->id_unit) : collect();
+        $tembusanJabatanList = $isFakultas
+            ? $this->getTembusanFakultasValid($surat->id_unit)
+            : ArsitaService::getTembusanJabatanAtasanValid($surat->id_unit ?: 1);
 
         return view('surat_keluar.edit', compact(
             'surat', 'kategoriList', 'jenisList', 'unitList', 'sifatList', 'kop', 'format',
-            'isParafAktif', 'rektoratLeaders', 'wrList', 'rektorUser', 'pemetaanWrList', 'tembusanJabatanList'
+            'isParafAktif', 'rektoratLeaders', 'wrList', 'rektorUser', 'pemetaanWrList', 'tembusanJabatanList',
+            'isFakultas', 'fakultasSigners'
         ));
     }
 
@@ -460,6 +538,33 @@ class SuratKeluarController extends Controller
         }
 
         $penandatanganId = $request->penandatangan_user_id ?: null;
+        $targetUnitId = (int) (Auth::user()->isAdminRektorat() && $request->filled('id_unit') ? $request->id_unit : Auth::user()->id_unit);
+        $unitPembuat = Unit::find($targetUnitId);
+        if ($unitPembuat && $unitPembuat->level === 'fakultas') {
+            $request->validate([
+                'penandatangan_user_id' => 'required|exists:users,id_user',
+            ]);
+            $validSigner = User::where('id_user', $penandatanganId)
+                ->where('id_unit', $targetUnitId)
+                ->where('id_role', 4)
+                ->where('status', 'aktif')
+                ->first();
+            if (! $validSigner) {
+                return back()->withErrors(['penandatangan_user_id' => 'Penandatangan harus pimpinan aktif dari Fakultas yang sama.'])->withInput();
+            }
+        }
+        if ($request->filled('tembusan_jabatan_ids') && is_array($request->tembusan_jabatan_ids) && $penandatanganId) {
+            $tembusanJabIds = array_map('intval', $request->tembusan_jabatan_ids);
+            if (in_array((int) $penandatanganId, $tembusanJabIds, true)) {
+                return back()->withErrors(['tembusan_jabatan_ids' => 'Penandatangan akhir surat tidak boleh dipilih sebagai tembusan.'])->withInput();
+            }
+            if (($unitPembuat ?? $surat->unit)?->level === 'fakultas') {
+                $allowedTembusanIds = $this->getAllowedTembusanIdsForFakultas((int) ($unitPembuat->id_unit ?? $surat->id_unit), (int) $penandatanganId);
+                if (! empty(array_diff($tembusanJabIds, $allowedTembusanIds))) {
+                    return back()->withErrors(['tembusan_jabatan_ids' => 'Pilihan tembusan tidak valid untuk penandatangan yang dipilih.'])->withInput();
+                }
+            }
+        }
         $wrBidangId = $request->wakil_rektor_user_id ?: null;
 
         // Validasi backend: Jika penandatangan adalah Wakil Rektor, maka WR tersebut otomatis menjadi WR bidang surat
@@ -474,7 +579,10 @@ class SuratKeluarController extends Controller
 
         // Validasi: Tembusan hanya boleh ke pimpinan atasan (hierarki ke atas)
         if ($request->filled('tembusan_jabatan_ids')) {
-            $validPejabatIds = ArsitaService::getTembusanJabatanAtasanValid($unitId)->pluck('id_user')->map(fn ($id) => (int) $id)->toArray();
+            $unitTembusan = Unit::find($unitId);
+            $validPejabatIds = ($unitTembusan && $unitTembusan->level === 'fakultas' && $penandatanganId)
+                ? $this->getAllowedTembusanIdsForFakultas((int) $unitId, (int) $penandatanganId)
+                : ArsitaService::getTembusanJabatanAtasanValid($unitId)->pluck('id_user')->map(fn ($id) => (int) $id)->toArray();
             foreach ($request->tembusan_jabatan_ids as $tjId) {
                 if (! in_array((int) $tjId, $validPejabatIds, true)) {
                     return back()->withInput()->with('error', 'Pilihan tembusan tidak valid. Tembusan surat hanya diperbolehkan ke hierarki jabatan atasan.');
@@ -661,13 +769,33 @@ class SuratKeluarController extends Controller
                 }
             } else {
                 $totalTahap = ArsitaService::hitungTahapAcc($surat->unit, $surat);
+                $isFakultasWithSigner = $surat->unit?->level === 'fakultas' && $surat->penandatangan_user_id;
                 for ($i = 1; $i <= $totalTahap; $i++) {
-                    AccSuratKeluar::create([
-                        'id_surat_keluar' => $surat->id_surat_keluar,
-                        'tahap_ke' => $i,
-                        'status' => 'menunggu',
-                        'revisi_ke' => $nextRevisiKe,
-                    ]);
+                    $accCreated = AccSuratKeluar::firstOrCreate(
+                        [
+                            'id_surat_keluar' => $surat->id_surat_keluar,
+                            'tahap_ke' => $i,
+                            'revisi_ke' => $nextRevisiKe,
+                        ],
+                        [
+                            'user_id_tujuan' => $isFakultasWithSigner ? $surat->penandatangan_user_id : null,
+                            'nama_tahap' => $isFakultasWithSigner ? 'Persetujuan & Tanda Tangan' : null,
+                            'tipe_tahap' => $isFakultasWithSigner ? 'tanda_tangan' : null,
+                            'status' => 'menunggu',
+                        ]
+                    );
+
+                    if ($isFakultasWithSigner && $i === 1) {
+                        Notifikasi::create([
+                            'user_id' => $surat->penandatangan_user_id,
+                            'sender_id' => Auth::id(),
+                            'judul' => 'Permohonan ACC Surat Keluar',
+                            'pesan' => "Draft surat keluar '{$surat->perihal}' menunggu persetujuan dan tanda tangan Anda.",
+                            'url' => route('persetujuan.show', $accCreated->id_acc),
+                            'tipe' => 'info',
+                            'is_read' => false,
+                        ]);
+                    }
                 }
             }
 
@@ -753,6 +881,71 @@ class SuratKeluarController extends Controller
         } catch (\Throwable $e) {
             Log::error('Gagal mengirim email permohonan ACC: '.$e->getMessage());
         }
+    }
+
+    /**
+     * Ambil daftar pimpinan aktif Fakultas (Dekan & Wakil Dekan) sebagai opsi penandatangan.
+     */
+    private function getFakultasSigners(int $idUnit)
+    {
+        return User::where('id_unit', $idUnit)
+            ->where('id_role', 4)
+            ->where('status', 'aktif')
+            ->where(function ($q) {
+                $q->where('nama', 'like', '%Dekan%')
+                    ->orWhere('kode_jabatan', 'like', 'F.%');
+            })
+            ->orderBy('id_user', 'asc')
+            ->get();
+    }
+
+    /**
+     * Ambil daftar jabatan tembusan yang valid untuk unit Fakultas:
+     * semua pejabat Rektorat (termasuk Biro di bawah Rektorat) + pimpinan Fakultas itu sendiri.
+     */
+    private function getTembusanFakultasValid(int $idUnitFakultas)
+    {
+        $biroUnitIds = Unit::where('status', 'aktif')
+            ->where('id_parent', 1)
+            ->where('nama_unit', 'like', '%Biro%')
+            ->pluck('id_unit')
+            ->toArray();
+
+        $unitIds = array_unique(array_merge([1, $idUnitFakultas], $biroUnitIds));
+
+        return User::whereIn('id_unit', $unitIds)
+            ->where('id_role', 4)
+            ->where('status', 'aktif')
+            ->with('unit')
+            ->orderBy('id_unit', 'asc')
+            ->orderBy('id_user', 'asc')
+            ->get();
+    }
+
+    /**
+     * Daftar ID user tembusan yang sah untuk unit Fakultas berdasarkan penandatangan terpilih.
+     *
+     * @return array<int>
+     */
+    private function getAllowedTembusanIdsForFakultas(int $idUnitFakultas, int $penandatanganId): array
+    {
+        $penandatangan = User::find($penandatanganId);
+        $isWadek = $penandatangan && str_contains(strtolower((string) $penandatangan->nama), 'wakil dekan');
+
+        return $this->getTembusanFakultasValid($idUnitFakultas)
+            ->filter(function (User $u) use ($penandatanganId, $isWadek, $idUnitFakultas) {
+                if ((int) $u->id_user === $penandatanganId) {
+                    return false;
+                }
+                if ($isWadek && (int) $u->id_unit === $idUnitFakultas && str_contains(strtolower((string) $u->nama), 'wakil dekan')) {
+                    return false;
+                }
+
+                return true;
+            })
+            ->pluck('id_user')
+            ->map(fn ($id) => (int) $id)
+            ->toArray();
     }
 
     /**

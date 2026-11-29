@@ -230,12 +230,24 @@
 
         <!-- Form Keputusan Persetujuan -->
         @if(isset($isMyTurn) && !$isMyTurn)
-            <div style="margin-top: 28px; padding: 18px 20px; background: #fefce8; border: 1.5px solid #fef08a; border-radius: 10px; color: #854d0e; font-size: 13.5px; display: flex; align-items: center; gap: 12px;">
-                <i class="bi bi-hourglass-split" style="font-size: 24px; color: #ca8a04;"></i>
-                <div>
-                    <strong>Belum Giliran Anda:</strong> Tahap ini ({{ $acc->nama_tahap ?: 'Tahap ' . $acc->tahap_ke }}) sedang menunggu penyelesaian tahap sebelumnya dalam alur paraf berjenjang. Anda hanya dapat memaraf setelah naskah diparaf oleh pejabat pada tahap sebelum Anda.
+            @if($acc->status !== 'menunggu' || $surat->status_surat !== 'menunggu_acc')
+                <div style="margin-top: 28px; padding: 18px 20px; background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 10px; color: #334155; font-size: 13.5px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <i class="bi bi-info-circle-fill" style="font-size: 22px; color: #64748b;"></i>
+                        <div>
+                            <strong>Surat ini tidak sedang menunggu persetujuan Anda.</strong>
+                        </div>
+                    </div>
+                    <div>{!! \App\Services\ArsitaService::badgeStatus($surat->status_surat) !!}</div>
                 </div>
-            </div>
+            @else
+                <div style="margin-top: 28px; padding: 18px 20px; background: #fefce8; border: 1.5px solid #fef08a; border-radius: 10px; color: #854d0e; font-size: 13.5px; display: flex; align-items: center; gap: 12px;">
+                    <i class="bi bi-hourglass-split" style="font-size: 24px; color: #ca8a04;"></i>
+                    <div>
+                        <strong>Belum Giliran Anda:</strong> Tahap ini ({{ $acc->nama_tahap ?: 'Tahap ' . $acc->tahap_ke }}) sedang menunggu penyelesaian tahap sebelumnya dalam alur paraf berjenjang. Anda hanya dapat memaraf setelah naskah diparaf oleh pejabat pada tahap sebelum Anda.
+                    </div>
+                </div>
+            @endif
         @else
         @if(!Auth::user()->isAdminRektorat())
         <div style="margin-top: 28px; padding-top: 24px; border-top: 1px solid #e2e8f0;">

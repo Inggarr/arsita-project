@@ -41,6 +41,26 @@ class SuratKeluarPolicy
             return true;
         }
 
+        // Peserta rantai persetujuan/paraf untuk surat yang sudah selesai dan bernomor
+        $isSelesai = in_array($suratKeluar->status_surat, ['disetujui', 'terkirim', 'sudah_dibaca', 'diarsipkan'], true)
+            && $suratKeluar->nomorSurat()->exists();
+        if ($isSelesai) {
+            if ($suratKeluar->penandatangan_user_id && (int) $suratKeluar->penandatangan_user_id === (int) $user->id_user) {
+                return true;
+            }
+
+            $isPesertaRantai = $suratKeluar->persetujuan()
+                ->where('status', 'disetujui')
+                ->where(function ($q) use ($user) {
+                    $q->where('disetujui_oleh', $user->id_user)
+                        ->orWhere('user_id_tujuan', $user->id_user);
+                })
+                ->exists();
+            if ($isPesertaRantai) {
+                return true;
+            }
+        }
+
         return false;
     }
 

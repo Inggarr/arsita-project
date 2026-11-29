@@ -104,37 +104,30 @@ class DashboardController extends Controller
             ->whereIn('status', ['belum_diproses', 'diproses'])
             ->count();
 
-        // Jumlah surat keluar menunggu ACC: untuk pimpinan/admin, hitung ACC yang perlu tindakan mereka
-        $suratKeluarMenungguAcc = 0;
+        // Jumlah surat keluar menunggu ACC: gunakan sumber tunggal ArsitaService::hitungNotifikasi agar sinkron dengan sidebar & lonceng
+        $notifSummary = \App\Services\ArsitaService::hitungNotifikasi($user);
         if (in_array($role, ['pimpinan', 'admin_rektorat'])) {
-            $accCountQuery = AccSuratKeluar::where('status', 'menunggu');
-            if (! $user->isAdminRektorat()) {
-                $accCountQuery->where(function ($q) use ($user) {
-                    $q->where('disetujui_oleh', $user->id_user)
-                        ->orWhere(function ($sub) use ($user) {
-                            $sub->whereNull('disetujui_oleh')
-                                ->whereHas('suratKeluar', function ($sk) use ($user) {
-                                    $sk->where('id_unit', $user->id_unit);
-                                });
-                        });
-                });
-            }
-            $suratKeluarMenungguAcc = $accCountQuery->count();
+            $suratKeluarMenungguAcc = $notifSummary['persetujuan_acc'];
         } else {
             $suratKeluarMenungguAcc = (clone $queryKeluar)->where('status_surat', 'menunggu_acc')->count();
         }
 
-        // Daftar ACC yang menunggu untuk pimpinan / admin rektorat
+        // Daftar ACC yang menunggu untuk pimpinan / admin rektorat (sinkron dengan giliran aktif)
         $pendingAccList = collect();
         if (in_array($role, ['pimpinan', 'admin_rektorat'])) {
             $accQuery = AccSuratKeluar::with(['suratKeluar.unit', 'suratKeluar.jenisSurat', 'suratKeluar.pembuat'])
-                ->where('status', 'menunggu');
+                ->where('status', 'menunggu')
+                ->whereHas('suratKeluar', function ($sk) {
+                    $sk->where('status_surat', 'menunggu_acc');
+                });
 
             if (! $user->isAdminRektorat()) {
                 $accQuery->where(function ($q) use ($user) {
-                    $q->where('disetujui_oleh', $user->id_user)
+                    $q->where('user_id_tujuan', $user->id_user)
+                        ->orWhere('disetujui_oleh', $user->id_user)
                         ->orWhere(function ($sub) use ($user) {
-                            $sub->whereNull('disetujui_oleh')
+                            $sub->whereNull('user_id_tujuan')
+                                ->whereNull('disetujui_oleh')
                                 ->whereHas('suratKeluar', function ($sk) use ($user) {
                                     $sk->where('id_unit', $user->id_unit);
                                 });
@@ -142,7 +135,17 @@ class DashboardController extends Controller
                 });
             }
 
-            $pendingAccList = $accQuery->latest('id_acc')->limit(5)->get();
+            $pendingAccList = $accQuery->latest('id_acc')->get()->filter(function ($acc) {
+                if ($acc->user_id_tujuan) {
+                    $minTahap = AccSuratKeluar::where('id_surat_keluar', $acc->id_surat_keluar)
+                        ->where('status', 'menunggu')
+                        ->min('tahap_ke');
+
+                    return (int) $acc->tahap_ke === (int) $minTahap;
+                }
+
+                return true;
+            })->take(5);
         }
 
         // Data terbaru
