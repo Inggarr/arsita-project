@@ -179,6 +179,10 @@
                                                     <i class="bi bi-hourglass-split"></i> Diproses
                                                 </span>
                                             @endif
+                                        @elseif($sm->penerima->isNotEmpty() && $sm->disposisi->isNotEmpty())
+                                            <span class="badge" style="background: #e0f2fe; color: #0369a1; font-size: 11px; padding: 5px 8px; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px;">
+                                                <i class="bi bi-check-circle-fill"></i> Sudah didisposisikan oleh {{ $sm->disposisi->sortBy('id_disposisi')->first()?->pengirim?->nama ?? 'Pimpinan' }}
+                                            </span>
                                         @elseif($sm->dibaca_pada)
                                             <a href="{{ route('disposisi.create', $sm->id_surat_masuk) }}" class="btn btn-primary btn-sm" title="Buat Lembar Disposisi">
                                                 Disposisi

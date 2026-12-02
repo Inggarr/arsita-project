@@ -1,0 +1,6 @@
+stateDiagram-v2
+    [*] --> belum_ditinjau : TU catat surat masuk
+    belum_ditinjau --> didisposisikan : Pimpinan buat disposisi
+    belum_ditinjau --> diarsipkan : TU atau Pimpinan arsipkan langsung
+    didisposisikan --> diarsipkan : Semua disposisi tujuan selesai\nlalu diarsipkan
+    didisposisikan --> didisposisikan : Disposisi masih berjalan

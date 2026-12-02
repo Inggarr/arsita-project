@@ -1,0 +1,6 @@
+stateDiagram-v2
+    [*] --> menunggu : Baris acc_surat_keluar dibuat\nsaat surat diajukan
+    menunggu --> disetujui : Pejabat klik ACC\nTanggal dicatat
+    menunggu --> ditolak : Pejabat klik Tolak\nCatatan penolakan disimpan
+    ditolak --> menunggu : Staf TU revisi dan ajukan ulang\nBaris baru dibuat untuk rantai baru
+    disetujui --> [*] : Tahap terakhir selesai\nNomor surat terbit

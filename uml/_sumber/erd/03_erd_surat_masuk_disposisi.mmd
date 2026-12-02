@@ -1,0 +1,61 @@
+erDiagram
+    surat_masuk {
+        bigint id_surat_masuk PK
+        varchar no_surat_asal
+        varchar perihal
+        date tanggal_terima
+        bigint id_unit FK
+        bigint kategori_id FK
+        bigint jenis_surat_id FK
+        bigint dicatat_oleh FK
+        varchar status_arsip
+        boolean is_tembusan
+        int asal_disposisi_id "logis-FK"
+    }
+    sifat_surat {
+        int id_sifat PK
+        varchar kode_sifat
+        varchar nama_sifat
+        boolean aktif
+    }
+    disposisi {
+        bigint id_disposisi PK
+        bigint id_surat_masuk FK
+        bigint dari_user_id FK
+        text instruksi
+        varchar sifat
+        date tenggat_waktu
+        timestamp tanggal_kirim
+    }
+    disposisi_tujuan {
+        bigint id_disposisi_tujuan PK
+        bigint id_disposisi FK
+        varchar tujuan_tipe
+        bigint ke_user_id FK
+        bigint ke_unit_id FK
+        varchar status
+    }
+    tindak_lanjut {
+        bigint id_tindak_lanjut PK
+        bigint id_disposisi_tujuan FK
+        text catatan
+        varchar lampiran
+        timestamp tanggal_update
+    }
+    arsip_disposisi {
+        bigint id_arsip_disposisi PK
+        bigint id_user
+        bigint id_disposisi "logis-FK"
+        bigint id_disposisi_tujuan "logis-FK"
+        varchar asal_arsip
+    }
+    surat_masuk_baca {
+        bigint id PK
+        int surat_masuk_id "logis-FK"
+        int user_id "logis-FK"
+        timestamp dibaca_pada
+    }
+
+    surat_masuk ||--o{ disposisi : "id_surat_masuk (deklaratif)"
+    disposisi ||--o{ disposisi_tujuan : "id_disposisi (deklaratif)"
+    disposisi_tujuan ||--o{ tindak_lanjut : "id_disposisi_tujuan (deklaratif)"

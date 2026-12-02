@@ -1,0 +1,38 @@
+flowchart TD
+    subgraph TU["Staf TU"]
+        A1([Terima Surat Fisik]) --> A2[Catat di sistem\nInput data surat masuk]
+        A2 --> A3[Upload lampiran opsional]
+    end
+
+    subgraph SIS["Sistem"]
+        B1[Simpan ke surat_masuk\nstatus: belum_ditinjau]
+        B2[Buat notifikasi in-app\nke TU & Pimpinan]
+        B3{Pimpinan punya email?}
+        B4[Kirim SuratMasukBaruMail]
+        B5[Skip email]
+        B6[Catat ke surat_masuk_baca\nsaat dibaca]
+        B7[Ubah status: didisposisikan]
+        B8[Ubah status: diarsipkan]
+    end
+
+    subgraph PIM["Pimpinan"]
+        C1[Terima notifikasi\nBuka surat masuk]
+        C2{Aksi?}
+        C3[Buat disposisi ke bawahan]
+        C4[Arsipkan surat]
+        C5[Konfirmasi disposisi selesai]
+    end
+
+    A3 --> B1
+    B1 --> B2
+    B2 --> B3
+    B3 -->|Ya| B4
+    B3 -->|Tidak| B5
+    B4 & B5 --> C1
+    C1 --> B6
+    C1 --> C2
+    C2 -->|Disposisi| C3
+    C3 --> B7
+    C2 -->|Arsip| C4
+    C4 --> B8
+    C5 --> B8

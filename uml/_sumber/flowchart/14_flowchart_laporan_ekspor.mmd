@@ -1,0 +1,11 @@
+flowchart TD
+    A([User Buka Halaman Laporan]) --> B[Pilih Filter:\nTipe, Unit, Kategori, Jenis\nRentang Tanggal, Status]
+    B --> C{Role Admin?}
+    C -->|Ya| D[Data semua unit]
+    C -->|Tidak| E[Data unit sendiri]
+    D & E --> F[Tampilkan tabel rekap\ndengan pagination]
+    F --> G{Pilih Format Ekspor}
+    G -->|Excel| H[Generate .xlsx via Maatwebsite Export\nDownload file]
+    G -->|PDF| I[Generate PDF via dompdf\nOrientasi landscape atau portrait]
+    G -->|CSV| J[Generate CSV\nDownload file]
+    H & I & J --> K[File diunduh ke perangkat user]

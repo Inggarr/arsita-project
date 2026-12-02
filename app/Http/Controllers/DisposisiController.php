@@ -166,6 +166,7 @@ class DisposisiController extends Controller
             abort(403, 'Akses ditolak.');
         }
         $surat = SuratMasuk::findOrFail($surat_masuk_id);
+        $this->authorize('disposisi', $surat);
 
         // Validasi: Surat tembusan bersifat informasi dan tidak dapat didisposisikan
         if ($surat->is_tembusan) {
@@ -263,6 +264,7 @@ class DisposisiController extends Controller
         ]);
 
         $suratAsal = SuratMasuk::findOrFail($request->id_surat_masuk);
+        $this->authorize('disposisi', $suratAsal);
 
         // Validasi: Surat tembusan bersifat informasi dan tidak dapat didisposisikan
         if ($suratAsal->is_tembusan) {

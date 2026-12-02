@@ -1,0 +1,21 @@
+flowchart TD
+    A([Staf TU Catat Surat Masuk]) --> B[Input: no surat, asal, perihal\ntanggal, kategori, jenis, lampiran]
+    B --> C[Simpan status: belum_ditinjau\nid_unit = unit Staf TU]
+    C --> D[Buat Notifikasi In-app\nke Staf TU & Pimpinan aktif unit]
+    D --> E{Pimpinan punya email?}
+    E -->|Ya| F[Kirim SuratMasukBaruMail\nvia SMTP ke email Pimpinan]
+    E -->|Tidak| G[Skip email]
+    F & G --> H{Tipe Surat?}
+    H -->|Tembusan is_tembusan=true| I[TU atau Pimpinan Baca / Arsipkan]
+    H -->|Surat Biasa| J{Aksi Pimpinan?}
+    J -->|Arsipkan Langsung| I
+    J -->|Buat Disposisi| K[Pimpinan Pilih Tujuan\nIndividu atau Unit]
+    K --> L[Kirim Disposisi\nStatus: belum_diproses]
+    L --> M[Status SM: didisposisikan]
+    M --> N{Penerima Tindak Lanjut}
+    N -->|Proses| O[Status: diproses → selesai]
+    N -->|Arsip| P[Arsip ke arsip_disposisi]
+    O --> Q{Semua Disposisi Selesai?}
+    Q -->|Belum| N
+    Q -->|Ya| I
+    I --> R[Status: diarsipkan]

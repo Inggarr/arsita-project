@@ -34,16 +34,11 @@ class DashboardController extends Controller
             : false;
 
         // Disposisi masuk tidak ditampilkan di menu Surat Masuk
-        $queryMasuk->whereNull('asal_disposisi_id');
+        $queryMasuk->whereNull('asal_disposisi_id')
+            ->where('status_arsip', '!=', 'diarsipkan');
 
         if ($user->isPimpinan()) {
-            if ($unitPunyaStaffTu) {
-                $queryMasuk->where('sudah_diteruskan_ke_pimpinan', true)
-                    ->where(function ($q) use ($user) {
-                        $q->whereNull('diteruskan_ke_user_id')
-                            ->orWhere('diteruskan_ke_user_id', $user->id_user);
-                    });
-            }
+            $queryMasuk->visibleToPimpinan($user);
         }
 
         $totalSuratMasuk = (clone $queryMasuk)->count();

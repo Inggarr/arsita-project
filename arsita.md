@@ -173,6 +173,18 @@ belajar-laravel/
 │   ├── Feature/                       # 33 file feature test
 │   └── Unit/                          # 1 file unit test (ExampleTest.php)
 ├── scratch/                           # Catatan/ekspor sementara (routes, migrate_status, git_log)
+├── uml/                               # Diagram UML sistem (40 PNG, dibuat ulang Nov 2026)
+│   ├── activity/                      # Diagram aktivitas swimlane (4 diagram)
+│   ├── arsitektur/                    # Diagram arsitektur sistem (2 diagram)
+│   ├── class/                         # Diagram kelas model & service (1 diagram)
+│   ├── erd/                           # Entity-Relationship Diagram (5 diagram)
+│   ├── flowchart/                     # Diagram alur proses (15 diagram)
+│   ├── sequence/                      # Diagram urutan interaksi (5 diagram)
+│   ├── state/                         # Diagram state mesin (4 diagram)
+│   ├── usecase/                       # Diagram use case per role (4 diagram)
+│   ├── _lama/                         # Cadangan diagram lama (tidak dipakai)
+│   ├── _sumber/                       # File sumber .mmd per jenis (40 file)
+│   └── README.md                      # Indeks & cakupan 29 use case
 ├── routes/web.php
 ├── config/ (app.php, auth.php, mail.php, dsb.)
 ├── arsita.md                          # Dokumen ini
@@ -1512,6 +1524,10 @@ Sumber: `git log --date=short` (`scratch/git_log_full.txt`).
 
 | Tanggal Commit | Deskripsi Perubahan |
 |---|---|
+| `2026-12-01` *(kerja lokal)* | Fitur pemilihan Pimpinan penerima pada surat masuk manual unit Fakultas dan Rektorat (`surat_masuk_penerima`, `SuratMasuk::scopeVisibleToPimpinan()`, pembatasan disposisi bersama, notifikasi & email terarah, `SuratMasukPilihPimpinanTest`) |
+| `2026-11-30` *(kerja lokal)* | Pembuatan ulang semua diagram UML ARSITA: 40 PNG (use case, flowchart, activity, state, sequence, ERD, class, arsitektur) di `uml/`, file sumber `.mmd` di `uml/_sumber/`, dan `uml/README.md` dengan indeks 40 diagram serta cakupan 29 use case |
+| `2026-11-30` *(kerja lokal)* | Pembaruan tampilan halaman login (`resources/views/auth/login.blade.php`): subjudul tunggal `Arsip Surat Instansi Terintegrasi Antarunit`, hapus chip `TTE BSrE`, hapus `PDTI © 2025`, hapus `Butuh bantuan akses? Hubungi TI`, dan ganti ikon amplop header dengan logo `assets/img/logo.png` |
+| `2026-11-29` *(kerja lokal)* | Sinkronisasi dashboard (`DashboardController::index()`) dengan menu Surat Masuk (`status_arsip != 'diarsipkan'`, tanpa syarat `sudah_diteruskan_ke_pimpinan`), pembersihan UI (`v2.4`, `Digital Office & Disposisi`, `Server Terhubung`, `Sistem Aktif & Terverifikasi BSrE`), perbaikan padding input pencarian header, dan penggantian seluruh emoji dengan SVG inline |
 | 2026-11-29 *(kerja lokal)* | Perbaikan validasi tembusan Fakultas di `store()` & `update()` agar Dekan/Kabiro diterima saat Wakil Dekan menjadi penandatangan |
 | 2026-11-29 *(kerja lokal)* | Khusus Fakultas: daftar tembusan memuat pejabat Rektorat (termasuk Kabiro) + Dekan/Wadek sesuai penandatangan terpilih, serta pemindahan blok Penandatangan di atas Pratinjau |
 | 2026-11-29 *(kerja lokal)* | Perbaikan idempoten `AccSuratKeluar` & deduplikasi daftar Persetujuan; pejabat peserta rantai paraf/ACC dapat melihat & mencetak surat keluar yang sudah selesai (read-only) |

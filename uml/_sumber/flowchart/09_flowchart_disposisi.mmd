@@ -1,0 +1,15 @@
+flowchart TD
+    A([Pimpinan Buka Surat Masuk\nStatus: belum_ditinjau]) --> B[Klik Buat Disposisi]
+    B --> C[Pilih Tujuan\nIndividu atau Unit]
+    C --> D[Isi instruksi, sifat, tenggat waktu\ncatatan, tembusan_unit_ids]
+    D --> E[Simpan ke tabel disposisi\nBuat baris disposisi_tujuan]
+    E --> F[Status SM: didisposisikan]
+    F --> G[Buat Notifikasi In-app\nke setiap penerima tujuan]
+
+    G --> H{Penerima Tindak Lanjut}
+    H -->|Isi catatan + lampiran| I[Simpan ke tindak_lanjut\nStatus: diproses]
+    I --> J[Status disposisi_tujuan: selesai]
+    J --> K{Semua Tujuan Selesai?}
+    K -->|Belum| H
+    K -->|Ya| L[SM dapat diarsipkan]
+    H -->|Arsip disposisi| M[Simpan ke arsip_disposisi\nStatus: diarsipkan]

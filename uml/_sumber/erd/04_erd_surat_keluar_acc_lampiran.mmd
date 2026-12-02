@@ -1,0 +1,66 @@
+erDiagram
+    kategori_surat {
+        bigint id_kategori PK
+        varchar nama_kategori
+        varchar kode_kategori
+    }
+    jenis_surat {
+        bigint id_jenis_surat PK
+        varchar nama_jenis
+        varchar kode_jenis
+    }
+    format_nomor {
+        bigint id_format PK
+        bigint id_unit FK
+        bigint id_jenis_surat FK
+        bigint kategori_id FK
+        varchar format_nomor
+        int nomor_terakhir
+        boolean aktif
+    }
+    surat_keluar {
+        bigint id_surat_keluar PK
+        varchar perihal
+        date tanggal_surat
+        varchar kota_surat
+        bigint id_unit FK
+        bigint kategori_id FK
+        bigint jenis_surat_id FK
+        bigint dibuat_oleh FK
+        int penandatangan_user_id "logis-FK"
+        varchar status_surat
+        text tembusan_ids
+    }
+    nomor_surat {
+        bigint id_nomor PK
+        bigint id_surat_keluar FK
+        varchar nomor_surat
+        date tanggal_nomor
+    }
+    acc_surat_keluar {
+        bigint id_acc PK
+        bigint id_surat_keluar FK
+        int tahap_ke
+        int user_id_tujuan "logis-FK"
+        int disetujui_oleh FK
+        varchar nama_tahap
+        varchar tipe_tahap
+        int revisi_ke
+        varchar status
+        text catatan_penolakan
+    }
+    lampiran_surat_keluar {
+        bigint id_lampiran PK
+        int id_surat_keluar FK
+        varchar nama_file
+        varchar nama_asli
+        bigint ukuran_file
+    }
+
+    jenis_surat ||--o{ format_nomor : "id_jenis_surat"
+    kategori_surat ||--o{ format_nomor : "kategori_id"
+    surat_keluar ||--o{ acc_surat_keluar : "id_surat_keluar (deklaratif)"
+    surat_keluar ||--|| nomor_surat : "id_surat_keluar (deklaratif)"
+    surat_keluar ||--o{ lampiran_surat_keluar : "id_surat_keluar CASCADE"
+    jenis_surat ||--o{ surat_keluar : "jenis_surat_id"
+    kategori_surat ||--o{ surat_keluar : "kategori_id"

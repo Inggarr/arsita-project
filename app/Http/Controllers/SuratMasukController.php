@@ -28,7 +28,7 @@ class SuratMasukController extends Controller
         if ($user->isAdminRektorat()) {
             return redirect()->route('admin.pantau.surat-masuk');
         }
-        $query = SuratMasuk::with(['unit', 'kategori', 'jenisSurat', 'pencatat', 'disposisi', 'riwayatBaca']);
+        $query = SuratMasuk::with(['unit', 'kategori', 'jenisSurat', 'pencatat', 'disposisi.pengirim', 'riwayatBaca', 'penerima']);
 
         // Scope filter unit jika bukan admin_rektorat
         if (! $user->isAdminRektorat() && $user->id_unit) {
@@ -43,10 +43,7 @@ class SuratMasukController extends Controller
         // Jika surat diteruskan secara spesifik ke pimpinan tertentu, pimpinan lain tetap dapat melihat
         // atau melihat yang ditujukan ke unitnya/dirinya.
         if ($user->isPimpinan() && ! $user->isAdminRektorat()) {
-            $query->where(function ($q) use ($user) {
-                $q->whereNull('diteruskan_ke_user_id')
-                    ->orWhere('diteruskan_ke_user_id', $user->id_user);
-            });
+            $query->visibleToPimpinan($user);
         }
 
         if ($request->filled('q')) {
@@ -117,7 +114,9 @@ class SuratMasukController extends Controller
             ? User::where('id_unit', $idUnitTarget)->where('id_role', 4)->where('status', 'aktif')->orderBy('nama', 'asc')->get()
             : collect();
 
-        return view('surat_masuk.create', compact('kategoriList', 'jenisList', 'unitList', 'isAdminRektorat', 'pimpinanList'));
+        $showPilihPimpinan = $user->isStaffTu() && $user->unit && in_array($user->unit->level, ['fakultas', 'rektorat'], true);
+
+        return view('surat_masuk.create', compact('kategoriList', 'jenisList', 'unitList', 'isAdminRektorat', 'pimpinanList', 'showPilihPimpinan'));
     }
 
     public function store(Request $request)
@@ -132,7 +131,9 @@ class SuratMasukController extends Controller
             ? $request->id_unit
             : $user->id_unit;
 
-        $request->validate([
+        $isFakultasAtauRektorat = $user->isStaffTu() && $user->unit && in_array($user->unit->level, ['fakultas', 'rektorat'], true);
+
+        $rules = [
             'no_surat_asal' => 'required|string|max:100',
             'tanggal_surat' => 'required|date',
             'tanggal_terima' => 'required|date',
@@ -144,11 +145,35 @@ class SuratMasukController extends Controller
             'file_surat' => 'nullable|file|mimes:pdf,jpg,jpeg,png,doc,docx|max:5120',
             'keterangan' => 'nullable|string',
             'diteruskan_ke_user_id' => 'nullable|exists:users,id_user',
-        ]);
+        ];
+
+        $messages = [];
+        if ($isFakultasAtauRektorat) {
+            $rules['penerima_ids'] = 'required|array|min:1';
+            $rules['penerima_ids.*'] = 'required|integer|distinct';
+            $messages['penerima_ids.required'] = 'Pilih minimal satu Pimpinan penerima surat masuk.';
+            $messages['penerima_ids.min'] = 'Pilih minimal satu Pimpinan penerima surat masuk.';
+        }
+
+        $request->validate($rules, $messages);
 
         // Pastikan user non-admin punya unit
         if (! $user->isAdminRektorat() && ! $idUnit) {
             return back()->withErrors(['id_unit' => 'Akun Anda belum terhubung ke unit manapun. Hubungi Admin.'])->withInput();
+        }
+
+        $penerimaIds = [];
+        if ($isFakultasAtauRektorat) {
+            $penerimaIds = array_values(array_unique(array_map('intval', $request->input('penerima_ids', []))));
+            $validPimpinanCount = User::whereIn('id_user', $penerimaIds)
+                ->where('id_unit', $idUnit)
+                ->where('id_role', 4)
+                ->where('status', 'aktif')
+                ->count();
+
+            if ($validPimpinanCount !== count($penerimaIds)) {
+                return back()->withErrors(['penerima_ids' => 'Pilihan pimpinan penerima tidak valid atau bukan pimpinan aktif di unit Anda.'])->withInput();
+            }
         }
 
         $fileName = null;
@@ -184,17 +209,25 @@ class SuratMasukController extends Controller
             'diteruskan_pada' => $langsungTeruskan ? now() : null,
         ]);
 
+        if ($isFakultasAtauRektorat && ! empty($penerimaIds)) {
+            $suratMasuk->penerima()->sync($penerimaIds);
+        }
+
+        $targetPimpinanUntukEmail = null;
         if ($langsungTeruskan) {
             // Kirim notifikasi ke pimpinan unit
             $pimpinanQuery = User::where('id_unit', $idUnit)
                 ->where('id_role', 4) // pimpinan
                 ->where('status', 'aktif');
 
-            if ($targetPimpinanId) {
+            if ($isFakultasAtauRektorat && ! empty($penerimaIds)) {
+                $pimpinanQuery->whereIn('id_user', $penerimaIds);
+            } elseif ($targetPimpinanId) {
                 $pimpinanQuery->where('id_user', $targetPimpinanId);
             }
 
             $targetPimpinan = $pimpinanQuery->get();
+            $targetPimpinanUntukEmail = ($isFakultasAtauRektorat && ! empty($penerimaIds)) ? $targetPimpinan : null;
 
             foreach ($targetPimpinan as $pim) {
                 Notifikasi::create([
@@ -210,7 +243,7 @@ class SuratMasukController extends Controller
         }
 
         // Kirim notifikasi email ke pimpinan unit terkait
-        $this->kirimEmailSuratMasukBaru($suratMasuk->load('unit'));
+        $this->kirimEmailSuratMasukBaru($suratMasuk->load('unit'), $targetPimpinanUntukEmail);
 
         $pesanSukses = $langsungTeruskan
             ? 'Surat masuk berhasil diinput dan langsung diteruskan ke Pimpinan.'
@@ -222,12 +255,12 @@ class SuratMasukController extends Controller
     public function show($id)
     {
         $user = Auth::user();
-        $surat = SuratMasuk::with(['unit', 'kategori', 'jenisSurat', 'pencatat', 'pembaca', 'riwayatBaca', 'disposisi.tujuan.penerimaUser', 'disposisi.tujuan.penerimaUnit', 'disposisi.pengirim'])->findOrFail($id);
+        $surat = SuratMasuk::with(['unit', 'kategori', 'jenisSurat', 'pencatat', 'pembaca', 'riwayatBaca', 'penerima', 'disposisi.tujuan.penerimaUser', 'disposisi.tujuan.penerimaUnit', 'disposisi.pengirim'])->findOrFail($id);
         $this->authorize('view', $surat);
 
-        // Jika pimpinan membuka surat masuk unitnya, verifikasi akses spesifik jika diteruskan ke pimpinan tertentu
+        // Jika pimpinan membuka surat masuk unitnya, verifikasi akses spesifik jika diteruskan ke pimpinan tertentu (aturan lama)
         if ($user->isPimpinan() && ! $user->isAdminRektorat() && $user->id_unit == $surat->id_unit) {
-            if ($surat->diteruskan_ke_user_id && $surat->diteruskan_ke_user_id !== $user->id_user) {
+            if (! $surat->penerima()->exists() && $surat->diteruskan_ke_user_id && $surat->diteruskan_ke_user_id !== $user->id_user) {
                 abort(403, 'Surat masuk ini telah diteruskan secara khusus kepada pimpinan lain di unit Anda.');
             }
         }
@@ -301,7 +334,7 @@ class SuratMasukController extends Controller
             return back()->with('error', 'Anda tidak memiliki izin untuk mengedit surat masuk.');
         }
 
-        $surat = SuratMasuk::findOrFail($id);
+        $surat = SuratMasuk::with(['unit', 'penerima'])->findOrFail($id);
         $this->authorize('update', $surat);
 
         if (! $surat->canBeEditedBy($user)) {
@@ -312,7 +345,14 @@ class SuratMasukController extends Controller
         $jenisList = JenisSurat::all();
         $unitList = Unit::all();
 
-        return view('surat_masuk.edit', compact('surat', 'kategoriList', 'jenisList', 'unitList'));
+        $showPilihPimpinan = $user->isStaffTu() && $surat->unit && in_array($surat->unit->level, ['fakultas', 'rektorat'], true) && ! $surat->isDariUnitLain();
+        $pimpinanList = $showPilihPimpinan
+            ? User::where('id_unit', $surat->id_unit)->where('id_role', 4)->where('status', 'aktif')->orderBy('nama', 'asc')->get()
+            : collect();
+        $selectedPenerimaIds = $surat->penerima->pluck('id_user')->map(fn ($v) => (int) $v)->all();
+        $penerimaTerkunci = $surat->disposisi()->exists() || $surat->status_arsip === 'diarsipkan';
+
+        return view('surat_masuk.edit', compact('surat', 'kategoriList', 'jenisList', 'unitList', 'showPilihPimpinan', 'pimpinanList', 'selectedPenerimaIds', 'penerimaTerkunci'));
     }
 
     public function update(Request $request, $id)
@@ -323,14 +363,27 @@ class SuratMasukController extends Controller
             return back()->with('error', 'Anda tidak memiliki izin untuk mengedit surat masuk.');
         }
 
-        $surat = SuratMasuk::findOrFail($id);
+        $surat = SuratMasuk::with(['unit', 'penerima'])->findOrFail($id);
         $this->authorize('update', $surat);
 
         if (! $surat->canBeEditedBy($user)) {
             return back()->with('error', 'Surat masuk ini berasal dari unit lain/disposisi resmi sehingga pihak penerima tidak dapat mengubah data surat.');
         }
 
-        $request->validate([
+        $showPilihPimpinan = $user->isStaffTu() && $surat->unit && in_array($surat->unit->level, ['fakultas', 'rektorat'], true) && ! $surat->isDariUnitLain();
+        $penerimaTerkunci = $surat->disposisi()->exists() || $surat->status_arsip === 'diarsipkan';
+        $oldPenerimaIds = $surat->penerima->pluck('id_user')->map(fn ($v) => (int) $v)->all();
+        sort($oldPenerimaIds);
+
+        if ($showPilihPimpinan && $penerimaTerkunci && $request->has('penerima_ids')) {
+            $reqIds = array_values(array_unique(array_map('intval', $request->input('penerima_ids', []))));
+            sort($reqIds);
+            if ($reqIds !== $oldPenerimaIds) {
+                abort(403, 'Pilihan pimpinan penerima tidak dapat diubah setelah surat didisposisikan atau diarsipkan.');
+            }
+        }
+
+        $rules = [
             'no_surat_asal' => 'required|string|max:100',
             'tanggal_surat' => 'required|date',
             'tanggal_terima' => 'required|date',
@@ -341,7 +394,31 @@ class SuratMasukController extends Controller
             'id_unit' => 'required|exists:units,id_unit',
             'file_surat' => 'nullable|file|mimes:pdf,jpg,jpeg,png,doc,docx|max:5120',
             'keterangan' => 'nullable|string',
-        ]);
+        ];
+
+        $messages = [];
+        if ($showPilihPimpinan && ! $penerimaTerkunci) {
+            $rules['penerima_ids'] = 'required|array|min:1';
+            $rules['penerima_ids.*'] = 'required|integer|distinct';
+            $messages['penerima_ids.required'] = 'Pilih minimal satu Pimpinan penerima surat masuk.';
+            $messages['penerima_ids.min'] = 'Pilih minimal satu Pimpinan penerima surat masuk.';
+        }
+
+        $request->validate($rules, $messages);
+
+        $newPenerimaIds = $oldPenerimaIds;
+        if ($showPilihPimpinan && ! $penerimaTerkunci) {
+            $newPenerimaIds = array_values(array_unique(array_map('intval', $request->input('penerima_ids', []))));
+            $validCount = User::whereIn('id_user', $newPenerimaIds)
+                ->where('id_unit', $surat->id_unit)
+                ->where('id_role', 4)
+                ->where('status', 'aktif')
+                ->count();
+
+            if ($validCount !== count($newPenerimaIds)) {
+                return back()->withErrors(['penerima_ids' => 'Pilihan pimpinan penerima tidak valid atau bukan pimpinan aktif di unit Anda.'])->withInput();
+            }
+        }
 
         $data = $request->only([
             'no_surat_asal', 'tanggal_surat', 'tanggal_terima', 'asal_surat',
@@ -357,6 +434,36 @@ class SuratMasukController extends Controller
         }
 
         $surat->update($data);
+
+        if ($showPilihPimpinan && ! $penerimaTerkunci) {
+            $addedIds = array_values(array_diff($newPenerimaIds, $oldPenerimaIds));
+            $removedIds = array_values(array_diff($oldPenerimaIds, $newPenerimaIds));
+
+            $surat->penerima()->sync($newPenerimaIds);
+
+            if (! empty($removedIds)) {
+                Notifikasi::whereIn('user_id', $removedIds)
+                    ->where('url', 'like', '%surat-masuk/'.$surat->id_surat_masuk.'%')
+                    ->where('is_read', false)
+                    ->delete();
+            }
+
+            if (! empty($addedIds)) {
+                $addedUsers = User::whereIn('id_user', $addedIds)->get();
+                foreach ($addedUsers as $pim) {
+                    Notifikasi::create([
+                        'user_id' => $pim->id_user,
+                        'sender_id' => $user->id_user,
+                        'judul' => 'Surat Masuk Baru Diteruskan',
+                        'pesan' => "Staff TU ({$user->name}) telah menginput dan meneruskan surat masuk: '{$surat->perihal}' kepada Anda.",
+                        'tipe' => 'info',
+                        'url' => route('surat-masuk.show', $surat->id_surat_masuk),
+                        'is_read' => false,
+                    ]);
+                }
+                $this->kirimEmailSuratMasukBaru($surat->load('unit'), $addedUsers);
+            }
+        }
 
         return redirect()->route('surat-masuk.show', $surat->id_surat_masuk)->with('success', 'Data surat masuk berhasil diperbarui.');
     }
@@ -632,20 +739,29 @@ class SuratMasukController extends Controller
     /**
      * Kirim notifikasi email ke pimpinan unit saat ada surat masuk baru.
      */
-    private function kirimEmailSuratMasukBaru(SuratMasuk $suratMasuk): void
+    private function kirimEmailSuratMasukBaru(SuratMasuk $suratMasuk, ?\Illuminate\Support\Collection $targetUsers = null): void
     {
         try {
             if (! $suratMasuk->id_unit) {
                 return;
             }
 
-            // Cari semua pimpinan aktif di unit penerima yang memiliki alamat email
-            $pimpinanList = User::where('id_unit', $suratMasuk->id_unit)
-                ->where('id_role', 4)
-                ->where('status', 'aktif')
-                ->whereNotNull('email')
-                ->where('email', '!=', '')
-                ->get();
+            if ($targetUsers !== null) {
+                $pimpinanList = $targetUsers->filter(fn ($u) => ! empty($u->email));
+            } elseif ($suratMasuk->penerima()->exists()) {
+                $pimpinanList = $suratMasuk->penerima()
+                    ->whereNotNull('email')
+                    ->where('email', '!=', '')
+                    ->get();
+            } else {
+                // Cari semua pimpinan aktif di unit penerima yang memiliki alamat email
+                $pimpinanList = User::where('id_unit', $suratMasuk->id_unit)
+                    ->where('id_role', 4)
+                    ->where('status', 'aktif')
+                    ->whereNotNull('email')
+                    ->where('email', '!=', '')
+                    ->get();
+            }
 
             foreach ($pimpinanList as $pimpinan) {
                 try {

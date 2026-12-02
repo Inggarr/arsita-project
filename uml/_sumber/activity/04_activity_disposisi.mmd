@@ -1,0 +1,38 @@
+flowchart TD
+    subgraph PIM["Pimpinan"]
+        A1([Buka Surat Masuk\nStatus: belum_ditinjau]) --> A2[Klik Buat Disposisi]
+        A2 --> A3[Pilih tujuan individu atau unit\nIsi instruksi, sifat, tenggat]
+        A3 --> A4[Kirim Disposisi]
+        A7[Pantau progress disposisi\ndi menu Riwayat Disposisi]
+    end
+
+    subgraph SIS["Sistem"]
+        B1[Simpan ke tabel disposisi\nBuat disposisi_tujuan per tujuan]
+        B2[Status SM: didisposisikan]
+        B3[Buat notifikasi in-app\nke setiap penerima tujuan]
+        B6{Semua tujuan selesai?}
+        B7[SM dapat diarsipkan]
+    end
+
+    subgraph PEN["Penerima Disposisi"]
+        C1[Terima notifikasi\nBuka tugas disposisi]
+        C2{Aksi?}
+        C3[Isi catatan tindak lanjut\nUpload lampiran]
+        C4[Status: diproses → selesai]
+        C5[Arsipkan disposisi]
+        C6[Status: diarsipkan]
+    end
+
+    A4 --> B1
+    B1 --> B2
+    B2 --> B3
+    B3 --> C1
+    C1 --> C2
+    C2 -->|Proses| C3
+    C3 --> C4
+    C4 --> B6
+    C2 -->|Arsip| C5
+    C5 --> C6
+    B6 -->|Ya| B7
+    B6 -->|Belum| A7
+    A7 --> C1

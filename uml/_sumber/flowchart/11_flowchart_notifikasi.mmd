@@ -1,0 +1,15 @@
+flowchart TD
+    A([Peristiwa di Sistem\nmisal: surat masuk baru, ACC, disposisi]) --> B[Buat baris di tabel notifikasi\nuser_id, judul, pesan, url, tipe, is_read=false]
+    B --> C[Sidebar Badge\nPolling GET /notifikasi/count\nsetiap beberapa detik]
+    C --> D{Ada notifikasi baru?}
+    D -->|Ya| E[Update angka badge\ndi sidebar dan lonceng]
+    D -->|Tidak| F[Badge tetap]
+
+    A --> G{Peristiwa Surat Masuk Baru?}
+    G -->|Ya| H[Cek Pimpinan aktif di unit\nyang punya email]
+    H --> I{Ada email?}
+    I -->|Ya| J[Dispatch SuratMasukBaruMail\nvia SMTP ke email pimpinan]
+    I -->|Tidak| K[Skip email]
+
+    E --> L[User Klik Lonceng\nTampilkan dropdown notifikasi]
+    L --> M[Tandai is_read = true\nPUT /notifikasi/baca-semua]

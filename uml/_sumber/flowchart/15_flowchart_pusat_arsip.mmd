@@ -1,0 +1,11 @@
+flowchart TD
+    A([User Buka Pusat Arsip /arsip]) --> B[Tampilkan form pencarian:\nKata kunci, Tipe, Kategori\nTanggal Mulai - Selesai]
+    B --> C[Input Kata Kunci atau Filter]
+    C --> D[Query ke surat_masuk & surat_keluar\nsesuai unit user]
+    D --> E[Kelompokkan hasil per Tahun/Bulan\ndalam panel accordion]
+    E --> F{Ada hasil?}
+    F -->|Ya| G[Tampilkan daftar arsip\ndengan detail dan tautan]
+    F -->|Tidak| H[Tampilkan: Tidak ada hasil]
+    G --> I{User klik Reset?}
+    I -->|Ya| J[Hapus semua filter\nKembali ke tampilan kosong]
+    I -->|Tidak| K[Tetap tampilkan hasil]

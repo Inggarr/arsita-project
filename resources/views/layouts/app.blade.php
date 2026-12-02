@@ -54,9 +54,8 @@
             </div>
             <div class="sidebar-brand-text">
                 <div class="sidebar-title">
-                    ARSITA <span class="sidebar-badge">v2.4</span>
+                    ARSITA
                 </div>
-                <div class="sidebar-sub">Digital Office &amp; Disposisi</div>
             </div>
         </div>
         <button type="button" class="sidebar-toggle-btn" id="sidebar-toggle-btn" title="Buka / Tutup Sidebar" aria-label="Toggle Sidebar">
@@ -247,12 +246,7 @@
 
             <div class="topbar-search">
                 <i class="bi bi-search"></i>
-                <input type="text" placeholder="Cari naskah / agenda..." onkeydown="if(event.key === 'Enter') { window.location = '{{ route('arsip.index') }}?q=' + encodeURIComponent(this.value); }">
-            </div>
-
-            <div class="server-status-pill">
-                <span class="dot"></span>
-                <span>Server Terhubung</span>
+                <input type="text" style="padding-left: 38px;" placeholder="Cari naskah / agenda..." onkeydown="if(event.key === 'Enter') { window.location = '{{ route('arsip.index') }}?q=' + encodeURIComponent(this.value); }">
             </div>
         </div>
 

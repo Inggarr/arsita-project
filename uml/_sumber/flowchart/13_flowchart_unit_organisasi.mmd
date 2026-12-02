@@ -1,0 +1,10 @@
+flowchart TD
+    A([Admin Kelola Unit Organisasi]) --> B{Aksi?}
+    B -->|Tambah| C[Input: nama_unit, kode_unit\nlevel, id_parent, status]
+    C --> D[Simpan ke tabel units]
+    B -->|Edit| E[Ubah data unit]
+    E --> D
+    B -->|Hapus| F{Unit punya pengguna\natau surat masuk/keluar?}
+    F -->|Ya| G[Tolak: Tidak bisa dihapus\nMasih ada data terkait]
+    F -->|Tidak| H[Hapus dari tabel units]
+    B -->|Lihat Hirarki| I[Tampilkan pohon unit\ndikelompokkan per induk]

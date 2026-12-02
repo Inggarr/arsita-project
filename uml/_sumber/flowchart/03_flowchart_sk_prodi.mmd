@@ -1,0 +1,16 @@
+flowchart TD
+    A([Staf TU Buat Draft Surat Keluar]) --> B[Input: perihal, jenis, kategori\nkota, tanggal, lampiran, tembusan]
+    B --> C[Status: draft\nSimpan ke surat_keluar]
+    C --> D[Ajukan: status = menunggu_acc]
+    D --> E[Buat baris acc_surat_keluar\ntahap_ke=1, user_id_tujuan=Pimpinan Prodi]
+    E --> F[Pimpinan Prodi Terima Notifikasi]
+    F --> G{Pimpinan Prodi ACC?}
+    G -->|Tolak| H[Status acc: ditolak\nStatus SK: revisi\nNotifikasi ke Staf TU]
+    H --> I[Staf TU Revisi Draft]
+    I --> D
+    G -->|Setuju| J[ArsitaService::hitungTahapAcc\nACC tahap terakhir = selesai]
+    J --> K[Transaction + lockForUpdate\nHitung nomor_terakhir + 1]
+    K --> L[Simpan ke nomor_surat\nStatus SK: disetujui]
+    L --> M[SignatureService\nTempel TTD pimpinan di surat]
+    M --> N[Staf TU Kirim Surat\nStatus: terkirim]
+    N --> O[Arsipkan: Status diarsipkan]

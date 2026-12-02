@@ -1,0 +1,43 @@
+flowchart TD
+    subgraph TU["Staf TU"]
+        A1([Buat Draft Surat Keluar]) --> A2[Pilih penandatangan\nDekan atau Wakil Dekan]
+        A2 --> A3[Isi perihal, jenis, kategori\nlampiran, kota, tanggal, tembusan]
+        A3 --> A4[Simpan Draft]
+        A4 --> A5[Klik Ajukan]
+        A9[Revisi sesuai catatan penolakan]
+        A10[Kirim surat ke penerima]
+    end
+
+    subgraph SIS["Sistem"]
+        B1[Status: menunggu_acc\nBuat baris acc_surat_keluar\nuser_id_tujuan = penandatangan]
+        B2[Notifikasi ke penandatangan]
+        B3{ACC atau Tolak?}
+        B4[Terbit nomor surat\nTransaction + lockForUpdate\nnomor_terakhir+1]
+        B5[Status: disetujui\nSignatureService tempel TTD]
+        B6[Status: revisi\nNotifikasi ke Staf TU]
+        B7[Status: terkirim → diarsipkan]
+    end
+
+    subgraph PEN["Penandatangan\nDekan atau Wakil Dekan"]
+        C1[Terima notifikasi]
+        C2[Tinjau surat]
+        C3{Keputusan}
+        C4[Setuju - klik ACC]
+        C5[Tolak - isi catatan]
+    end
+
+    A5 --> B1
+    B1 --> B2
+    B2 --> C1
+    C1 --> C2
+    C2 --> C3
+    C3 -->|ACC| C4
+    C4 --> B3
+    C3 -->|Tolak| C5
+    C5 --> B6
+    B6 --> A9
+    A9 --> A5
+    B3 -->|Setuju| B4
+    B4 --> B5
+    B5 --> A10
+    A10 --> B7

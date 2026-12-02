@@ -1,0 +1,16 @@
+flowchart LR
+    Browser([Browser\nChrome / Firefox]) --> Web[Laravel Web Server\nPHP 8.3 + Laravel 11]
+
+    subgraph App["Aplikasi Laravel (PHP 8.3)"]
+        Web --> Route[Router]
+        Route --> Controller[Controller]
+        Controller --> Service[Service\nArsitaService\nSignatureService]
+        Controller --> Model[Eloquent Model]
+        Controller --> Blade[Blade View\nTemplate Engine]
+    end
+
+    Model --> DB[(MySQL 8.4\narsita_laravel\n27 Tabel)]
+    Service --> FS[(File Storage\npublic/storage\ntanda_tangan, paraf\nlampiran, kop surat)]
+    Service --> SMTP[SMTP Email\nGmail / Mail Server\nSuratMasukBaruMail]
+    SMTP --> PimpinanEmail([Email Pimpinan])
+    Blade --> Browser

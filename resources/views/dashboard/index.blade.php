@@ -17,9 +17,6 @@
     <div class="hero-card-inner">
         <div class="hero-card-left">
             <div class="hero-tagline-row">
-                <span class="hero-tagline">
-                    <i class="bi bi-shield-check"></i> Sistem Aktif &amp; Terverifikasi BSrE
-                </span>
                 <span class="hero-date-sep">
                     <i class="bi bi-calendar3"></i> {{ $hariTanggal }}
                 </span>

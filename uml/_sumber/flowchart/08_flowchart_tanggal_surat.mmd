@@ -1,0 +1,9 @@
+flowchart TD
+    A([Form Surat Keluar / Proses Nomor]) --> B{Cek tanggal_surat_mode\npengaturan_surat unit}
+    B -->|otomatis| C[Mode Otomatis\nTanggal ditetapkan saat nomor terbit\nTidak bisa diubah manual]
+    B -->|manual| D[Mode Manual\nInput tanggal >= hari ini\nTimezone Asia/Jakarta]
+    B -->|ikut_global atau kosong| E{Cek Global\ntanggal_surat_otomatis}
+    E -->|1 aktif| C
+    E -->|0 nonaktif| D
+    C --> F[tanggal_surat = now saat ACC terakhir]
+    D --> G[tanggal_surat = input user]

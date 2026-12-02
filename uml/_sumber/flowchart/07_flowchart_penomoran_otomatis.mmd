@@ -1,0 +1,15 @@
+flowchart TD
+    A([ACC Tahap Terakhir Disetujui]) --> B[Mulai DB Transaction]
+    B --> C[lockForUpdate pada baris format_nomor]
+    C --> D{Nomor Sudah Ada di nomor_surat?}
+    D -->|Ya - idempoten| E[Kembalikan Nomor Eksisting\nTidak buat baru]
+    D -->|Belum| F[Cari FormatNomor\nsesuai id_unit + id_jenis_surat + kategori_id]
+    F --> G{Format Ditemukan?}
+    G -->|Tidak| H[Gunakan format default\natau lempar exception]
+    G -->|Ya| I[Ambil nomor_terakhir\nHitung urutan = nomor_terakhir + count_tahun + 1]
+    I --> J[Ganti Token Template\nMISAL tahun/bulan/kode_unit/urutan]
+    J --> K[Simpan string nomor ke nomor_surat\nUpdate nomor_terakhir di format_nomor]
+    K --> L[Commit Transaksi]
+    L --> M[Status SK: disetujui\nTanggal surat ditetapkan]
+    H --> N[Rollback Transaksi]
+    E --> M

@@ -1,0 +1,19 @@
+flowchart TD
+    A([Pejabat Membuka Halaman Persetujuan]) --> B{Apakah Giliran Pejabat Ini?}
+    B -->|Bukan giliran / sudah ACC sebelumnya| C[Tampilan Read-only\nTidak ada tombol ACC/Tolak]
+    B -->|Giliran aktif| D[Tampilkan Tombol ACC & Tolak]
+
+    D --> E{Keputusan Pejabat}
+    E -->|Tolak| F[Input Catatan Penolakan\nKlik Tolak]
+    F --> G[Status acc: ditolak\nStatus SK: revisi]
+    G --> H[Notifikasi ke Staf TU]
+    H --> I[Staf TU Buka Draft\nEdit & Revisi]
+    I --> J[Ajukan Ulang]
+    J --> K[Buat ulang seluruh rantai acc_surat_keluar\nRevisi_ke = revisi_ke + 1]
+    K --> L[Rantai Mulai dari Tahap 1 Lagi]
+
+    E -->|ACC / Setuju| M[Status acc tahap ini: disetujui\nTanggal dicatat]
+    M --> N{Ada Tahap Berikutnya?}
+    N -->|Ya| O[Lanjut ke Tahap Berikutnya\nNotifikasi pejabat berikutnya]
+    O --> D
+    N -->|Tidak - Tahap Terakhir| P[Terbit Nomor Surat\nStatus SK: disetujui]

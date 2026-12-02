@@ -30,7 +30,13 @@ class SuratMasukPolicy
         }
 
         if ($user->id_unit && $user->id_unit === $suratMasuk->id_unit) {
-            return true;
+            if ($user->isPimpinan() && $suratMasuk->penerima()->exists()) {
+                if ($suratMasuk->penerima()->where('users.id_user', $user->id_user)->exists()) {
+                    return true;
+                }
+            } else {
+                return true;
+            }
         }
 
         // Cek jika user terlibat dalam alur disposisi surat masuk ini
@@ -74,6 +80,10 @@ class SuratMasukPolicy
     {
         // Hanya pimpinan atau staff_tu di unit yang menerima surat
         if ($user->id_unit !== $suratMasuk->id_unit) {
+            return false;
+        }
+
+        if ($suratMasuk->penerima()->exists() && $suratMasuk->disposisi()->exists()) {
             return false;
         }
 

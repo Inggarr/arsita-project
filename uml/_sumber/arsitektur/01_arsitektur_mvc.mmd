@@ -1,0 +1,45 @@
+flowchart TD
+    Browser([Browser / Client]) --> Router[routes/web.php]
+    Router --> MW1{Middleware: auth}
+    MW1 -->|Belum login| Login[Login Page]
+    MW1 -->|Sudah login| MW2{Middleware: CheckRole}
+    MW2 -->|Role tidak sesuai| E403[403 Forbidden]
+    MW2 -->|Role sesuai| Controller
+
+    subgraph Controller["Controller Layer"]
+        C1[DashboardController]
+        C2[SuratMasukController]
+        C3[SuratKeluarController]
+        C4[PersetujuanController]
+        C5[DisposisiController]
+        C6[ArsipLaporanController]
+        C7[PenggunaController]
+        C8[UnitOrganisasiController]
+        C9[PengaturanController]
+    end
+
+    Controller --> Policy{Gate / Policy}
+    Policy -->|Izin ditolak| E403
+    Policy -->|Izin diberikan| Service
+
+    subgraph Service["Service Layer"]
+        S1[ArsitaService\nhitungNotifikasi, hitungTahapAcc\ntembusan, format nomor]
+        S2[SignatureService\nloadSignature, renderTtd]
+    end
+
+    Service --> Model
+
+    subgraph Model["Eloquent Model Layer"]
+        M1[User, Unit, Role]
+        M2[SuratMasuk, SuratKeluar]
+        M3[AccSuratKeluar, NomorSurat]
+        M4[Disposisi, DisposisiTujuan, TindakLanjut]
+        M5[Notifikasi, FormatNomor]
+        M6[LampiranSuratKeluar, ArsipDisposisi]
+    end
+
+    Model --> DB[(MySQL arsita_laravel)]
+    Service --> Storage[(Storage\nuploads, tanda_tangan\nparaf, lampiran)]
+    Service --> Mail[SuratMasukBaruMail\nSMTP Email]
+    Controller --> View[Blade View\ndashboard, surat_masuk\nsurat_keluar, persetujuan\ndisposisi, laporan, cetak]
+    View --> Browser

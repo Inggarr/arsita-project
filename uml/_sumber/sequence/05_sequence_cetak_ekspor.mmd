@@ -1,0 +1,29 @@
+sequenceDiagram
+    actor User
+    participant Browser
+    participant SKC as SuratKeluarController
+    participant SigSvc as SignatureService
+    participant DB as Database
+    participant ALC as ArsipLaporanController
+    participant Excel as Maatwebsite Export
+
+    Note over User,Browser: Alur Cetak Surat
+    User->>Browser: Klik Cetak di halaman show surat keluar
+    Browser->>SKC: GET /surat-keluar/{id}/cetak
+    SKC->>DB: SELECT surat_keluar dengan relasi
+    SKC->>SigSvc: loadSignature(user) - muat TTD/paraf pejabat
+    SigSvc->>DB: SELECT users.tanda_tangan, paraf
+    SigSvc-->>SKC: Base64 gambar TTD
+    SKC-->>Browser: Render view cetak.blade.php (HTML kop surat + TTD)
+    Browser->>Browser: window.print() - cetak atau simpan PDF via browser
+
+    Note over User,ALC: Alur Ekspor Laporan
+    User->>ALC: GET /laporan/export?format=xlsx&filter=...
+    ALC->>DB: Query surat_masuk/surat_keluar/disposisi sesuai filter
+    DB-->>ALC: Data laporan
+    ALC->>Excel: Maatwebsite\\Excel::download(LaporanExport, file.xlsx)
+    Excel-->>User: Download file Excel
+
+    User->>ALC: GET /laporan/export?format=pdf
+    ALC->>DB: Query data laporan
+    ALC-->>User: Download PDF via dompdf (orientasi landscape)

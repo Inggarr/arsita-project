@@ -1,0 +1,52 @@
+flowchart TD
+    subgraph TU["Staf TU"]
+        A1([Buat Draft Surat Keluar\nUnit Rektorat]) --> A2[Isi perihal, jenis, kategori\nlampiran, kota, tanggal, tembusan]
+        A2 --> A3[Ajukan]
+        A8[Revisi & Ajukan Ulang\nRantai mulai dari awal]
+        A9[Kirim surat]
+    end
+
+    subgraph SIS["Sistem"]
+        B1[Buat rantai acc_surat_keluar\nsesuai pengaturan_rantai_paraf]
+        B2[Notifikasi ke Kabiro]
+        B4[Notifikasi ke Warek Bidang]
+        B6[Notifikasi ke Rektor]
+        B7[Terbit nomor\nTransaction lockForUpdate]
+        B8[Status: disetujui\nSignatureService tempel TTD Rektor]
+        B_REJ[Status: revisi\nNotifikasi ke Staf TU]
+    end
+
+    subgraph KAB["Kabiro"]
+        C1[Tinjau surat]
+        C2{Setuju?}
+    end
+
+    subgraph WAR["Warek Bidang"]
+        D1[Tinjau surat]
+        D2{Setuju?}
+    end
+
+    subgraph REK["Rektor"]
+        E1[Tinjau surat]
+        E2{Setuju?}
+    end
+
+    A3 --> B1
+    B1 --> B2
+    B2 --> C1
+    C1 --> C2
+    C2 -->|Tolak| B_REJ
+    C2 -->|Setuju| B4
+    B4 --> D1
+    D1 --> D2
+    D2 -->|Tolak| B_REJ
+    D2 -->|Setuju| B6
+    B6 --> E1
+    E1 --> E2
+    E2 -->|Tolak| B_REJ
+    E2 -->|Setuju| B7
+    B7 --> B8
+    B8 --> A9
+    A9 --> B_OK([Status: terkirim - diarsipkan])
+    B_REJ --> A8
+    A8 --> B1

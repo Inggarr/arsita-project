@@ -1,0 +1,31 @@
+erDiagram
+    roles {
+        bigint id_role PK
+        varchar nama_role
+        varchar deskripsi
+    }
+    units {
+        bigint id_unit PK
+        varchar nama_unit
+        varchar kode_unit
+        varchar level
+        bigint id_parent FK
+        varchar status
+    }
+    users {
+        bigint id_user PK
+        varchar nama
+        varchar username
+        varchar email
+        varchar password
+        varchar kode_jabatan
+        varchar tanda_tangan
+        varchar paraf
+        bigint id_unit FK
+        bigint id_role FK
+        varchar status
+    }
+
+    roles ||--o{ users : "id_role"
+    units ||--o{ users : "id_unit"
+    units ||--o{ units : "id_parent (self-referential)"

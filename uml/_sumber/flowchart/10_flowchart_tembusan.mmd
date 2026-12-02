@@ -1,0 +1,17 @@
+flowchart TD
+    A([Staf TU Buka Form Surat Keluar]) --> B{Level Unit Pembuat}
+
+    B -->|Prodi| C[Daftar tembusan:\nSemua pejabat Rektorat\nDekan & Wakil Dekan Fakultas induk]
+
+    B -->|Fakultas| D{Penandatangan Terpilih}
+    D -->|Dekan| E[Daftar tembusan:\nSemua pejabat Rektorat\nSemua Wakil Dekan fakultas ini\nKecuali Dekan sendiri]
+    D -->|Wakil Dekan| F[Daftar tembusan:\nDekan fakultas ini\nSemua pejabat Rektorat\nKecuali Wakil Dekan penandatangan]
+
+    B -->|Rektorat| G[Daftar tembusan:\nPejabat internal Rektorat\nDekan semua Fakultas]
+
+    C & E & F & G --> H[Filter: Penandatangan akhir\nTIDAK boleh ada di daftar tembusan]
+    H --> I[Tampilkan pilihan tembusan\ndi form surat keluar]
+    I --> J[Validasi server saat Ajukan:\ngetAllowedTembusanIdsForFakultas untuk Fakultas\ngetTembusanJabatanAtasanValid untuk Prodi & Rektorat]
+    J --> K{Valid?}
+    K -->|Tidak| L[Error 422 Pilihan tembusan tidak valid]
+    K -->|Ya| M[Simpan tembusan_ids di surat_keluar]

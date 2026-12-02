@@ -100,6 +100,27 @@
     <textarea name="keterangan" rows="3" style="width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; box-sizing: border-box; resize: vertical;">{{ old('keterangan') }}</textarea>
 </div>
 
+@if(!empty($showPilihPimpinan) && $showPilihPimpinan)
+<div style="margin-top: 18px; padding: 14px 16px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px;">
+    <label style="display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 8px;">
+        Teruskan ke Pimpinan <span style="color: #dc2626;">*</span>
+    </label>
+    <div style="display: flex; flex-direction: column; gap: 8px;">
+        @forelse($pimpinanList as $pim)
+            <label style="display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; color: #1e293b; cursor: pointer;">
+                <input type="checkbox" name="penerima_ids[]" value="{{ $pim->id_user }}" {{ in_array($pim->id_user, old('penerima_ids', [])) ? 'checked' : '' }}>
+                <span>{{ $pim->nama }}</span>
+            </label>
+        @empty
+            <span style="font-size: 13px; color: #64748b;">Tidak ada pimpinan aktif di unit ini.</span>
+        @endforelse
+    </div>
+    @error('penerima_ids')
+        <div style="color: #dc2626; font-size: 12.5px; margin-top: 6px;">{{ $message }}</div>
+    @enderror
+</div>
+@endif
+
 <input type="hidden" name="teruskan_langsung" value="1">
 
 <div style="margin-top: 24px; display: flex; gap: 12px;">

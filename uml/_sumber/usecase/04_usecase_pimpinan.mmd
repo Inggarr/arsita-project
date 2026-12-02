@@ -1,0 +1,24 @@
+flowchart LR
+    PIM(["Pimpinan"])
+
+    subgraph Pimpinan["Use Case Pimpinan (9 Use Case)"]
+        UC1(["UC-PIM-01: Dashboard Pimpinan"])
+        UC2(["UC-PIM-02: Lihat & Arsip Surat Masuk"])
+        UC3(["UC-PIM-03: Buat Disposisi"])
+        UC4(["UC-PIM-04: Tindak Lanjut & Riwayat Disposisi"])
+        UC5(["UC-PIM-05: Persetujuan (ACC) Surat Keluar"])
+        UC6(["UC-PIM-06: Pusat Arsip"])
+        UC7(["UC-PIM-07: Arsip Disposisi"])
+        UC8(["UC-PIM-08: Laporan Unit"])
+        UC9(["UC-PIM-09: Kelola Profil, TTD & Paraf"])
+    end
+
+    PIM --> UC1
+    PIM --> UC2
+    PIM --> UC3
+    PIM --> UC4
+    PIM --> UC5
+    PIM --> UC6
+    PIM --> UC7
+    PIM --> UC8
+    PIM --> UC9

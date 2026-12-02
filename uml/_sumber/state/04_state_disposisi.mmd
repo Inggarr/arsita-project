@@ -1,0 +1,6 @@
+stateDiagram-v2
+    [*] --> belum_diproses : Disposisi dikirim ke tujuan\nbaris disposisi_tujuan dibuat
+    belum_diproses --> diproses : Penerima isi catatan tindak lanjut\nSimpan ke tindak_lanjut
+    diproses --> selesai : Penerima selesaikan tindak lanjut
+    selesai --> diarsipkan : Penerima arsipkan disposisi\nke arsip_disposisi
+    belum_diproses --> diarsipkan : Penerima arsipkan langsung\ntanpa proses

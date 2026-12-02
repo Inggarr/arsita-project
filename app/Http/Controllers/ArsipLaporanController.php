@@ -37,6 +37,9 @@ class ArsipLaporanController extends Controller
             if (! $user->isAdminRektorat() && $user->id_unit) {
                 $querySM->where('id_unit', $user->id_unit);
             }
+            if ($user->isPimpinan() && ! $user->isAdminRektorat()) {
+                $querySM->visibleToPimpinan($user);
+            }
 
             if (! empty($q)) {
                 $querySM->where(function ($w) use ($q) {
@@ -333,6 +336,9 @@ class ArsipLaporanController extends Controller
             $queryM->where('id_unit', $user->id_unit);
             $queryK->where('id_unit', $user->id_unit);
         }
+        if ($user->isPimpinan() && ! $user->isAdminRektorat()) {
+            $queryM->visibleToPimpinan($user);
+        }
 
         $listMasuk = $queryM->get();
         $listKeluar = $queryK->get();
@@ -397,6 +403,9 @@ class ArsipLaporanController extends Controller
             $queryM->where('id_unit', $user->id_unit);
             $queryK->where('id_unit', $user->id_unit);
         }
+        if ($user->isPimpinan() && ! $user->isAdminRektorat()) {
+            $queryM->visibleToPimpinan($user);
+        }
 
         $listMasuk = $queryM->get();
         $listKeluar = $queryK->get();
@@ -423,6 +432,9 @@ class ArsipLaporanController extends Controller
         if (! $user->isAdminRektorat() && $user->id_unit) {
             $queryM->where('id_unit', $user->id_unit);
             $queryK->where('id_unit', $user->id_unit);
+        }
+        if ($user->isPimpinan() && ! $user->isAdminRektorat()) {
+            $queryM->visibleToPimpinan($user);
         }
 
         $listMasuk = $queryM->get();

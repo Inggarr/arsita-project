@@ -92,17 +92,13 @@
     <h1 class="text-4xl lg:text-[42px] font-extrabold tracking-tight text-white select-none leading-none drop-shadow-[0_4px_10px_rgba(0,80,50,0.12)]" style="text-shadow: 0 3px 16px rgba(0, 100, 60, 0.16), 0 1px 2px rgba(255, 255, 255, 0.6);">ARSITA</h1>
     
     <div class="mt-2 space-y-0.5">
-      <p class="text-emerald-950/85 font-semibold text-[11.5px] tracking-wide leading-tight">Sistem Tata Kelola Arsip &amp; Persuratan</p>
-      <p class="text-emerald-900/75 font-normal text-[10.5px] tracking-wide">Terintegrasi Antarunit</p>
+      <p class="text-emerald-950/85 font-semibold text-[11.5px] tracking-wide leading-tight">Arsip Surat Instansi Terintegrasi Antarunit</p>
     </div>
     
     <div class="mt-2.5 flex items-center justify-center gap-1.5 w-full">
       <div class="bg-white/50 backdrop-blur-md text-emerald-950 text-[9.5px] px-2.5 py-0.5 rounded-full inline-flex items-center gap-1 border border-white/70 shadow-2xs">
         <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.8)]"></span>
         <span class="font-semibold tracking-tight">12 Fakultas &amp; Lembaga</span>
-      </div>
-      <div class="bg-white/50 backdrop-blur-md text-emerald-950 text-[9.5px] px-2 py-0.5 rounded-full inline-flex items-center border border-white/70 shadow-2xs">
-        <span class="font-semibold tracking-tight">TTE BSrE</span>
       </div>
     </div>
   </div>
@@ -312,7 +308,7 @@
 
   <!-- Bottom Footer Bar -->
   <div class="w-full flex items-center justify-between text-[9.5px] text-emerald-950/60 z-10 pt-2.5">
-    <span class="font-medium tracking-tight">PDTI © 2025</span>
+    <span></span>
     <div class="flex items-center gap-2 font-normal">
       <a class="hover:text-emerald-950 transition-colors" href="#">Kebijakan Privasi</a>
       <span>•</span>
@@ -328,10 +324,8 @@
   
   <header class="w-full flex items-center justify-between">
     <div class="flex items-center gap-2.5">
-      <div class="w-8 h-8 rounded-lg bg-brand-900 text-white flex items-center justify-center shadow-xs">
-        <svg class="w-4 h-4 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
-        </svg>
+      <div class="w-8 h-8 rounded-lg bg-white border border-stone-200 flex items-center justify-center shadow-xs overflow-hidden p-1">
+        <img src="{{ asset('assets/img/logo.png') }}" alt="Logo ARSITA" class="w-full h-full object-contain">
       </div>
       <div>
         <span class="font-bold text-sm tracking-tight text-brand-950 block leading-tight">ARSITA</span>
@@ -434,10 +428,7 @@
   </div>
 
   <footer class="pt-3 border-t border-stone-200/80 flex flex-col sm:flex-row items-center justify-between text-[10.5px] text-stone-500 gap-1.5">
-    <div class="flex items-center gap-1.5 text-stone-500">
-      <span>Butuh bantuan akses?</span>
-      <a class="font-medium text-brand-700 hover:text-brand-900 hover:underline transition-colors" href="mailto:it-support@uinssc.ac.id">Hubungi TI</a>
-    </div>
+    <div></div>
     <div class="flex items-center gap-2 text-stone-400">
       <a class="hover:text-stone-700 transition-colors" href="#">Panduan</a>
       <span>•</span>

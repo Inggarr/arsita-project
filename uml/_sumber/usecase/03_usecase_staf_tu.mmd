@@ -1,0 +1,28 @@
+flowchart LR
+    TU(["Staff TU"])
+
+    subgraph StaffTU["Use Case Staff TU (11 Use Case)"]
+        UC1(["UC-TU-01: Dashboard Unit"])
+        UC2(["UC-TU-02: Catat Surat Masuk"])
+        UC3(["UC-TU-03: Kelola Surat Masuk"])
+        UC4(["UC-TU-04: Buat & Ajukan Surat Keluar"])
+        UC5(["UC-TU-05: Kirim, Cetak & Arsip Surat Keluar"])
+        UC6(["UC-TU-06: Teruskan Disposisi Masuk"])
+        UC7(["UC-TU-07: Tindak Lanjut & Arsip Disposisi"])
+        UC8(["UC-TU-08: Pusat Arsip"])
+        UC9(["UC-TU-09: Laporan Unit"])
+        UC10(["UC-TU-10: Pengaturan Kop & Nomor Unit"])
+        UC11(["UC-TU-11: Kelola Profil"])
+    end
+
+    TU --> UC1
+    TU --> UC2
+    TU --> UC3
+    TU --> UC4
+    TU --> UC5
+    TU --> UC6
+    TU --> UC7
+    TU --> UC8
+    TU --> UC9
+    TU --> UC10
+    TU --> UC11

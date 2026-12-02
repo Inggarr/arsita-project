@@ -77,6 +77,35 @@
     <label style="display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 6px;">Keterangan</label>
     <textarea name="keterangan" rows="3" style="width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; box-sizing: border-box; resize: vertical;">{{ old('keterangan', $surat->keterangan) }}</textarea>
 </div>
+@if(!empty($showPilihPimpinan) && $showPilihPimpinan)
+<div style="margin-top: 18px; padding: 14px 16px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px;">
+    <label style="display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 8px;">
+        Teruskan ke Pimpinan <span style="color: #dc2626;">*</span>
+    </label>
+    @if(!empty($penerimaTerkunci) && $penerimaTerkunci)
+        <div style="font-size: 13px; color: #475569; padding: 8px 10px; background: #e2e8f0; border-radius: 6px;">
+            {{ $surat->penerima->pluck('nama')->implode(', ') ?: '—' }}
+        </div>
+        <small style="display: block; color: #64748b; margin-top: 6px;">Pilihan pimpinan penerima terkunci karena surat sudah didisposisikan atau diarsipkan.</small>
+    @else
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+            @foreach($pimpinanList as $pim)
+                @php
+                    $checkedIds = old('penerima_ids', $selectedPenerimaIds ?? []);
+                @endphp
+                <label style="display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; color: #1e293b; cursor: pointer;">
+                    <input type="checkbox" name="penerima_ids[]" value="{{ $pim->id_user }}" {{ in_array($pim->id_user, $checkedIds) ? 'checked' : '' }}>
+                    <span>{{ $pim->nama }}</span>
+                </label>
+            @endforeach
+        </div>
+        @error('penerima_ids')
+            <div style="color: #dc2626; font-size: 12.5px; margin-top: 6px;">{{ $message }}</div>
+        @enderror
+    @endif
+</div>
+@endif
+
 <div style="margin-top: 24px; display: flex; gap: 12px;">
     <button type="submit" style="padding: 11px 24px; background: #2563eb; color: #fff; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer;"><i class="bi bi-save-fill"></i> Simpan Perubahan</button>
     <a href="{{ route('surat-masuk.show', $surat->id_surat_masuk) }}" style="padding: 11px 20px; background: #f1f5f9; color: #475569; border-radius: 8px; font-size: 14px; font-weight: 600; text-decoration: none;">Batal</a>

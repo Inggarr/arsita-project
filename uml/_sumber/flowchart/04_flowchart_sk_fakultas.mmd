@@ -1,0 +1,17 @@
+flowchart TD
+    A([Staf TU Buat Draft Surat Keluar\nUnit Fakultas]) --> B[Input perihal, jenis, kategori\nlampiran, kota, tanggal]
+    B --> C{Staf TU Pilih Penandatangan}
+    C -->|Dekan| D1[penandatangan_user_id = Dekan\nStatus: draft]
+    C -->|Wakil Dekan| D2[penandatangan_user_id = Wakil Dekan\nStatus: draft]
+    D1 & D2 --> E[Ajukan: status = menunggu_acc]
+    E --> F[Buat baris acc_surat_keluar\nuser_id_tujuan = penandatangan terpilih]
+    F --> G[Penandatangan Terima Notifikasi]
+    G --> H{Penandatangan ACC?}
+    H -->|Tolak| I[Status: revisi\nNotifikasi ke Staf TU]
+    I --> J[Staf TU Revisi]
+    J --> E
+    H -->|Setuju| K[Tahap ACC selesai\nTransaction + lockForUpdate]
+    K --> L[Hitung nomor_terakhir+1\nSimpan ke nomor_surat]
+    L --> M[Status SK: disetujui\nSignatureService tempel TTD]
+    M --> N[Staf TU Kirim Surat\nStatus: terkirim]
+    N --> O[Arsipkan: diarsipkan]

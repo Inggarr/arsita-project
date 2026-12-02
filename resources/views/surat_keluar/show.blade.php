@@ -458,7 +458,8 @@
                 <input type="radio" name="pilihan_ttd_mode" value="tempel" checked onchange="updateOpsiTtdStyle()" style="margin-top: 3px; accent-color: #2563eb;">
                 <div>
                     <div style="font-size: 13.5px; font-weight: 700; color: #1e3a8a;">
-                        🖼️ Tanda Tangan Tempel (Foto Digital) <span style="font-size: 11px; background: #dbeafe; color: #1d4ed8; padding: 1px 6px; border-radius: 4px; margin-left: 4px;">Default</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="currentColor" viewBox="0 0 16 16" style="vertical-align: -2px; margin-right: 4px;" aria-hidden="true"><path d="M6.002 5.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0"/><path d="M2.002 1a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V3a2 2 0 0 0-2-2zm12 1a1 1 0 0 1 1 1v6.5l-3.777-1.947a.5.5 0 0 0-.577.093l-3.71 3.71-2.66-1.772a.5.5 0 0 0-.63.062L1.002 12V3a1 1 0 0 1 1-1z"/></svg>
+                        Tanda Tangan Tempel (Foto Digital) <span style="font-size: 11px; background: #dbeafe; color: #1d4ed8; padding: 1px 6px; border-radius: 4px; margin-left: 4px;">Default</span>
                     </div>
                     <div style="font-size: 12px; color: #3b82f6; margin-top: 2px;">
                         Gambar tanda tangan pimpinan ikut dicetak otomatis pada dokumen.
@@ -470,7 +471,8 @@
                 <input type="radio" name="pilihan_ttd_mode" value="basah" onchange="updateOpsiTtdStyle()" style="margin-top: 3px; accent-color: #059669;">
                 <div>
                     <div style="font-size: 13.5px; font-weight: 700; color: #0f172a;">
-                        ✍️ Tanda Tangan Basah (Kertas Kosong)
+                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="currentColor" viewBox="0 0 16 16" style="vertical-align: -2px; margin-right: 4px;" aria-hidden="true"><path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293z"/></svg>
+                        Tanda Tangan Basah (Kertas Kosong)
                     </div>
                     <div style="font-size: 12px; color: #64748b; margin-top: 2px;">
                         Ruang tanda tangan dikosongkan agar pimpinan menandatangani langsung dengan pena di atas kertas.

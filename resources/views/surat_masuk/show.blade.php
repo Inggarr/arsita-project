@@ -42,6 +42,9 @@
                 ['Kategori', $surat->kategori ? $surat->kategori->nama_kategori : '—'],
                 ['Jenis Surat', $surat->jenisSurat ? $surat->jenisSurat->nama_jenis : '—'],
                 ['Dicatat Oleh', $surat->pencatat ? $surat->pencatat->name : '—'],
+                ...(auth()->user()?->isStaffTu() && $surat->penerima->isNotEmpty()
+                    ? [['Pimpinan Penerima', $surat->penerima->pluck('nama')->implode(', ')]]
+                    : []),
             ];
 
             if ($surat->dibaca_pada) {
@@ -318,13 +321,23 @@
                 </span>
             @elseif($sudahPernahDisposisi)
                 <span style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; border-radius: 8px; font-size: 13px; font-weight: 600;">
-                    <i class="bi bi-check-circle-fill" style="color: #0284c7;"></i> Disposisi Sudah Dibuat
+                    <i class="bi bi-check-circle-fill" style="color: #0284c7;"></i>
+                    @if($surat->penerima->isNotEmpty())
+                        Sudah didisposisikan oleh {{ $surat->getPembuatDisposisiPertama()?->nama ?? 'Pimpinan' }}
+                    @else
+                        Disposisi Sudah Dibuat
+                    @endif
                 </span>
             @else
                 <a href="{{ route('disposisi.create', $surat->id_surat_masuk) }}" style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; background: #047857; color: #fff; border-radius: 8px; font-size: 13px; font-weight: 600; text-decoration: none;">
                     <i class="bi bi-send-fill"></i> Buat Disposisi
                 </a>
             @endif
+        @elseif($surat->penerima->isNotEmpty() && $surat->disposisi->isNotEmpty())
+            <span style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; border-radius: 8px; font-size: 13px; font-weight: 600;">
+                <i class="bi bi-check-circle-fill" style="color: #0284c7;"></i>
+                Sudah didisposisikan oleh {{ $surat->getPembuatDisposisiPertama()?->nama ?? 'Pimpinan' }}
+            </span>
         @endif
 
         @php

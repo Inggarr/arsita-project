@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> draft : Staff TU buat draft
+    draft --> menunggu_acc : Ajukan ke pimpinan
+    menunggu_acc --> revisi : Pejabat tolak di salah satu tahap
+    revisi --> menunggu_acc : Staff TU revisi dan ajukan ulang\n(rantai mulai dari tahap 1)
+    menunggu_acc --> disetujui : ACC tahap terakhir disetujui\nNomor surat terbit otomatis
+    disetujui --> terkirim : Staff TU kirim surat
+    terkirim --> sudah_dibaca : Penerima membuka surat
+    sudah_dibaca --> diarsipkan : Diarsipkan
+    disetujui --> diarsipkan : Diarsipkan langsung tanpa kirim

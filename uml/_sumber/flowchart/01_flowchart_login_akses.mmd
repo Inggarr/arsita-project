@@ -1,0 +1,22 @@
+flowchart TD
+    A([Pengguna Buka /login]) --> B[Masukkan Username & Password]
+    B --> C[POST /login]
+    C --> D{Auth::attempt}
+    D -->|Gagal| E[Redirect Balik\nSessionHasErrors]
+    E --> B
+    D -->|Berhasil| F{Cek status user}
+    F -->|nonaktif| G[Logout + Pesan Error]
+    G --> A
+    F -->|aktif| H{Cek Role}
+    H -->|admin_rektorat| I[Redirect /dashboard\nAdminDashboard]
+    H -->|staff_tu| J[Redirect /dashboard\nDashboard Unit]
+    H -->|pimpinan| K[Redirect /dashboard\nDashboard Pimpinan]
+
+    subgraph Middleware["Pembatasan Akses Middleware"]
+        M1["auth → wajib login"]
+        M2["CheckRole → role sesuai\nmisal: admin, staff_tu, pimpinan"]
+        M3["Policy → otorisasi per aksi\nmisal: SuratKeluarPolicy"]
+        M4["Hak akses tidak sesuai → 403 Forbidden"]
+    end
+
+    I & J & K --> Middleware

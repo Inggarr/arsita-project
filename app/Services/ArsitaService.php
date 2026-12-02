@@ -834,16 +834,12 @@ class ArsitaService
                 });
             });
         } elseif ($role === 'pimpinan') {
-            $smQuery->where('id_unit', $idUnit)->where(function ($q) use ($idUser) {
+            $smQuery->where('id_unit', $idUnit)->visibleToPimpinan($user)->where(function ($q) use ($idUser) {
                 // Tembusan belum dibaca oleh pimpinan ini
                 $q->where(function ($temb) use ($idUser) {
                     $temb->where('is_tembusan', true)
                         ->whereDoesntHave('riwayatBaca', function ($rb) use ($idUser) {
                             $rb->where('user_id', $idUser);
-                        })
-                        ->where(function ($p) use ($idUser) {
-                            $p->whereNull('diteruskan_ke_user_id')
-                                ->orWhere('diteruskan_ke_user_id', $idUser);
                         });
                 })
                 // Atau surat biasa belum ditinjau dan belum dibaca oleh pimpinan ini
@@ -853,10 +849,6 @@ class ArsitaService
                             ->where('status_arsip', 'belum_ditinjau')
                             ->whereDoesntHave('riwayatBaca', function ($rb) use ($idUser) {
                                 $rb->where('user_id', $idUser);
-                            })
-                            ->where(function ($p) use ($idUser) {
-                                $p->whereNull('diteruskan_ke_user_id')
-                                    ->orWhere('diteruskan_ke_user_id', $idUser);
                             });
                     });
             });

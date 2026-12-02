@@ -1,0 +1,147 @@
+classDiagram
+    class User {
+        +bigint id_user
+        +string nama
+        +string username
+        +string email
+        +string kode_jabatan
+        +string tanda_tangan
+        +string paraf
+        +bigint id_unit
+        +bigint id_role
+        +string status
+        +isPimpinan() bool
+        +isStaffTu() bool
+        +isAdminRektorat() bool
+    }
+    class Unit {
+        +bigint id_unit
+        +string nama_unit
+        +string kode_unit
+        +string level
+        +bigint id_parent
+        +string status
+    }
+    class Role {
+        +bigint id_role
+        +string nama_role
+    }
+    class SuratMasuk {
+        +bigint id_surat_masuk
+        +string no_surat_asal
+        +string perihal
+        +date tanggal_terima
+        +bigint id_unit
+        +string status_arsip
+        +bool is_tembusan
+    }
+    class SuratKeluar {
+        +bigint id_surat_keluar
+        +string perihal
+        +date tanggal_surat
+        +string kota_surat
+        +bigint id_unit
+        +string status_surat
+        +int penandatangan_user_id
+        +text tembusan_ids
+    }
+    class AccSuratKeluar {
+        +bigint id_acc
+        +bigint id_surat_keluar
+        +int tahap_ke
+        +int user_id_tujuan
+        +int disetujui_oleh
+        +string nama_tahap
+        +string tipe_tahap
+        +int revisi_ke
+        +string status
+        +text catatan_penolakan
+    }
+    class NomorSurat {
+        +bigint id_nomor
+        +bigint id_surat_keluar
+        +string nomor_surat
+        +date tanggal_nomor
+    }
+    class FormatNomor {
+        +bigint id_format
+        +bigint id_unit
+        +bigint id_jenis_surat
+        +string format_nomor
+        +int nomor_terakhir
+    }
+    class Disposisi {
+        +bigint id_disposisi
+        +bigint id_surat_masuk
+        +bigint dari_user_id
+        +text instruksi
+        +string sifat
+        +date tenggat_waktu
+    }
+    class DisposisiTujuan {
+        +bigint id_disposisi_tujuan
+        +bigint id_disposisi
+        +string tujuan_tipe
+        +bigint ke_user_id
+        +bigint ke_unit_id
+        +string status
+    }
+    class TindakLanjut {
+        +bigint id_tindak_lanjut
+        +bigint id_disposisi_tujuan
+        +text catatan
+        +string lampiran
+    }
+    class LampiranSuratKeluar {
+        +bigint id_lampiran
+        +int id_surat_keluar
+        +string nama_file
+        +string nama_asli
+        +bigint ukuran_file
+    }
+    class Notifikasi {
+        +bigint id_notifikasi
+        +int user_id
+        +int sender_id
+        +string judul
+        +text pesan
+        +bool is_read
+    }
+    class ArsitaService {
+        +hitungNotifikasi(user) array
+        +hitungTahapAcc(surat) array
+        +getTembusanJabatanAtasanValid(user) array
+        +getAllowedTembusanIdsForFakultas(surat, user) array
+    }
+    class SignatureService {
+        +loadSignature(user) string
+        +renderTtd(surat, mode) string
+    }
+    class SuratKeluarPolicy {
+        +view(user, surat) bool
+        +update(user, surat) bool
+        +ajukan(user, surat) bool
+        +cetak(user, surat) bool
+    }
+    class SuratMasukBaruMail {
+        +surat SuratMasuk
+        +build() Mailable
+    }
+
+    User "1" --> "1" Role
+    User "1" --> "1" Unit
+    Unit "1" --> "0..*" Unit : id_parent
+    SuratMasuk "1" --> "0..*" Disposisi
+    Disposisi "1" --> "0..*" DisposisiTujuan
+    DisposisiTujuan "1" --> "0..*" TindakLanjut
+    SuratKeluar "1" --> "0..*" AccSuratKeluar
+    SuratKeluar "1" --> "1" NomorSurat
+    SuratKeluar "1" --> "0..*" LampiranSuratKeluar
+    User "1" --> "0..*" Notifikasi
+    ArsitaService ..> SuratMasuk : uses
+    ArsitaService ..> AccSuratKeluar : uses
+    ArsitaService ..> FormatNomor : uses
+    SignatureService ..> User : reads TTD/paraf
+    SuratKeluarPolicy ..> User : checks
+    SuratKeluarPolicy ..> SuratKeluar : checks
+    SuratMasukBaruMail ..> SuratMasuk : uses

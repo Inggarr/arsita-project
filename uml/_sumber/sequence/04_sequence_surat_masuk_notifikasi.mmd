@@ -1,0 +1,30 @@
+sequenceDiagram
+    actor StafTU
+    participant SMC as SuratMasukController
+    participant DB as Database
+    participant NotifSvc as NotifikasiService
+    participant MailSvc as SuratMasukBaruMail
+    actor Pimpinan
+
+    StafTU->>SMC: POST /surat-masuk (data surat)
+    SMC->>DB: INSERT surat_masuk (status=belum_ditinjau, id_unit=unit TU)
+    SMC->>DB: SELECT users WHERE id_unit=unit, id_role=pimpinan, status=aktif
+    DB-->>SMC: Daftar pimpinan aktif
+    SMC->>NotifSvc: Buat notifikasi in-app ke setiap pimpinan
+    NotifSvc->>DB: INSERT notifikasi (user_id=pimpinan, is_read=false)
+    loop Setiap pimpinan yang punya email
+        SMC->>MailSvc: Dispatch SuratMasukBaruMail
+        MailSvc-->>Pimpinan: Email notifikasi surat masuk baru (SMTP)
+    end
+    SMC-->>StafTU: Redirect berhasil dicatat
+
+    Pimpinan->>SMC: GET /surat-masuk/{id}
+    SMC->>DB: INSERT surat_masuk_baca (surat_masuk_id, user_id, dibaca_pada)
+    SMC-->>Pimpinan: Tampilkan detail surat masuk
+
+    Pimpinan->>SMC: POST /disposisi/store (id_surat_masuk, tujuan, instruksi)
+    SMC->>DB: INSERT disposisi
+    SMC->>DB: INSERT disposisi_tujuan per tujuan
+    SMC->>DB: UPDATE surat_masuk.status=didisposisikan
+    SMC->>NotifSvc: Buat notifikasi ke penerima disposisi
+    SMC-->>Pimpinan: Disposisi berhasil dikirim

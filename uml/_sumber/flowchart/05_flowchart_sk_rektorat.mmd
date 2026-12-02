@@ -1,0 +1,26 @@
+flowchart TD
+    A([Staf TU Buat Draft Surat Keluar\nUnit Rektorat]) --> B[Status: draft\nAjukan → menunggu_acc]
+    B --> C[Buat rantai acc_surat_keluar\nsesuai pengaturan_rantai_paraf]
+
+    C --> D[Tahap 1: Kabiro\nuser_id_tujuan = Kabiro]
+    D --> E{Kabiro Paraf?}
+    E -->|Tolak| REJ[Status: revisi\nNotifikasi Staf TU\nRantai dimulai ulang saat reajukan]
+    E -->|Setuju| F[Lanjut Tahap 2]
+
+    F --> G[Tahap 2: Wakil Rektor Bidang\nditentukan via pemetaan_bidang_wr]
+    G --> H{Warek Bidang Paraf?}
+    H -->|Tolak| REJ
+    H -->|Setuju| I[Lanjut Tahap 3]
+
+    I --> J[Tahap 3: Rektor\npenandatangan akhir]
+    J --> K{Rektor ACC?}
+    K -->|Tolak| REJ
+    K -->|Setuju| L[Semua tahap selesai\nTransaction + lockForUpdate]
+
+    L --> M[Hitung nomor_terakhir+1\nSimpan ke nomor_surat]
+    M --> N[Status SK: disetujui\nSignatureService tempel TTD Rektor]
+    N --> O[Staf TU Kirim Surat\nStatus: terkirim]
+    O --> P[Arsipkan: diarsipkan]
+
+    REJ --> Q[Staf TU Revisi Draft]
+    Q --> B

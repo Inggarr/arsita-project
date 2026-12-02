@@ -1,0 +1,16 @@
+flowchart TD
+    A([Admin Tambah atau Edit Pengguna]) --> B[Input: nama, username, email\npassword, role, unit, status]
+    B --> C{Role = pimpinan?}
+    C -->|Tidak| D[Simpan pengguna]
+    C -->|Ya| E{Level unit = prodi?}
+    E -->|Tidak - Rektorat atau Fakultas| D
+    E -->|Ya - Prodi| F{Status = aktif?}
+    F -->|Tidak - nonaktif| D
+    F -->|Ya| G{Sudah ada pimpinan aktif\ndi prodi ini selain user ini?}
+    G -->|Tidak| D
+    G -->|Ya| H[Tolak: Validasi Error\nSatu pimpinan aktif per prodi]
+    D --> I[Simpan ke tabel users]
+    I --> J{TTD & Paraf dibutuhkan?}
+    J -->|Ya - Pimpinan| K[Pimpinan Upload TTD & Paraf\ndi halaman Profil]
+    J -->|Tidak| L[Selesai]
+    K --> L

@@ -1,0 +1,39 @@
+flowchart LR
+    ADM(["Admin Rektorat"])
+    TU(["Staff TU"])
+    PIM(["Pimpinan"])
+
+    subgraph Sistem["Sistem ARSITA (UINSSC)"]
+        M1["Dashboard & Monitoring"]
+        M2["Surat Masuk"]
+        M3["Surat Keluar"]
+        M4["Persetujuan (ACC)"]
+        M5["Disposisi"]
+        M6["Pusat Arsip"]
+        M7["Laporan & Ekspor"]
+        M8["Pengguna & Unit Organisasi"]
+        M9["Pengaturan & Master Data"]
+        M10["Profil, TTD & Paraf"]
+    end
+
+    ADM --> M1
+    ADM --> M7
+    ADM --> M8
+    ADM --> M9
+
+    TU --> M1
+    TU --> M2
+    TU --> M3
+    TU --> M5
+    TU --> M6
+    TU --> M7
+    TU --> M9
+    TU --> M10
+
+    PIM --> M1
+    PIM --> M2
+    PIM --> M4
+    PIM --> M5
+    PIM --> M6
+    PIM --> M7
+    PIM --> M10

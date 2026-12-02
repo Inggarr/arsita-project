@@ -1,0 +1,36 @@
+sequenceDiagram
+    actor StafTU
+    participant SKC as SuratKeluarController
+    participant DB as Database
+    participant ACC as PersetujuanController
+    actor WaDek as Wakil Dekan
+    participant ArsitaSvc as ArsitaService
+    participant SigSvc as SignatureService
+    participant Notif as Notifikasi
+
+    StafTU->>SKC: POST /surat-keluar/store (data+penandatangan_user_id=WaDek)
+    SKC->>DB: INSERT surat_keluar (status=draft)
+    SKC-->>StafTU: Redirect ke halaman show
+
+    StafTU->>SKC: POST /surat-keluar/ajukan (id)
+    SKC->>DB: UPDATE status=menunggu_acc
+    SKC->>DB: INSERT acc_surat_keluar (tahap_ke=1, user_id_tujuan=WaDek, status=menunggu)
+    SKC->>Notif: Buat notifikasi in-app ke WaDek
+    SKC-->>StafTU: Redirect berhasil diajukan
+
+    WaDek->>ACC: GET /persetujuan/{id}
+    ACC->>DB: SELECT acc_surat_keluar WHERE user_id_tujuan=WaDek, status=menunggu
+    ACC-->>WaDek: Tampilkan halaman tinjau surat
+
+    WaDek->>ACC: POST /persetujuan/{id}/setujui
+    ACC->>ArsitaSvc: hitungTahapAcc(surat) - cek tahap terakhir
+    ArsitaSvc->>DB: Tahap terakhir = selesai
+    ArsitaSvc->>DB: BEGIN TRANSACTION + lockForUpdate(format_nomor)
+    ArsitaSvc->>DB: Hitung nomor_terakhir+1, ganti token
+    ArsitaSvc->>DB: INSERT nomor_surat
+    ArsitaSvc->>DB: UPDATE surat_keluar.status=disetujui
+    ArsitaSvc->>DB: COMMIT
+    ACC->>SigSvc: Render TTD WaDek di dokumen
+    SigSvc-->>ACC: Dokumen siap cetak
+    ACC->>Notif: Notifikasi ke Staf TU: surat disetujui
+    ACC-->>WaDek: Redirect berhasil

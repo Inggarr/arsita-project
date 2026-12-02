@@ -1,0 +1,35 @@
+sequenceDiagram
+    actor StafTU
+    actor Kabiro
+    actor Warek
+    actor Rektor
+    participant SKC as SuratKeluarController
+    participant ArsitaSvc as ArsitaService
+    participant DB as Database
+    participant Notif as Notifikasi
+
+    StafTU->>SKC: POST /surat-keluar/ajukan (id)
+    SKC->>ArsitaSvc: Buat rantai acc dari pengaturan_rantai_paraf
+    ArsitaSvc->>DB: INSERT acc_surat_keluar tahap 1 (Kabiro)
+    ArsitaSvc->>DB: INSERT acc_surat_keluar tahap 2 (Warek Bidang)
+    ArsitaSvc->>DB: INSERT acc_surat_keluar tahap 3 (Rektor)
+    SKC->>Notif: Notifikasi ke Kabiro
+    SKC-->>StafTU: Diajukan
+
+    Kabiro->>SKC: POST /persetujuan/{id}/setujui
+    SKC->>DB: UPDATE acc tahap 1 status=disetujui
+    SKC->>Notif: Notifikasi ke Warek
+    SKC-->>Kabiro: OK
+
+    Warek->>SKC: POST /persetujuan/{id}/setujui
+    SKC->>DB: UPDATE acc tahap 2 status=disetujui
+    SKC->>Notif: Notifikasi ke Rektor
+    SKC-->>Warek: OK
+
+    Rektor->>SKC: POST /persetujuan/{id}/setujui
+    SKC->>ArsitaSvc: hitungTahapAcc - tahap terakhir
+    ArsitaSvc->>DB: BEGIN TRANSACTION lockForUpdate
+    ArsitaSvc->>DB: Hitung dan simpan nomor_surat
+    ArsitaSvc->>DB: UPDATE surat_keluar.status=disetujui, COMMIT
+    SKC->>Notif: Notifikasi ke Staf TU: nomor terbit
+    SKC-->>Rektor: OK

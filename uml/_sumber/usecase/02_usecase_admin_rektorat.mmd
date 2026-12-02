@@ -1,0 +1,24 @@
+flowchart LR
+    ADM(["Admin Rektorat"])
+
+    subgraph Admin["Use Case Admin Rektorat (9 Use Case)"]
+        UC1(["UC-ADM-01: Dashboard Monitoring"])
+        UC2(["UC-ADM-02: Pantau Surat Masuk"])
+        UC3(["UC-ADM-03: Pantau Surat Keluar"])
+        UC4(["UC-ADM-04: Pantau Disposisi"])
+        UC5(["UC-ADM-05: Kelola Pengguna"])
+        UC6(["UC-ADM-06: Kelola Unit Organisasi"])
+        UC7(["UC-ADM-07: Kelola Pengaturan Sistem"])
+        UC8(["UC-ADM-08: Kelola Master Data"])
+        UC9(["UC-ADM-09: Laporan & Ekspor"])
+    end
+
+    ADM --> UC1
+    ADM --> UC2
+    ADM --> UC3
+    ADM --> UC4
+    ADM --> UC5
+    ADM --> UC6
+    ADM --> UC7
+    ADM --> UC8
+    ADM --> UC9

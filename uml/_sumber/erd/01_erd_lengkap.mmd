@@ -1,0 +1,215 @@
+erDiagram
+    roles {
+        bigint id_role PK
+        varchar nama_role
+        varchar deskripsi
+    }
+    units {
+        bigint id_unit PK
+        varchar nama_unit
+        varchar kode_unit
+        varchar level
+        bigint id_parent FK
+        varchar status
+    }
+    users {
+        bigint id_user PK
+        varchar nama
+        varchar username
+        varchar email
+        varchar password
+        varchar kode_jabatan
+        varchar tanda_tangan
+        varchar paraf
+        bigint id_unit FK
+        bigint id_role FK
+        varchar status
+    }
+    kategori_surat {
+        bigint id_kategori PK
+        varchar nama_kategori
+        varchar kode_kategori
+    }
+    jenis_surat {
+        bigint id_jenis_surat PK
+        varchar nama_jenis
+        varchar kode_jenis
+        int kategori_id
+    }
+    format_nomor {
+        bigint id_format PK
+        bigint id_unit FK
+        bigint id_jenis_surat FK
+        bigint kategori_id FK
+        varchar format_nomor
+        int nomor_terakhir
+        boolean aktif
+    }
+    nomor_surat {
+        bigint id_nomor PK
+        bigint id_surat_keluar FK
+        varchar nomor_surat
+        date tanggal_nomor
+        int tahun
+        bigint id_unit FK
+        bigint id_jenis_surat FK
+        bigint kategori_id FK
+    }
+    surat_masuk {
+        bigint id_surat_masuk PK
+        varchar no_surat_asal
+        varchar asal_surat
+        varchar perihal
+        date tanggal_surat
+        date tanggal_terima
+        bigint id_unit FK
+        bigint kategori_id FK
+        bigint jenis_surat_id FK
+        bigint dicatat_oleh FK
+        varchar status_arsip
+        boolean is_tembusan
+        boolean sudah_diteruskan_ke_pimpinan
+    }
+    surat_keluar {
+        bigint id_surat_keluar PK
+        varchar perihal
+        date tanggal_surat
+        varchar kota_surat
+        bigint id_unit FK
+        bigint kategori_id FK
+        bigint jenis_surat_id FK
+        bigint dibuat_oleh FK
+        int penandatangan_user_id
+        varchar status_surat
+        text tembusan_ids
+    }
+    acc_surat_keluar {
+        bigint id_acc PK
+        bigint id_surat_keluar FK
+        int tahap_ke
+        int user_id_tujuan
+        int disetujui_oleh FK
+        varchar nama_tahap
+        varchar tipe_tahap
+        int revisi_ke
+        varchar status
+        text catatan_penolakan
+        timestamp tanggal
+    }
+    disposisi {
+        bigint id_disposisi PK
+        bigint id_surat_masuk FK
+        bigint dari_user_id FK
+        text instruksi
+        varchar sifat
+        date tenggat_waktu
+        text tembusan_unit_ids
+        timestamp tanggal_kirim
+    }
+    disposisi_tujuan {
+        bigint id_disposisi_tujuan PK
+        bigint id_disposisi FK
+        varchar tujuan_tipe
+        bigint ke_user_id FK
+        bigint ke_unit_id FK
+        varchar status
+    }
+    tindak_lanjut {
+        bigint id_tindak_lanjut PK
+        bigint id_disposisi_tujuan FK
+        text catatan
+        varchar lampiran
+        timestamp tanggal_update
+    }
+    notifikasi {
+        bigint id_notifikasi PK
+        int user_id FK
+        int sender_id FK
+        varchar judul
+        text pesan
+        varchar url
+        varchar tipe
+        boolean is_read
+    }
+    pengaturan_surat {
+        bigint id PK
+        int id_unit
+        varchar key
+        text value
+        varchar group
+    }
+    sifat_surat {
+        int id_sifat PK
+        varchar kode_sifat
+        varchar nama_sifat
+        varchar warna_tinta
+        boolean aktif
+    }
+    arsip_disposisi {
+        bigint id_arsip_disposisi PK
+        bigint id_user
+        bigint id_unit
+        bigint id_disposisi
+        bigint id_disposisi_tujuan
+        varchar asal_arsip
+        timestamp tanggal_arsip
+    }
+    pengaturan_rantai_paraf {
+        bigint id PK
+        int id_unit
+        varchar penandatangan_tipe
+        int urutan
+        varchar nama_tahap
+        varchar peran_tahap
+        int target_user_id
+    }
+    pemetaan_bidang_wr {
+        bigint id PK
+        int id_unit
+        int id_jenis_surat
+        int id_kategori
+        int user_id_wr
+    }
+    surat_masuk_baca {
+        bigint id PK
+        int surat_masuk_id
+        int user_id
+        timestamp dibaca_pada
+    }
+    lampiran_surat_keluar {
+        bigint id_lampiran PK
+        int id_surat_keluar FK
+        varchar nama_file
+        varchar nama_asli
+        varchar mime_type
+        bigint ukuran_file
+    }
+
+    roles ||--o{ users : "id_role"
+    units ||--o{ users : "id_unit"
+    units ||--o{ units : "id_parent"
+    units ||--o{ format_nomor : "id_unit"
+    jenis_surat ||--o{ format_nomor : "id_jenis_surat"
+    kategori_surat ||--o{ format_nomor : "kategori_id"
+    surat_keluar ||--|| nomor_surat : "id_surat_keluar"
+    units ||--o{ nomor_surat : "id_unit"
+    jenis_surat ||--o{ nomor_surat : "id_jenis_surat"
+    kategori_surat ||--o{ nomor_surat : "kategori_id"
+    units ||--o{ surat_masuk : "id_unit"
+    kategori_surat ||--o{ surat_masuk : "kategori_id"
+    jenis_surat ||--o{ surat_masuk : "jenis_surat_id"
+    users ||--o{ surat_masuk : "dicatat_oleh"
+    units ||--o{ surat_keluar : "id_unit"
+    kategori_surat ||--o{ surat_keluar : "kategori_id"
+    jenis_surat ||--o{ surat_keluar : "jenis_surat_id"
+    users ||--o{ surat_keluar : "dibuat_oleh"
+    surat_keluar ||--o{ acc_surat_keluar : "id_surat_keluar"
+    users ||--o{ acc_surat_keluar : "disetujui_oleh"
+    surat_keluar ||--o{ lampiran_surat_keluar : "id_surat_keluar"
+    surat_masuk ||--o{ disposisi : "id_surat_masuk"
+    users ||--o{ disposisi : "dari_user_id"
+    disposisi ||--o{ disposisi_tujuan : "id_disposisi"
+    users ||--o{ disposisi_tujuan : "ke_user_id"
+    units ||--o{ disposisi_tujuan : "ke_unit_id"
+    disposisi_tujuan ||--o{ tindak_lanjut : "id_disposisi_tujuan"
+    users ||--o{ notifikasi : "user_id"

@@ -1,0 +1,25 @@
+sequenceDiagram
+    actor Browser
+    participant AuthController
+    participant Auth as Auth::attempt
+    participant DB as Database (users)
+    participant Redirect
+
+    Browser->>AuthController: POST /login (username, password)
+    AuthController->>Auth: attempt(['username'=>..., 'password'=>...])
+    Auth->>DB: SELECT * FROM users WHERE username=?
+    DB-->>Auth: user record
+    Auth-->>AuthController: true/false
+
+    alt Gagal
+        AuthController-->>Browser: Redirect balik + SessionHasErrors
+    else Berhasil
+        AuthController->>DB: Cek user.status = aktif
+        alt Nonaktif
+            AuthController->>Auth: logout()
+            AuthController-->>Browser: Redirect /login + pesan nonaktif
+        else Aktif
+            AuthController->>Auth: Regenerate session
+            AuthController-->>Browser: Redirect /dashboard
+        end
+    end

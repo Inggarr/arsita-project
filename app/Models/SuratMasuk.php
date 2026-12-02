@@ -153,4 +153,50 @@ class SuratMasuk extends Model
 
         return false;
     }
+
+    /**
+     * Pimpinan penerima yang dipilih saat pencatatan manual di Fakultas/Rektorat.
+     */
+    public function penerima()
+    {
+        return $this->belongsToMany(
+            User::class,
+            'surat_masuk_penerima',
+            'id_surat_masuk',
+            'id_user'
+        )->withTimestamps();
+    }
+
+    /**
+     * Scope visibilitas surat masuk untuk Pimpinan:
+     * - Jika surat punya baris di surat_masuk_penerima, hanya terlihat oleh pimpinan yang dipilih.
+     * - Jika tidak punya baris penerima (data lama, surat otomatis, Prodi), pakai aturan lama.
+     */
+    public function scopeVisibleToPimpinan($query, User $user)
+    {
+        return $query->where(function ($outer) use ($user) {
+            $outer->where(function ($hasPenerima) use ($user) {
+                $hasPenerima->whereHas('penerima')
+                    ->whereHas('penerima', function ($p) use ($user) {
+                        $p->where('users.id_user', $user->id_user);
+                    });
+            })->orWhere(function ($noPenerima) use ($user) {
+                $noPenerima->whereDoesntHave('penerima')
+                    ->where(function ($legacy) use ($user) {
+                        $legacy->whereNull('diteruskan_ke_user_id')
+                            ->orWhere('diteruskan_ke_user_id', $user->id_user);
+                    });
+            });
+        });
+    }
+
+    /**
+     * Ambil user pimpinan yang pertama kali mendisposisikan surat ini.
+     */
+    public function getPembuatDisposisiPertama(): ?User
+    {
+        $disposisi = $this->disposisi()->with('pengirim')->oldest('id_disposisi')->first();
+
+        return $disposisi?->pengirim;
+    }
 }

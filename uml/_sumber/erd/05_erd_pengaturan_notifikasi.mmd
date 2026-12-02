@@ -1,0 +1,43 @@
+erDiagram
+    pengaturan_surat {
+        bigint id PK
+        int id_unit
+        varchar key
+        text value
+        varchar group
+    }
+    pengaturan_rantai_paraf {
+        bigint id PK
+        int id_unit
+        varchar penandatangan_tipe
+        int urutan
+        varchar nama_tahap
+        varchar peran_tahap
+        int target_user_id
+    }
+    pemetaan_bidang_wr {
+        bigint id PK
+        int id_unit
+        int id_jenis_surat
+        int id_kategori
+        int user_id_wr
+    }
+    notifikasi {
+        bigint id_notifikasi PK
+        int user_id FK
+        int sender_id FK
+        varchar judul
+        text pesan
+        varchar url
+        varchar tipe
+        boolean is_read
+    }
+    users {
+        bigint id_user PK
+        varchar nama
+        varchar username
+        bigint id_unit FK
+        bigint id_role FK
+    }
+
+    users ||--o{ notifikasi : "user_id (deklaratif)"
