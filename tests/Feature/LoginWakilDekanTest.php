@@ -17,11 +17,7 @@ class LoginWakilDekanTest extends TestCase
         $response = $this->get(route('login'));
 
         $response->assertStatus(200);
-        $response->assertSee("isi('wadek1_fitk')", false);
-        $response->assertSee("isi('wadek1_fdki')", false);
-        $response->assertSee("isi('wadek2_fdki')", false);
-        $response->assertSee("isi('wadek1_fua')", false);
-        $response->assertSee("isi('wadek2_fua')", false);
+        $response->assertDontSee('Daftar Akun Uji Coba', false);
     }
 
     public function test_akun_wakil_dekan_fdki_dan_fua_dapat_login(): void

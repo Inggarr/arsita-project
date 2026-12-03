@@ -6,13 +6,16 @@ sequenceDiagram
     participant MailSvc as SuratMasukBaruMail
     actor Pimpinan
 
-    StafTU->>SMC: POST /surat-masuk (data surat)
+    StafTU->>SMC: POST /surat-masuk (data surat, penerima_ids jika Fak/Rek)
     SMC->>DB: INSERT surat_masuk (status=belum_ditinjau, id_unit=unit TU)
-    SMC->>DB: SELECT users WHERE id_unit=unit, id_role=pimpinan, status=aktif
-    DB-->>SMC: Daftar pimpinan aktif
-    SMC->>NotifSvc: Buat notifikasi in-app ke setiap pimpinan
-    NotifSvc->>DB: INSERT notifikasi (user_id=pimpinan, is_read=false)
-    loop Setiap pimpinan yang punya email
+    opt Unit Fakultas / Rektorat
+        SMC->>DB: SYNC surat_masuk_penerima (penerima_ids)
+    end
+    SMC->>DB: SELECT pimpinan terpilih (atau semua pimpinan aktif jika Prodi)
+    DB-->>SMC: Daftar pimpinan target
+    SMC->>NotifSvc: Buat notifikasi in-app ke pimpinan target
+    NotifSvc->>DB: INSERT notifikasi (user_id=pimpinan target, is_read=false)
+    loop Setiap pimpinan target yang punya email
         SMC->>MailSvc: Dispatch SuratMasukBaruMail
         MailSvc-->>Pimpinan: Email notifikasi surat masuk baru (SMTP)
     end

@@ -336,9 +336,9 @@
         @endif
 
         @if(in_array($surat->status_surat, ['draft','revisi']))
-        <form action="{{ route('surat-keluar.destroy', $surat->id_surat_keluar) }}" method="POST" style="display: inline;" data-confirm="Hapus draft surat ini?" data-confirm-title="Hapus Draft" data-confirm-type="danger">
+        <form action="{{ route('surat-keluar.destroy', $surat->id_surat_keluar) }}" method="POST" style="display: inline;">
             @csrf @method('DELETE')
-            <button type="submit" style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; background: #dc2626; color: #fff; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;"><i class="bi bi-trash-fill"></i> Hapus Draft</button>
+            <button type="submit" data-confirm="Hapus draft surat ini?" data-confirm-title="Hapus Draft" data-confirm-type="danger" style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; background: #dc2626; color: #fff; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;"><i class="bi bi-trash-fill"></i> Hapus Draft</button>
         </form>
         @endif
     </div>

@@ -2,11 +2,14 @@ flowchart TD
     subgraph TU["Staf TU"]
         A1([Terima Surat Fisik]) --> A2[Catat di sistem\nInput data surat masuk]
         A2 --> A3[Upload lampiran opsional]
+        A3 --> A4{Unit Fakultas / Rektorat?}
+        A4 -->|Ya| A5[Wajib pilih >= 1 Pimpinan penerima]
+        A4 -->|Tidak / Prodi| B1
     end
 
     subgraph SIS["Sistem"]
-        B1[Simpan ke surat_masuk\nstatus: belum_ditinjau]
-        B2[Buat notifikasi in-app\nke TU & Pimpinan]
+        B1[Simpan ke surat_masuk\n& surat_masuk_penerima jika ada]
+        B2[Buat notifikasi in-app\nke Pimpinan terpilih / aktif unit]
         B3{Pimpinan punya email?}
         B4[Kirim SuratMasukBaruMail]
         B5[Skip email]
@@ -23,7 +26,7 @@ flowchart TD
         C5[Konfirmasi disposisi selesai]
     end
 
-    A3 --> B1
+    A5 --> B1
     B1 --> B2
     B2 --> B3
     B3 -->|Ya| B4

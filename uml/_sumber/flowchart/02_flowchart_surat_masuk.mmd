@@ -1,7 +1,10 @@
 flowchart TD
     A([Staf TU Catat Surat Masuk]) --> B[Input: no surat, asal, perihal\ntanggal, kategori, jenis, lampiran]
-    B --> C[Simpan status: belum_ditinjau\nid_unit = unit Staf TU]
-    C --> D[Buat Notifikasi In-app\nke Staf TU & Pimpinan aktif unit]
+    B --> B1{Unit Fakultas / Rektorat?}
+    B1 -->|Ya| B2[Wajib pilih >= 1 Pimpinan penerima\nsimpan ke surat_masuk_penerima]
+    B1 -->|Tidak / Prodi| C[Simpan status: belum_ditinjau\nid_unit = unit Staf TU]
+    B2 --> C
+    C --> D[Buat Notifikasi In-app\nke Pimpinan terpilih / aktif unit]
     D --> E{Pimpinan punya email?}
     E -->|Ya| F[Kirim SuratMasukBaruMail\nvia SMTP ke email Pimpinan]
     E -->|Tidak| G[Skip email]

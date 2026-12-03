@@ -176,6 +176,13 @@ erDiagram
         int user_id
         timestamp dibaca_pada
     }
+    surat_masuk_penerima {
+        bigint id PK
+        bigint id_surat_masuk FK
+        bigint id_user FK
+        timestamp created_at
+        timestamp updated_at
+    }
     lampiran_surat_keluar {
         bigint id_lampiran PK
         int id_surat_keluar FK
@@ -187,6 +194,8 @@ erDiagram
 
     roles ||--o{ users : "id_role"
     units ||--o{ users : "id_unit"
+    surat_masuk ||--o{ surat_masuk_penerima : "id_surat_masuk"
+    users ||--o{ surat_masuk_penerima : "id_user"
     units ||--o{ units : "id_parent"
     units ||--o{ format_nomor : "id_unit"
     jenis_surat ||--o{ format_nomor : "id_jenis_surat"

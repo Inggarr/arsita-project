@@ -51,7 +51,7 @@ uml/
 | No | Nama File | Deskripsi | Referensi |
 |----|-----------|-----------|-----------|
 | 5 | `flowchart/01_flowchart_login_akses.png` | Alur login, autentikasi, dan kontrol akses per role | arsita.md §7.1 |
-| 6 | `flowchart/02_flowchart_surat_masuk.png` | Alur registrasi, distribusi, dan disposisi surat masuk | arsita.md §7.2 |
+| 6 | `flowchart/02_flowchart_surat_masuk.png` | Alur registrasi (termasuk pilih pimpinan Fakultas/Rektorat), distribusi, dan disposisi surat masuk | arsita.md §7.2 |
 | 7 | `flowchart/03_flowchart_sk_prodi.png` | Alur surat keluar unit Prodi (1 tahap ACC) | arsita.md §7.3 |
 | 8 | `flowchart/04_flowchart_sk_fakultas.png` | Alur surat keluar unit Fakultas (paraf berjenjang + ACC) | arsita.md §7.3 |
 | 9 | `flowchart/05_flowchart_sk_rektorat.png` | Alur surat keluar unit Rektorat (multi paraf + ACC) | arsita.md §7.3 |
@@ -98,7 +98,7 @@ uml/
 
 | No | Nama File | Deskripsi | Referensi |
 |----|-----------|-----------|-----------|
-| 33 | `erd/01_erd_lengkap.png` | ERD lengkap semua tabel inti (27 tabel) | arsita.md §8 |
+| 33 | `erd/01_erd_lengkap.png` | ERD lengkap semua tabel inti (28 tabel, termasuk `surat_masuk_penerima`) | arsita.md §8 |
 | 34 | `erd/02_erd_pengguna_unit.png` | ERD klaster pengguna, jabatan, unit organisasi | arsita.md §8.2 |
 | 35 | `erd/03_erd_surat_masuk_disposisi.png` | ERD klaster surat masuk dan disposisi | arsita.md §8.2 |
 | 36 | `erd/04_erd_surat_keluar_acc_lampiran.png` | ERD klaster surat keluar, ACC, lampiran | arsita.md §8.2 |

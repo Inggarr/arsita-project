@@ -20,8 +20,8 @@ class LoginViewTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('Arsip Surat Instansi Terintegrasi Antarunit', false);
         $response->assertSee('assets/img/logo.png', false);
-        $response->assertSee('12 Fakultas &amp; Lembaga', false);
-        $response->assertSee('Daftar Akun Uji Coba', false);
+        $response->assertSee('Panduan Pengguna', false);
+        $response->assertSee('Masuk ke Sistem', false);
         $response->assertSee('Kebijakan Privasi', false);
         $response->assertSee('Panduan Operasional', false);
 

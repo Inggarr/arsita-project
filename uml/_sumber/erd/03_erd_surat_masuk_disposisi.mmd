@@ -55,7 +55,15 @@ erDiagram
         int user_id "logis-FK"
         timestamp dibaca_pada
     }
+    surat_masuk_penerima {
+        bigint id PK
+        bigint id_surat_masuk "logis-FK"
+        bigint id_user "logis-FK"
+        timestamp created_at
+        timestamp updated_at
+    }
 
     surat_masuk ||--o{ disposisi : "id_surat_masuk (deklaratif)"
+    surat_masuk ||--o{ surat_masuk_penerima : "id_surat_masuk (logis)"
     disposisi ||--o{ disposisi_tujuan : "id_disposisi (deklaratif)"
     disposisi_tujuan ||--o{ tindak_lanjut : "id_disposisi_tujuan (deklaratif)"
