@@ -43,7 +43,7 @@
                 ['Jenis Surat', $surat->jenisSurat ? $surat->jenisSurat->nama_jenis : '—'],
                 ['Dicatat Oleh', $surat->pencatat ? $surat->pencatat->name : '—'],
                 ...(auth()->user()?->isStaffTu() && $surat->penerima->isNotEmpty()
-                    ? [['Pimpinan Penerima', $surat->penerima->pluck('nama')->implode(', ')]]
+                    ? [['Pimpinan Penerima', $surat->penerima->map(fn ($p) => $p->nama . ': ' . ($surat->riwayatBaca->contains('user_id', $p->id_user) ? 'sudah dibaca' : 'belum dibaca'))->implode(', ')]]
                     : []),
             ];
 
@@ -297,12 +297,6 @@
             <a href="{{ route('surat-masuk.edit', $surat->id_surat_masuk) }}" style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; background: #059669; color: #fff; border-radius: 8px; font-size: 13px; font-weight: 600; text-decoration: none;">
                 <i class="bi bi-pencil-fill"></i> Edit Data
             </a>
-            <form action="{{ route('surat-masuk.destroy', $surat->id_surat_masuk) }}" method="POST" style="display: inline;" data-confirm="Yakin hapus surat ini?" data-confirm-title="Hapus Surat" data-confirm-type="danger">
-                @csrf @method('DELETE')
-                <button type="submit" style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; background: #dc2626; color: #fff; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;">
-                    <i class="bi bi-trash-fill"></i> Hapus
-                </button>
-            </form>
         @elseif($surat->isDariUnitLain())
             <span style="display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 12.5px; font-weight: 600;">
                 <i class="bi bi-shield-lock-fill" style="color: #64748b;"></i> Naskah Resmi dari Unit Pengirim (Terkunci dari Edit / Hapus)

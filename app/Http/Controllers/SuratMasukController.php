@@ -265,8 +265,8 @@ class SuratMasukController extends Controller
             }
         }
 
-        // Catat pembacaan secara independen untuk setiap user (TU maupun Pimpinan)
-        if ($user) {
+        // Catat pembacaan secara independen HANYA untuk pimpinan penerima (bukan Staf TU / Admin)
+        if ($user && $user->isPimpinan() && ! $user->isAdminRektorat()) {
             SuratMasukBaca::firstOrCreate(
                 [
                     'surat_masuk_id' => $surat->id_surat_masuk,
@@ -277,7 +277,7 @@ class SuratMasukController extends Controller
                 ]
             );
 
-            // Jika belum ada dibaca_pada global, simpan pembaca pertama
+            // Jika belum ada dibaca_pada global, simpan pembaca pertama (pimpinan)
             if (! $surat->dibaca_pada) {
                 $surat->update([
                     'dibaca_pada' => now(),
@@ -470,23 +470,7 @@ class SuratMasukController extends Controller
 
     public function destroy($id)
     {
-        $user = Auth::user();
-
-        if (! $user->isAdminRektorat() && ! $user->isStaffTu()) {
-            return back()->with('error', 'Anda tidak memiliki izin untuk menghapus surat masuk.');
-        }
-
-        $surat = SuratMasuk::findOrFail($id);
-        $this->authorize('delete', $surat);
-
-        // Surat hasil disposisi atau surat dari unit lain tidak boleh dihapus penerima
-        if (! $surat->canBeEditedBy($user)) {
-            return back()->with('error', 'Surat masuk ini berasal dari unit lain/disposisi resmi sehingga pihak penerima tidak dapat menghapusnya.');
-        }
-
-        $surat->delete();
-
-        return redirect()->route('surat-masuk.index')->with('success', 'Surat masuk berhasil dihapus.');
+        abort(403, 'Surat masuk yang sudah dicatat tidak dapat dihapus.');
     }
 
     public function arsipkan($id)

@@ -70,7 +70,7 @@ class SuratMasukPolicy
      */
     public function delete(User $user, SuratMasuk $suratMasuk): bool
     {
-        return $suratMasuk->canBeEditedBy($user);
+        return false;
     }
 
     /**

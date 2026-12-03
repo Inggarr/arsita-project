@@ -88,7 +88,19 @@
                         <td>{{ $sm->kategori->nama_kategori ?? 'Umum' }}</td>
                         <td>
                             {!! \App\Services\ArsitaService::badgeStatus($sm->status_arsip) !!}
-                            @if($sm->sudahDibacaOleh(Auth::user()))
+                            @if($role === 'staff_tu' && $sm->status_arsip === 'belum_ditinjau' && $sm->penerima->isNotEmpty())
+                                @php
+                                    $totalPenerima = $sm->penerima->count();
+                                    $jumlahBaca = $sm->penerima->filter(fn ($p) => $sm->riwayatBaca->contains('user_id', $p->id_user))->count();
+                                @endphp
+                                @if($jumlahBaca === 0)
+                                    <br><small style="color: #64748b; font-size: 11px; font-style: italic;"><i class="bi bi-eye-slash"></i> Belum dibaca</small>
+                                @elseif($jumlahBaca === $totalPenerima)
+                                    <br><small style="color: #059669; font-size: 11px; font-weight: 600;"><i class="bi bi-eye"></i> Dibaca semua</small>
+                                @else
+                                    <br><small style="color: #0284c7; font-size: 11px; font-weight: 600;"><i class="bi bi-eye"></i> Dibaca {{ $jumlahBaca }} dari {{ $totalPenerima }}</small>
+                                @endif
+                            @elseif($sm->sudahDibacaOleh(Auth::user()))
                                 <br><small style="color: #059669; font-size: 11px; font-weight: 600;"><i class="bi bi-eye"></i> Sudah Dibaca</small>
                             @else
                                 <br><small style="color: #64748b; font-size: 11px; font-style: italic;"><i class="bi bi-eye-slash"></i> Belum Dibaca</small>
@@ -103,13 +115,6 @@
                                     <a href="{{ route('surat-masuk.edit', $sm->id_surat_masuk) }}" class="btn btn-secondary btn-sm" title="Edit Surat">
                                         <i class="bi bi-pencil"></i>
                                     </a>
-                                    <form action="{{ route('surat-masuk.destroy', $sm->id_surat_masuk) }}" method="POST" style="display:inline;" data-confirm="Surat masuk ini akan dihapus secara permanen?" data-confirm-title="Hapus Surat" data-confirm-type="danger">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="btn btn-secondary btn-sm" style="color: var(--danger);" title="Hapus Surat">
-                                            <i class="bi bi-trash"></i>
-                                        </button>
-                                    </form>
                                 @endif
                                 @if(in_array($role, ['pimpinan', 'staff_tu']) && $sm->status_arsip !== 'diarsipkan')
                                     @if($role === 'staff_tu')

@@ -730,6 +730,14 @@ class SuratKeluarController extends Controller
             $isParafAktif = ArsitaService::isParafBerjenjangAktif($surat->id_unit);
             $nextRevisiKe = ((int) $surat->revisi_ke) + ($surat->status_surat === 'revisi' ? 1 : 0);
 
+            if ($surat->status_surat === 'revisi') {
+                AccSuratKeluar::where('id_surat_keluar', $surat->id_surat_keluar)
+                    ->where('status', 'menunggu')
+                    ->update([
+                        'status' => 'ditolak',
+                    ]);
+            }
+
             if ($isParafAktif) {
                 $rencanaTahap = ArsitaService::buatRencanaTahapParaf($surat);
 
